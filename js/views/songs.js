@@ -567,6 +567,29 @@ export function renderSong(el, id) {
     const names = new Set((lines.find(l => l.idx === idx)?.chords || []).map(c => c.name));
     el.querySelectorAll('.stage-chords .sc').forEach(n => n.classList.toggle('lit', names.has(n.querySelector('b').textContent)));
   };
+  // Lleva la línea que suena a la parte de la pantalla que de verdad se ve: debajo de todo lo
+  // que queda pegado arriba (barra de la app, barra del micrófono, video) y encima de lo de abajo.
+  const visibleBand = () => {
+    let top = 0, bottom = innerHeight;
+    const sr = $('#sheet')?.getBoundingClientRect();
+    for (const n of document.querySelectorAll('.topbar, .listen-bar, .player-wrap, .sd-dock, .tabbar')) {
+      const pos = getComputedStyle(n).position;
+      if (pos !== 'fixed' && pos !== 'sticky') continue;
+      const r = n.getBoundingClientRect();
+      if (!r.height || r.bottom <= 0 || r.top >= innerHeight) continue;
+      if (sr && (r.right <= sr.left || r.left >= sr.right)) continue; // está al lado, no tapa
+      if (r.top < innerHeight / 2) top = Math.max(top, r.bottom); else bottom = Math.min(bottom, r.top);
+    }
+    return { top, bottom };
+  };
+  const bringIntoView = node => {
+    if (!node) return;
+    const { top, bottom } = visibleBand(), r = node.getBoundingClientRect();
+    const room = bottom - top;
+    // si ya se ve con aire, no se mueve nada; si no, queda a un tercio del espacio libre
+    if (r.top >= top + room * 0.1 && r.bottom <= bottom - room * 0.25) return;
+    window.scrollBy({ top: r.top - (top + room * 0.3), behavior: 'smooth' });
+  };
   const showVoiceLine = idx => {
     for (const sh of [$('#sheet'), stage?.sheet].filter(Boolean)) {
       sh.querySelectorAll('.ln.playing').forEach(n => n.classList.remove('playing'));
@@ -575,7 +598,7 @@ export function renderSong(el, id) {
     lineChordsLit(idx); showNowNext(idx, 0); el.querySelector('#stageNow')?.classList.remove('paused');
     if (stage?.isOpen()) return stage.follow(idx, true);
     const n = $('#sheet').querySelector(`.ln[data-l="${idx}"]`);
-    if (n) { const r = n.getBoundingClientRect(); if (r.top < innerHeight * 0.25 || r.bottom > innerHeight * 0.7) window.scrollBy({ top: r.top - innerHeight * 0.35, behavior: 'smooth' }); }
+    bringIntoView(n);
   };
   const paintVoice = () => {
     $('#voiceBtn') && ($('#voiceBtn').className = 'btn' + (voiceOn ? ' primary' : ''), $('#voiceBtn').innerHTML = icon(voiceOn ? 'pausa' : 'mic') + (voiceOn ? ' Dejar de seguir' : ' Seguir mi voz'));
@@ -711,12 +734,7 @@ export function renderSong(el, id) {
     if (!lineChanged) return; // la pantalla solo se mueve al cambiar de línea
     if (stage?.isOpen()) { stage.follow(cur); return; }
     const node = sheet.querySelector(`.ln[data-l="${cur}"]`);
-    if (node && $('#follow').checked && !marking) {
-      // si el video está encima de la letra, la línea va justo debajo de él; si está al lado, arriba de la pantalla
-      const pw = $('.player-wrap').getBoundingClientRect(), sr = sheet.getBoundingClientRect();
-      const r = node.getBoundingClientRect(), top = pw.right > sr.left + 20 && pw.left < sr.right - 20 && getComputedStyle($('.player-wrap')).position === 'sticky' ? pw.bottom : 70;
-      if (r.top < top || r.bottom > innerHeight - 90) window.scrollBy({ top: r.top - top - 60, behavior: 'smooth' });
-    }
+    if (node && $('#follow').checked && !marking) bringIntoView(node);
   }
 
   el.querySelectorAll('[data-off]').forEach(b => b.onclick = () => {
