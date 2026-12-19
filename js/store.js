@@ -177,30 +177,49 @@ export function recordDetection(name, ms = null) {
 }
 
 // Registrar una canción no toca los acordes: esos solo suben si el micrófono los reconoce.
+// El botón «La toqué hoy» cuenta para tu racha; las estrellas piden tocarla completa (songCompleted).
 export function songPlayed(song) {
   song.lastPlayed = Date.now();
   song.playCount = (song.playCount || 0) + 1;
+  markPracticed(0, `canción ${song.title}`);
+}
+// La tocaste de principio a fin en el modo escenario: eso sí cuenta para las estrellas.
+export function songCompleted(song) {
+  song.fullPlays = (song.fullPlays || 0) + 1;
   song.playDays = song.playDays || [];
   if (!song.playDays.includes(today())) song.playDays.push(today());
-  markPracticed(0, `canción ${song.title}`);
+  songPlayed(song);
 }
 
 // ---------- Estrellas de cada canción ----------
-// Se ganan con cosas que la app mide bien (acordes sueltos en el juego), no siguiendo la canción entera.
-export const STAR_DAYS = 3, STAR_LEVEL = 3;
+// Cinco pasos, de «la conozco» a «la domino». Todos los mide la app; ninguno se gana con un botón.
+export const STAR_LEVEL = 3, STAR_CLEAN = 5, STAR_DAYS = 3, STAR_SPAN = 7, STAR_MAX = 5;
+const dayNum = d => Math.round(new Date(d + 'T12:00:00').getTime() / 864e5);
 export function songStars(song) {
-  const days = (song.playDays || []).length || (song.lastPlayed ? 1 : 0);
+  const days = [...new Set(song.playDays || [])].sort();
+  const span = days.length ? dayNum(days[days.length - 1]) - dayNum(days[0]) : 0;
   const lv = k => { const r = state.timeRecords[k]; return r ? (r.level || 1 + Math.floor((r.chords || 0) / 8)) : 0; };
   const id = 'song-' + song.id;
-  const can = songChords(song).length >= 2;
+  const cs = songChords(song).map(c => c.name || c), can = cs.length >= 2;
+  const clean = cs.filter(c => (state.chords[c]?.detected || 0) >= STAR_CLEAN);
+  const dirty = cs.filter(c => !clean.includes(c));
   const steps = [
-    { done: days >= STAR_DAYS, text: `Regístrala como tocada en ${STAR_DAYS} días distintos`, have: `${Math.min(days, STAR_DAYS)}/${STAR_DAYS} días` },
-    { done: can && lv(id) >= STAR_LEVEL, text: `Llega al nivel ${STAR_LEVEL} del contrarreloj con sus acordes`, have: can ? `nivel ${lv(id) || 0}` : 'necesita cifrado', href: can ? `#/juego/reloj/${id}` : '' },
-    { done: can && lv(id + ':memoria') >= STAR_LEVEL, text: `Llega al nivel ${STAR_LEVEL} en modo memoria (sin diagramas)`, have: can ? `nivel ${lv(id + ':memoria') || 0}` : 'necesita cifrado', href: can ? `#/juego/reloj/${id}/memoria` : '' },
+    { title: 'La tocaste', done: (song.fullPlays || 0) >= 1 || days.length >= 1, text: 'Tócala completa en «Tocar la canción» (modo escenario), hasta el final', have: 'todavía no' },
+    { title: 'Acordes limpios', done: cs.length > 0 && !dirty.length, text: `Que el micrófono reconozca cada uno de sus acordes ${STAR_CLEAN} veces`, have: cs.length ? `${clean.length}/${cs.length} acordes${dirty.length ? ' · faltan ' + dirty.slice(0, 4).join(', ') : ''}` : 'necesita cifrado' },
+    { title: 'Cambios rápidos', done: can && lv(id) >= STAR_LEVEL, text: `Llega al nivel ${STAR_LEVEL} del contrarreloj con sus acordes`, have: can ? `nivel ${lv(id) || 0}` : 'necesita cifrado', href: can ? `#/juego/reloj/${id}` : '' },
+    { title: 'De memoria', done: can && lv(id + ':memoria') >= STAR_LEVEL, text: `Llega al nivel ${STAR_LEVEL} en modo memoria (sin diagramas)`, have: can ? `nivel ${lv(id + ':memoria') || 0}` : 'necesita cifrado', href: can ? `#/juego/reloj/${id}/memoria` : '' },
+    { title: 'Dominada', done: days.length >= STAR_DAYS && span >= STAR_SPAN, text: `Tócala completa en ${STAR_DAYS} días distintos, con al menos ${STAR_SPAN} días entre el primero y el último: así sabemos que no se te olvidó`, have: `${Math.min(days.length, STAR_DAYS)}/${STAR_DAYS} días${days.length ? ` · ${span} de ${STAR_SPAN} días de distancia` : ''}` },
   ];
   return { n: steps.filter(x => x.done).length, steps };
 }
-export const starsHTML = n => `<span class="stars" title="${n} de 3 estrellas">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
+// El estado sigue a las estrellas, solo hacia arriba: nunca te baja algo que marcaste tú.
+export function syncStatus(song) {
+  const n = songStars(song).n, before = song.status;
+  if (n >= STAR_MAX && song.status !== 'aprendida') song.status = 'aprendida';
+  else if (n >= 1 && song.status === 'por-comenzar') song.status = 'en-proceso';
+  return song.status !== before;
+}
+export const starsHTML = n => `<span class="stars" title="${n} de ${STAR_MAX} estrellas">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
 
 // ---------- Cambios entre acordes (los mide el contrarreloj) ----------
 export function recordChange(from, to, secs) {
@@ -255,7 +274,7 @@ export const ACHIEVEMENTS = [
   { id: 'salvado', icon: '🪂', title: 'Salvado', text: 'Un protector salvó tu racha', test: s => (s.freezeUsed || 0) > 0 },
   { id: 'reto-7', icon: '🗓️', title: 'Siete retos', text: 'Jugaste 7 retos del día', test: s => Object.keys(s.daily).length >= 7 },
   { id: 'racha-14', icon: '🔥', title: 'Dos semanas', text: '14 días seguidos tocando', test: () => streak() >= 14 },
-  { id: 'tres-estrellas', icon: '🌟', title: 'Tres estrellas', text: 'Una canción con las 3 estrellas', test: s => s.songs.some(x => songStars(x).n >= 3) },
+  { id: 'tres-estrellas', icon: '🌟', title: 'Cinco estrellas', text: 'Una canción con las 5 estrellas: dominada', test: s => s.songs.some(x => songStars(x).n >= STAR_MAX) },
   { id: 'repertorio', icon: '🎶', title: 'Repertorio', text: '5 canciones aprendidas', test: s => s.songs.filter(x => x.status === 'aprendida').length >= 5 },
   { id: 'cincuenta-seguidos', icon: '🎯', title: 'Imparable', text: '50 acordes en una sola partida de contrarreloj', test: s => Object.values(s.timeRecords).some(r => (r.chords || 0) >= 50) },
   { id: 'reloj-10', icon: '🚀', title: 'Nivel 10', text: 'Nivel 10 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 10 },

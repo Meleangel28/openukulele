@@ -1,4 +1,4 @@
-import { state, save, STATUSES, statusLabel, getSong, upsertSong, deleteSong, songPlayed, songChords, exportJSON, importJSON, chordInfo, CHORD_STATUS_LABEL, songStars, starsHTML, announce } from '../store.js';
+import { state, save, STATUSES, statusLabel, getSong, upsertSong, deleteSong, songPlayed, songChords, exportJSON, importJSON, chordInfo, CHORD_STATUS_LABEL, songStars, starsHTML, announce, songCompleted, syncStatus, STAR_MAX } from '../store.js';
 import { parseSheet, renderSheet, lyricLines, fetchSyncedAll, alignTimes, fmt, migrateTimes } from '../sheet.js';
 import { findChord, diagramSVG } from '../chords.js';
 import { videoId, createPlayer } from '../youtube.js';
@@ -173,6 +173,11 @@ function arrangeSong(sd) {
   sd.classList.toggle('wide', matchMedia(WIDE).matches);
 }
 
+const starsBoxHTML = stars => `<summary title="Cómo ganar las estrellas">${starsHTML(stars.n)}</summary>
+  <div class="stars-pop"><b>Estrellas de esta canción · ${stars.n} de ${STAR_MAX}</b>
+    ${stars.steps.map(x => `<div class="star-step ${x.done ? 'done' : ''}"><span>${x.done ? '★' : '☆'}</span><div><b>${x.title}</b> · ${x.text}<small>${x.done ? '¡Lograda!' : x.have}${!x.done && x.href ? ` · <a href="${x.href}">Ir al juego</a>` : ''}</small></div></div>`).join('')}
+  </div>`;
+
 // ================= Detalle =================
 export function renderSong(el, id) {
   const song = getSong(id);
@@ -187,6 +192,7 @@ export function renderSong(el, id) {
   const chords = songChords(song).map(findChord).filter(Boolean);
   const vid = videoId(song.youtube);
 
+  if (syncStatus(song)) save(); // el estado sigue a las estrellas (también con lo ya ganado)
   const stLabel = STATUSES.find(x => x.id === song.status)?.label || '';
   const stars = songStars(song);
   el.innerHTML = `
@@ -198,10 +204,7 @@ export function renderSong(el, id) {
         <span class="sd-artist">${esc(song.artists.join(', '))}</span>
         <label class="status-pill st-${song.status}" title="Estado de la canción">${esc(stLabel)}
           <select id="status" aria-label="Estado">${STATUSES.map(x => `<option value="${x.id}" ${x.id === song.status ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
-        <details class="stars-box"><summary title="Cómo ganar las estrellas">${starsHTML(stars.n)}</summary>
-          <div class="stars-pop"><b>Estrellas de esta canción</b>
-            ${stars.steps.map((x, i) => `<div class="star-step ${x.done ? 'done' : ''}"><span>${x.done ? '★' : '☆'}</span><div>${x.text}<small>${x.done ? '¡Lograda!' : x.have}${!x.done && x.href ? ` · <a href="${x.href}">Ir al juego</a>` : ''}</small></div></div>`).join('')}
-          </div></details>
+        <details class="stars-box">${starsBoxHTML(stars)}</details>
       </div>
       <div class="sd-actions">
         <button class="btn good" id="played" title="Registrar que la practicaste hoy">${icon('check')}<span> La toqué hoy</span></button>
@@ -462,8 +465,8 @@ export function renderSong(el, id) {
     const before = songStars(song).n;
     songPlayed(song); save();
     const after = songStars(song).n;
-    if (after > before) announce({ icon: '⭐', title: `¡Estrella ${after} en ${song.title}!`, text: after === 3 ? 'Tiene las 3 estrellas. ¿La marcas como aprendida?' : 'Abre las estrellas junto al título para ver cómo ganar la siguiente.' });
-    else toast(song.playDays.length < 3 ? `¡Registrado! ${song.playDays.length} de 3 días para la primera estrella` : '¡Registrado!');
+    if (after > before) starUp(after);
+    else toast('¡Registrado en tu racha! Para las estrellas, tócala completa en «Tocar la canción».', 5000);
     redraw();
   };
 
@@ -506,6 +509,40 @@ export function renderSong(el, id) {
   const stage = song.sheet ? setupStage(el, api) : null;
   $('#stageBtn')?.addEventListener('click', () => stage.open());
 
+  // ----- Estrellas -----
+  const starUp = n => {
+    syncStatus(song); save();
+    announce({ icon: '⭐', title: `¡Estrella ${n} de ${STAR_MAX} en ${song.title}!`, text: n >= STAR_MAX ? '¡Las 5 estrellas! La canción queda como aprendida.' : 'Abre las estrellas junto al título para ver cómo ganar la siguiente.' });
+  };
+  // se repintan solo las estrellas y el estado: recargar la página cortaría el video y el micrófono
+  const paintStars = () => {
+    const box = el.querySelector('.stars-box'); if (box) { const o = box.open; box.innerHTML = starsBoxHTML(songStars(song)); box.open = o; }
+    const pill = el.querySelector('.status-pill'), sel = el.querySelector('#status');
+    if (pill && sel) { pill.className = 'status-pill st-' + song.status; pill.firstChild.textContent = statusLabel(song.status); sel.value = song.status; }
+  };
+  const starCheck = before => { const n = songStars(song).n; if (n > before) { starUp(n); paintStars(); } };
+  // «La tocaste completa»: en el modo escenario, que la letra pase por la mayoría de las líneas
+  // y llegue al final (siguiendo el video o tu voz), o que el desplazamiento llegue abajo.
+  const lyricIdx = () => [...new Set([...el.querySelectorAll('#sheet .ln[data-l]')].filter(n => n.querySelector('.w')).map(n => +n.dataset.l))].sort((a, b) => a - b);
+  let run = null;
+  const fullDone = () => {
+    if (!run || run.done) return; run.done = true;
+    const before = songStars(song).n;
+    songCompleted(song); save();
+    toast('¡La tocaste completa! Cuenta para tus estrellas.', 4000);
+    starCheck(before);
+  };
+  api.onOpen = () => { run = { t: Date.now(), seen: new Set(), done: false }; };
+  api.onClose = () => { run = null; };
+  api.onReach = idx => {
+    if (!run || run.done) return;
+    run.seen.add(idx);
+    const L = lyricIdx(); if (!L.length) return;
+    const hit = L.filter(i => run.seen.has(i)).length;
+    if (L.slice(-2).some(i => run.seen.has(i)) && hit >= L.length * 0.6 && Date.now() - run.t > 45000) fullDone();
+  };
+  api.onEnd = () => { if (run && Date.now() - run.t > 60000) fullDone(); };
+
   // ----- Micrófono: cuenta los acordes que tocas en esta canción -----
   // Mientras suena el video (o el rasgueo de ejemplo) no cuenta, porque el micrófono
   // escucharía la grabación; con audífonos sí.
@@ -522,7 +559,9 @@ export function renderSong(el, id) {
     candidates: chords, // solo los acordes de esta canción
     onFrame: ({ chord, muted }) => { $('#heardNow').textContent = muted || !chord ? '' : chord.name; },
     onChord: chord => {
+      const before = songStars(song).n;
       const r = recordDetection(chord.name);
+      starCheck(before);
       const mini = el.querySelector(`.mini[data-c="${CSS.escape(chord.name)}"]`);
       if (mini) {
         mini.querySelector('.mini-n').textContent = r.detected + '×';
@@ -1029,7 +1068,7 @@ function setupStage(el, api) {
     raf = requestAnimationFrame(loop);
     if (lastT) sh.scrollTop += speed * (t - lastT) / 1000;
     lastT = t;
-    if (sh.scrollTop + sh.clientHeight >= sh.scrollHeight - 1) stopAuto();
+    if (sh.scrollTop + sh.clientHeight >= sh.scrollHeight - 1) { stopAuto(); api.onEnd?.(); }
   };
   const startAuto = () => { auto = true; layout(); lastT = 0; raf = requestAnimationFrame(loop); paintPlay(true); };
   const stopAuto = () => { auto = false; cancelAnimationFrame(raf); paintPlay(false); };
@@ -1056,7 +1095,7 @@ function setupStage(el, api) {
   const onResize = () => { if (open) layout(); };
 
   async function openStage() {
-    open = true; st.hidden = false; document.body.classList.add('staging');
+    open = true; st.hidden = false; document.body.classList.add('staging'); api.onOpen?.();
     layout(); paintPlay(false);
     document.addEventListener('keydown', onKey); addEventListener('resize', onResize);
     try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch { }
@@ -1065,7 +1104,7 @@ function setupStage(el, api) {
   }
   function close() {
     if (!open) return;
-    open = false; stopAuto(); st.hidden = true; document.body.classList.remove('staging', 'stage-novid');
+    open = false; api.onClose?.(); stopAuto(); st.hidden = true; document.body.classList.remove('staging', 'stage-novid');
     document.removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { });
     wake?.(); wake = null;
@@ -1074,6 +1113,7 @@ function setupStage(el, api) {
     sheet: sh, open: openStage, close, isOpen: () => open,
     setPlaying: p => { if (p !== playing) { playing = p; if (open && api.hasTimes()) paintPlay(p); } },
     follow(idx) {
+      api.onReach?.(idx);
       if (mode !== 'scroll') return;
       const n = sh.querySelector(`.ln[data-l="${idx}"]`);
       // posición real dentro de la hoja (antes se contaba también la barra de arriba, y en el
