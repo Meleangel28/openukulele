@@ -15,7 +15,6 @@ export function guessLang(text) {
 }
 
 export const voiceSupported = () => typeof Worker !== 'undefined' && typeof AudioWorkletNode !== 'undefined' && typeof WebAssembly !== 'undefined';
-export function precheckVoice() { } // (ya no hace falta: Whisper no depende de lo que tenga instalado Chrome)
 
 // ---------- Whisper: un solo "cerebro" por página, se descarga una vez ----------
 const TINY = 'onnx-community/whisper-tiny', BASE = 'onnx-community/whisper-base';
@@ -29,9 +28,23 @@ function getWorker() {
   worker.addEventListener('message', e => {
     const m = e.data;
     if (m.type === 'progress') progressCb(m);
-    if (m.type === 'ready') { ready = true; readyWaiters.forEach(f => f()); readyWaiters = []; }
+    if (m.type === 'ready') { ready = true; localStorage.setItem(GOT, MODEL); readyWaiters.forEach(f => f()); readyWaiters = []; }
   });
   return worker;
+}
+// Suelta el reconocedor (unos 100 MB de memoria) al salir de la canción. Queda guardado en el
+// navegador, así que la próxima vez se vuelve a cargar sin bajarlo.
+export function releaseVoice() {
+  if (!worker) return;
+  worker.terminate(); worker = null; ready = false; readyWaiters = [];
+}
+// ¿Ya se bajó alguna vez? Si no, hay que preguntar antes (son decenas de MB).
+const GOT = 'mi-ukulele-voz-bajado';
+function okToDownload() {
+  if (ready || localStorage.getItem(GOT) === MODEL) return true;
+  const mb = MODEL === TINY ? 40 : 80;
+  const saver = navigator.connection?.saveData ? '\n\nTienes activado el ahorro de datos: mejor hazlo con wifi.' : '';
+  return confirm(`Para seguir tu voz necesito bajar un reconocedor de unos ${mb} MB (una sola vez; después funciona sin internet).${saver}\n\n¿Lo bajo ahora?`);
 }
 const whenReady = () => ready ? Promise.resolve() : new Promise(r => readyWaiters.push(r));
 
@@ -148,9 +161,10 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
   }
   // ---------- 2) Whisper, si Chrome no funciona ----------
   async function startWhisper() {
-    if (engine === 'whisper') return;
-    engine = 'whisper';
+    if (engine === 'whisper' || engine === 'none') return;
     if (rec) { const r = rec; rec = null; try { r.abort(); } catch { } }
+    if (!okToDownload()) { engine = 'none'; onState('Sin reconocedor de voz: toca la línea donde vas y la letra sigue con el video.', 'off'); return; }
+    engine = 'whisper';
     const w = getWorker();
     w.addEventListener('message', onText);
     progressCb = m => on && onState(`Chrome no me deja reconocer tu voz: uso mi propio reconocedor (se descarga una sola vez, ${m.mb} MB): ${m.pct}%`, 'on');

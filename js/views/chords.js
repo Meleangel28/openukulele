@@ -2,7 +2,7 @@ import { CHORDS, BOOKS, diagramSVG, findChord, noteNames, STRINGS } from '../cho
 import { chordInfo, CHORD_STATUS_LABEL, recordDetection, state, songChords, unlockSuggestions } from '../store.js';
 import { playTone, midiToFreq } from '../audio.js';
 import { createListener, sensHTML, bindSens } from '../listen.js';
-import { esc, refresh } from '../ui.js';
+import { esc, refresh, keepAwake } from '../ui.js';
 import { icon } from '../icons.js';
 
 let book = 1;
@@ -189,5 +189,6 @@ export function renderChordBooks(el, openName = null) {
   $('#retry').onclick = start;
   start();
 
-  return () => { listener.stop(); removeEventListener('resize', onResize); };
+  const awake = keepAwake({ idleMs: 10 * 60 * 1000 }); // que la pantalla no se apague mientras practicas
+  return () => { awake(); listener.stop(); removeEventListener('resize', onResize); };
 }

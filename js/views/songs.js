@@ -2,16 +2,16 @@ import { state, save, STATUSES, statusLabel, getSong, upsertSong, deleteSong, so
 import { parseSheet, renderSheet, lyricLines, fetchSyncedAll, alignTimes, fmt, migrateTimes } from '../sheet.js';
 import { findChord, diagramSVG } from '../chords.js';
 import { videoId, createPlayer } from '../youtube.js';
-import { toast, esc, refresh } from '../ui.js';
+import { toast, esc, refresh, keepAwake } from '../ui.js';
 import { icon } from '../icons.js';
 import { PRESETS, strumHTML, playStrum, parseStrum } from '../strum.js';
 import { createListener, sensHTML, bindSens } from '../listen.js';
 import { recordDetection } from '../store.js';
 import { flash } from './chords.js';
-import { findSheet, fetchTab, searchVideos, songFromVideo, searchTabs } from '../tabs.js';
+import { findSheet, searchVideos, songFromVideo, searchTabs } from '../tabs.js';
 import { tidySheet } from '../cleanup.js';
 import { findTempo } from '../tempo.js';
-import { createVoiceFollower, guessLang, voiceSupported, precheckVoice } from '../voice.js';
+import { createVoiceFollower, guessLang, voiceSupported, releaseVoice } from '../voice.js';
 
 let filter = 'todas', query = '';
 let sortBy = localStorage.getItem('mi-ukulele-orden') || 'estado';
@@ -103,7 +103,7 @@ export function renderSongList(el) {
     moveBar(); draw();
   });
   requestAnimationFrame(() => moveBar(false));
-  const onResize = () => el.isConnected ? moveBar(false) : removeEventListener('resize', onResize);
+  const onResize = () => moveBar(false);
   addEventListener('resize', onResize);
   // menú «Ordenar»
   const sortBtn = el.querySelector('#sortBtn'), pop = el.querySelector('#sortPop');
@@ -115,7 +115,7 @@ export function renderSongList(el) {
   const closePop = () => { pop.hidden = true; sortBtn.setAttribute('aria-expanded', 'false'); };
   sortBtn.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; sortBtn.setAttribute('aria-expanded', String(!pop.hidden)); };
   pop.onclick = e => e.stopPropagation();
-  const outside = () => el.isConnected ? closePop() : document.removeEventListener('click', outside);
+  const outside = () => closePop();
   document.addEventListener('click', outside);
   pop.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => {
     sortBy = b.dataset.sort; localStorage.setItem('mi-ukulele-orden', sortBy);
@@ -133,6 +133,7 @@ export function renderSongList(el) {
     try { importJSON(await e.target.files[0].text()); toast('Respaldo restaurado'); refresh(); }
     catch (err) { toast('No pude leerlo: ' + err.message); }
   };
+  return () => { removeEventListener('resize', onResize); document.removeEventListener('click', outside); };
 }
 
 // ================= Diseños de la página de canción =================
@@ -254,8 +255,8 @@ export function renderSong(el, id) {
       <div class="strum-line">
         <b class="lbl">Rasgueo</b>
         <div id="strumView" class="strum-inline">${strumHTML(song.strum) || '<button class="linkish small" data-open-strum>Elegir uno</button>'}</div>
-        <button class="btn primary icon-btn" id="strumPlay" title="Escuchar el rasgueo" ${parseStrum(song.strum).length ? '' : 'disabled'}>${icon('play')}</button>
-        <button class="btn ghost icon-btn" id="strumEditBtn" title="Cambiar el rasgueo">${icon('lapiz')}</button>
+        <button class="btn primary icon-btn" id="strumPlay" title="Escuchar el rasgueo" aria-label="Escuchar el rasgueo" ${parseStrum(song.strum).length ? '' : 'disabled'}>${icon('play')}</button>
+        <button class="btn ghost icon-btn" id="strumEditBtn" title="Cambiar el rasgueo" aria-label="Cambiar el rasgueo">${icon('lapiz')}</button>
       </div>
       <div class="strum-edit" id="strumEdit" hidden>
         <input type="text" id="strumIn" value="${esc(song.strum || '')}" placeholder="Ej.: D-DU-UDU" autocomplete="off">
@@ -275,9 +276,9 @@ export function renderSong(el, id) {
       <div class="sync-bar">
         <span class="sync-state" id="syncState"></span>
         <label class="inline small"><input type="checkbox" id="follow" checked> Seguir la letra</label>
-        <button class="btn ghost small" id="mini" title="Achicar o agrandar el video">${icon('canciones')}</button>
+        <button class="btn ghost small" id="mini" title="Achicar o agrandar el video" aria-label="Achicar o agrandar el video">${icon('canciones')}</button>
       </div>
-` : `<div class="sync-bar"><button class="btn ghost small" id="mini" title="Achicar o agrandar el video">${icon('canciones')}</button></div>`}
+` : `<div class="sync-bar"><button class="btn ghost small" id="mini" title="Achicar o agrandar el video" aria-label="Achicar o agrandar el video">${icon('canciones')}</button></div>`}
       <div id="markbar" class="sync-bar" hidden>
         <span>Reproduce y pulsa <b>Espacio</b> (o el botón) cuando empiece la línea marcada.</span>
         <button class="btn primary" id="stamp">Marcar línea</button>
@@ -307,15 +308,20 @@ export function renderSong(el, id) {
         <div class="seg-ctl"><button class="btn" data-sm="fit">Toda</button><button class="btn" data-sm="scroll">Desplazar</button></div>
         <button class="btn" id="sMinus" aria-label="Letra más pequeña">A−</button><button class="btn" id="sPlus" aria-label="Letra más grande">A+</button>
         <label class="inline" id="sSpeedBox">Velocidad <input type="range" id="sSpeed" min="4" max="90"></label>
-        ${song.sheet && voiceSupported() ? `<span class="vu" title="Volumen de tu micrófono" hidden><i></i></span><button class="btn" id="sVoice" title="Seguir mi voz">${icon('mic')}</button>` : ''}
+        ${song.sheet && voiceSupported() ? `<span class="vu" title="Volumen de tu micrófono" hidden><i></i></span><button class="btn" id="sVoice" title="Seguir mi voz" aria-label="Seguir mi voz">${icon('mic')}</button>` : ''}
         <button class="btn primary" id="sPlay">${icon('play')}</button>
-        ${vid ? `<button class="btn" id="sVid" title="Mostrar u ocultar el video">${icon('canciones')}</button>` : ''}
+        ${vid ? `<button class="btn" id="sVid" title="Mostrar u ocultar el video" aria-label="Mostrar u ocultar el video">${icon('canciones')}</button>` : ''}
         <button class="btn" id="sClose" aria-label="Salir">${icon('cerrar')}</button>
       </div>
       <div class="stage-sheet sheet" id="stageSheet">${renderSheet(blocks, song.times)}</div>
     </div>`;
 
-  const $ = s => el.querySelector(s);
+  // alive = seguimos en esta canción. Las búsquedas que terminan después de salir
+  // guardan lo que encontraron, pero no tocan la pantalla nueva.
+  let alive = true;
+  const $ = s => alive ? el.querySelector(s) : null;
+  const redraw = () => { if (alive) refresh(); };
+  const awake = keepAwake({ idleMs: 10 * 60 * 1000 }); // la pantalla no se apaga mientras practicas
   arrangeSong(el.querySelector('.sd'));
   el.querySelector('[data-close-set]').onclick = () => $('#sdSettings').open = false;
   $('#voiceMotor')?.addEventListener('change', e => { if (e.target.value) localStorage.setItem('mi-ukulele-voz-motor', e.target.value); else localStorage.removeItem('mi-ukulele-voz-motor'); toast('Listo: se usa la próxima vez que actives «Seguir mi voz».'); });
@@ -332,11 +338,12 @@ export function renderSong(el, id) {
     const msg = $('#tabMsg'), box = $('#tabPick');
     try {
       const r = pick ? await findSheet({ ...song, tabUrl: pick }) : await findSheet(song, { onStep: n => { if (n) msg.textContent = `El primer cifrado estaba incompleto. Revisando otro (${n + 1})…`; } });
+      if (!alive) { if (r.text && (r.quality.ok || pick) && !song.sheet) useSheet(r); return; }
       if (r.text) {
         if (r.quality.ok || pick) {
           useSheet(r);
           toast(r.quality.ok ? 'Cifrado traído, ordenado y revisado.' : 'Cifrado agregado. Ojo: ' + r.quality.reasons.join(', ') + '.');
-          return refresh();
+          return redraw();
         }
         // el mejor que hay está incompleto: no lo agrega sin preguntar
         msg.innerHTML = `Encontré un cifrado, pero está incompleto: <b>${esc(r.quality.reasons.join(', '))}</b>.`;
@@ -344,7 +351,7 @@ export function renderSong(el, id) {
           <button class="btn" id="useAnyway">Usarlo igual</button>
           ${(r.alts || []).filter(a => a.url !== r.url).slice(0, 5).map(c => `<button class="btn" data-pick="${esc(c.url)}">${esc(c.title)} <span class="muted">· ${esc(c.artist)}</span></button>`).join('')}
           <a class="btn ghost" href="#/editar/${song.id}">${icon('lapiz')} Pegarlo yo</a>`;
-        $('#useAnyway').onclick = () => { useSheet(r); refresh(); };
+        $('#useAnyway').onclick = () => { useSheet(r); redraw(); };
       } else {
         msg.textContent = r.candidates.length ? 'No estoy segura de cuál es. ¿Es alguna de estas?' : 'No la encontré en ukulele-tabs.';
         box.innerHTML = r.candidates.map(c => `<button class="btn" data-pick="${esc(c.url)}">${esc(c.title)} <span class="muted">· ${esc(c.artist)}</span></button>`).join('')
@@ -352,6 +359,7 @@ export function renderSong(el, id) {
       }
       box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { msg.textContent = 'Trayendo y revisando el cifrado…'; box.innerHTML = ''; loadSheet(b.dataset.pick); });
     } catch (e) {
+      if (!alive) return;
       msg.innerHTML = e.message === 'sin-servidor'
         ? `Aquí no puedo buscar cifrados solo. Cópialo de la página donde lo tengas y <a href="#/editar/${song.id}">pégalo aquí</a>.`
         : `No pude traer el cifrado (${esc(e.message)}). <a href="#/editar/${song.id}">Pégalo aquí</a>${song.tabUrl ? ` desde <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">ukulele-tabs</a>` : ''}.`;
@@ -366,10 +374,12 @@ export function renderSong(el, id) {
       const r = await findSheet({ ...song, tabUrl: url });
       const old = song.sheet;
       useSheet(r);
+      if (!alive) return;
       toast(`Cifrado cambiado. ${qualityLine(r.quality)}`, 5000);
-      refresh();
+      redraw();
       if (old) setTimeout(() => toast('Si el anterior era mejor, vuelve a elegirlo en Ajustes → Cifrado.', 4000), 5200);
     } catch (e) {
+      if (!alive) return;
       m.textContent = e.message === 'sin-servidor' ? 'Aquí no puedo traer cifrados solo: pégalo en Editar.' : 'No pude traerlo: ' + e.message;
       if (btn) btn.disabled = false;
     }
@@ -379,8 +389,8 @@ export function renderSong(el, id) {
     let alts = song.tabAlts;
     if (!alts?.length) {
       box.innerHTML = '<span class="small muted">Buscando otros cifrados…</span>';
-      try { alts = (await searchTabs(song.title, (song.artists || [])[0] || '')).filter(r => r.score > 0.5).slice(0, 8).map(({ url, title, artist }) => ({ url, title, artist })); song.tabAlts = alts; save(); }
-      catch { box.innerHTML = '<span class="small muted">No pude buscar otros (pega un enlace abajo).</span>'; return; }
+      try { alts = (await searchTabs(song.title, (song.artists || [])[0] || '')).filter(r => r.score > 0.5).slice(0, 8).map(({ url, title, artist }) => ({ url, title, artist })); song.tabAlts = alts; save(); if (!alive) return; }
+      catch { if (!alive) return; box.innerHTML = '<span class="small muted">No pude buscar otros (pega un enlace abajo).</span>'; return; }
     }
     box.innerHTML = alts.length ? alts.map((a, n) => `<button class="tab-alt ${a.url === song.tabUrl ? 'on' : ''}" data-alt="${esc(a.url)}"><b>${esc(a.title)}</b><span>${esc(a.artist)} · versión ${n + 1}${a.url === song.tabUrl ? ' · la que usas' : ''}</span></button>`).join('')
       : '<span class="small muted">No encontré otras versiones.</span>';
@@ -402,15 +412,15 @@ export function renderSong(el, id) {
     song.youtube = 'https://www.youtube.com/watch?v=' + v.id;
     song.videoTitle = v.title; song.offset = 0;
     if (list) song.videoAlts = list.slice(0, 6).map(x => ({ id: x.id, title: x.title, channel: x.channel, length: x.length }));
-    save(); refresh();
+    save(); redraw();
   };
   async function findVideo(show) {
     try {
       const list = await searchVideos(song.title, (song.artists || [])[0] || '');
       if (!list.length) throw new Error('nada');
-      if (show) return showPicker(list);
+      if (show) return alive && showPicker(list);
       useVideo(list[0], list);
-      toast(`Puse «${list[0].title}». Si no es el que quieres, toca «Cambiar video».`, 5000);
+      if (alive) toast(`Puse «${list[0].title}». Si no es el que quieres, toca «Cambiar video».`, 5000);
     } catch (e) {
       const m = $('#vidMsg');
       // solo se da por perdida si YouTube no devolvió nada; si falló el servidor, lo vuelve a intentar la próxima vez
@@ -452,7 +462,7 @@ export function renderSong(el, id) {
     const after = songStars(song).n;
     if (after > before) announce({ icon: '⭐', title: `¡Estrella ${after} en ${song.title}!`, text: after === 3 ? 'Tiene las 3 estrellas. ¿La marcas como aprendida?' : 'Abre las estrellas junto al título para ver cómo ganar la siguiente.' });
     else toast(song.playDays.length < 3 ? `¡Registrado! ${song.playDays.length} de 3 días para la primera estrella` : '¡Registrado!');
-    refresh();
+    redraw();
   };
 
   // ----- Rasgueo -----
@@ -514,6 +524,7 @@ export function renderSong(el, id) {
         flash(mini);
       }
       $('#micLabel').textContent = `Escuché ${chord.name}`;
+      awake.poke();
     },
   }) : null;
   if (listener) {
@@ -523,13 +534,17 @@ export function renderSong(el, id) {
     };
     $('#retry').onclick = startMicNow;
     $('#phones')?.addEventListener('change', e => { localStorage.setItem('mi-ukulele-audifonos', e.target.checked ? '1' : '0'); syncPause(); });
-    startMicNow();
+    // Solo se enciende solo si ya diste permiso antes; si no, espera a que toques «Activar»
+    // (así el navegador no te pregunta apenas abres una canción).
+    const ask = () => { micState('Toca «Activar» para que cuente los acordes que tocas', 'off'); $('#retry').hidden = false; };
+    (navigator.permissions?.query({ name: 'microphone' }) || Promise.reject())
+      .then(p => { if (!alive) return; p.state === 'granted' ? startMicNow() : ask(); })
+      .catch(() => { if (alive) ask(); });
   }
   api.onPlaying = p => { if (p !== videoPlaying) { videoPlaying = p; syncPause(); } };
 
   // ----- Sígueme: acordes + tiempo + (opcional) voz -----
   let voice = null, voiceOn = false;
-  if (song.sheet && voiceSupported()) precheckVoice(guessLang(song.sheet)); // averigua ya si el idioma está instalado
   // acorde de ahora y el siguiente, en grande en el modo escenario
   const seq = lines.flatMap(l => l.chords.filter(c => !c.note && findChord(c.name)).map((c, k) => ({ line: l.idx, k, name: findChord(c.name).name })));
   let lastNow = '';
@@ -600,16 +615,19 @@ export function renderSong(el, id) {
   $('#sheet').addEventListener('click', onVoiceClick);
   stage?.sheet.addEventListener('click', onVoiceClick);
 
-  const mq = matchMedia(WIDE); const onMq = () => { if (!stage?.isOpen()) refresh(); };
+  const mq = matchMedia(WIDE); const onMq = () => { if (!stage?.isOpen()) redraw(); };
   mq.addEventListener('change', onMq);
-  const cleanupBase = () => { endStrum(); stage?.close(); listener?.stop(); voice?.stop(); mq.removeEventListener('change', onMq); };
+  const cleanupBase = () => { alive = false; awake(); endStrum(); stage?.close(); listener?.stop(); voice?.stop(); releaseVoice(); mq.removeEventListener('change', onMq); };
   if (!vid) return cleanupBase;
 
-  let player = null, timer = 0, marking = false, markIdx = 0, aligning = false;
+  let player = null, timer = 0, marking = false, markIdx = 0, aligning = false, lastTick = '';
   const off = () => song.offset || 0;
   const sheet = $('#sheet');
 
-  createPlayer($('#player'), vid, onVideoError).then(p => { player = p; api.player = p; timer = setInterval(tick, 200); });
+  createPlayer($('#player'), vid, onVideoError).then(p => {
+    if (!alive) { try { p.destroy(); } catch { } return; } // saliste antes de que cargara el video
+    player = p; api.player = p; timer = setInterval(tick, 200);
+  });
 
   // ¿En qué segundo empieza una línea? Si no tiene tiempo, se estima entre vecinas.
   function timeOf(idx) {
@@ -653,7 +671,27 @@ export function renderSong(el, id) {
     let curT = -Infinity;
     for (const ln of lines) { const t = song.times[ln.idx]; if (t != null && t <= now && t >= curT) { cur = ln.idx; curT = t; } }
     const sheets = stage ? [sheet, stage.sheet] : [sheet];
-    if (voiceOn && player.getPlayerState() !== 1) { stage?.setPlaying(false); api.onPlaying?.(false); return; }
+    const playing = player.getPlayerState() === 1;
+    if (playing) awake.poke();
+    if (voiceOn && !playing) { stage?.setPlaying(false); api.onPlaying?.(false); lastTick = ''; return; }
+    // acorde aproximado dentro de la línea, según el avance hacia la siguiente
+    let ci = -1, start = 0, nextT = null;
+    if (cur >= 0) {
+      start = song.times[cur];
+      nextT = timeOf(cur + 1);
+      if (nextT == null || nextT <= start) { nextT = null; for (const v of Object.values(song.times)) if (v > start && (nextT == null || v < nextT)) nextT = v; }
+      const ln = lines[cur];
+      if (ln.chords.length) {
+        const frac = nextT != null && nextT > start ? Math.min(1, (now - start) / (nextT - start)) : 0;
+        const col = frac * ln.lyric.length;
+        const rc = ln.chords.filter(c => !c.note); ci = rc.length ? 0 : -1; rc.forEach((c, k) => { if (c.col <= col) ci = k; });
+      }
+    }
+    // solo se toca la pantalla cuando algo cambió (antes era 5 veces por segundo, y no dejaba subir a mirar)
+    const key = `${cur}:${ci}:${playing}:${voiceOn}:${stage?.isOpen()}`;
+    if (key === lastTick) return;
+    const lineChanged = lastTick.split(':')[0] !== String(cur);
+    lastTick = key;
     for (const sh of sheets) {
       sh.querySelectorAll('.ln.playing').forEach(n => n.classList.remove('playing'));
       sh.querySelectorAll('.ch.lit').forEach(n => n.classList.remove('lit'));
@@ -661,19 +699,8 @@ export function renderSong(el, id) {
     stage?.setPlaying(player.getPlayerState() === 1);
     api.onPlaying?.(player.getPlayerState() === 1);
     el.querySelector('#stageNow')?.classList.toggle('paused', player.getPlayerState() !== 1 && !voiceOn);
-    if (cur < 0 || player.getPlayerState() !== 1) return;
+    if (cur < 0 || !playing) return;
     lineChordsLit(cur);
-    // acorde aproximado dentro de la línea, según el avance hacia la siguiente
-    const start = song.times[cur];
-    let nextT = timeOf(cur + 1);
-    if (nextT == null || nextT <= start) { nextT = null; for (const v of Object.values(song.times)) if (v > start && (nextT == null || v < nextT)) nextT = v; }
-    const ln = lines[cur];
-    let ci = -1;
-    if (ln.chords.length) {
-      const frac = nextT != null && nextT > start ? Math.min(1, (now - start) / (nextT - start)) : 0;
-      const col = frac * ln.lyric.length;
-      const rc = ln.chords.filter(c => !c.note); ci = rc.length ? 0 : -1; rc.forEach((c, k) => { if (c.col <= col) ci = k; });
-    }
     for (const sh of sheets) {
       const n = sh.querySelector(`.ln[data-l="${cur}"]`);
       if (!n) continue;
@@ -681,6 +708,7 @@ export function renderSong(el, id) {
       if (ci >= 0) n.querySelectorAll('.ch:not(.note)')[ci]?.classList.add('lit');
     }
     showNowNext(cur, ci);
+    if (!lineChanged) return; // la pantalla solo se mueve al cambiar de línea
     if (stage?.isOpen()) { stage.follow(cur); return; }
     const node = sheet.querySelector(`.ln[data-l="${cur}"]`);
     if (node && $('#follow').checked && !marking) {
@@ -712,7 +740,7 @@ export function renderSong(el, id) {
   async function autoTimes(manual) {
     $('#syncState').textContent = 'Sincronizando la letra con el video…';
     try {
-      if (!player) await new Promise(r => { const w = setInterval(() => { if (player) { clearInterval(w); r(); } }, 200); setTimeout(() => { clearInterval(w); r(); }, 6000); });
+      if (!player) await new Promise(r => { const w = setInterval(() => { if (player || !alive) { clearInterval(w); r(); } }, 200); setTimeout(() => { clearInterval(w); r(); }, 6000); });
       const ytTitle = player?.getVideoData?.().title || '', ytDur = player?.getDuration?.() || 0;
       const found = await fetchSyncedAll(song.title, song.artists[0] || '', ytTitle);
       // la versión que más líneas empareja; si empatan, la de duración más parecida al video
@@ -723,17 +751,20 @@ export function renderSong(el, id) {
       }
       const n = Object.keys(times).length;
       if (!n) {
-        song.timesTried = true; save(); syncState();
+        song.timesTried = true; save();
+        if (!alive) return;
+        syncState();
         $('#syncState').textContent = 'No encontré la letra sincronizada de esta canción.';
         if (manual) $('#sdSettings').open = true;
         return;
       }
       song.times = { ...song.times, ...times }; save();
+      if (!alive) return;
       const html = renderSheet(blocks, song.times);
       sheet.innerHTML = html; if (stage) stage.sheet.innerHTML = html;
       syncState();
       if (manual) toast(`Listo: ${n} de ${lines.length} líneas sincronizadas.`);
-    } catch { $('#syncState').textContent = 'Sin internet: no pude sincronizar la letra.'; }
+    } catch { if (alive) $('#syncState').textContent = 'Sin internet: no pude sincronizar la letra.'; }
   }
   $('#lrc').onclick = () => autoTimes(true);
   if (!Object.keys(song.times).length && !song.timesTried) autoTimes(false);
@@ -767,7 +798,7 @@ export function renderSong(el, id) {
     markIdx = h[0]; if (h[1] == null) delete song.times[h[0]]; else song.times[h[0]] = h[1];
     save(); paintMark();
   };
-  $('#endmark').onclick = () => { marking = false; refresh(); };
+  $('#endmark').onclick = () => { marking = false; redraw(); };
 
   return () => { cleanupBase(); clearInterval(timer); document.removeEventListener('keydown', onKey); try { player?.destroy(); } catch { } };
 }
@@ -985,7 +1016,7 @@ function setupStage(el, api) {
     layout(); paintPlay(false);
     document.addEventListener('keydown', onKey); addEventListener('resize', onResize);
     try { await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }); } catch { }
-    try { wake = await navigator.wakeLock?.request('screen'); } catch { } // que la pantalla no se apague
+    wake = keepAwake(); // que la pantalla no se apague (y se vuelve a pedir si sales y vuelves)
     setTimeout(onResize, 300);
   }
   function close() {
@@ -993,7 +1024,7 @@ function setupStage(el, api) {
     open = false; stopAuto(); st.hidden = true; document.body.classList.remove('staging', 'stage-novid');
     document.removeEventListener('keydown', onKey); removeEventListener('resize', onResize);
     if (document.fullscreenElement) document.exitFullscreen?.().catch(() => { });
-    wake?.release?.(); wake = null;
+    wake?.(); wake = null;
   }
   return {
     sheet: sh, open: openStage, close, isOpen: () => open,

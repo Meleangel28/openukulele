@@ -22,13 +22,20 @@ export function bindSens(root) {
 }
 
 export function createListener({ onChord = () => { }, onFrame = () => { }, candidates = CHORDS } = {}) {
-  let running = false, raf = 0, cand = null, hold = 0, lastCounted = null, silentSince = 0, rested = true, muteUntil = 0, paused = false;
+  let running = false, want = false, raf = 0, cand = null, hold = 0, lastCounted = null, silentSince = 0, rested = true, muteUntil = 0, paused = false, pauseShown = false, lastRun = 0;
 
   function loop() {
     raf = requestAnimationFrame(loop);
+    const now = performance.now();
+    if (paused) { // en pausa (por ejemplo, mientras suena el video) no se analiza nada: ahorra batería
+      if (!pauseShown) { pauseShown = true; hold = 0; cand = null; onFrame({ level: 0, chord: null, muted: true, quiet: true }); }
+      return;
+    }
+    // como mucho 60 análisis por segundo, aunque la pantalla sea de 90 o 120 Hz
+    if (now - lastRun < 15) return;
+    lastRun = now;
     const r = detectChord(candidates);
     if (!r) return;
-    const now = performance.now();
     const quiet = r.level < 0.01;
     if (quiet) { silentSince = silentSince || now; if (now - silentSince > 300) { rested = true; } }
     else silentSince = 0;
@@ -46,13 +53,15 @@ export function createListener({ onChord = () => { }, onFrame = () => { }, candi
 
   return {
     async start() {
-      if (running) return;
-      await startMic();
+      if (running || want) return;
+      want = true;
+      try { await startMic(); } catch (e) { want = false; throw e; }
+      if (!want) { stopMic(); return; } // te fuiste mientras el navegador pedía el permiso
       running = true; rested = true; loop();
     },
-    stop() { if (!running) return; cancelAnimationFrame(raf); stopMic(); running = false; },
+    stop() { want = false; if (!running) return; cancelAnimationFrame(raf); stopMic(); running = false; },
     mute(ms) { muteUntil = performance.now() + ms; },
-    pause(p) { paused = p; if (p) rested = true; },
+    pause(p) { paused = p; if (p) rested = true; else pauseShown = false; },
     get running() { return running; },
   };
 }

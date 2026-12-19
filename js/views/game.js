@@ -2,7 +2,7 @@ import { findChord, diagramSVG } from '../chords.js';
 import { state, save, markPracticed, recordDetection, recordChange, today, rng, seedOf, checkAchievements } from '../store.js';
 import { startMic, stopMic, detectChord, sameSound, sens } from '../audio.js';
 import { sensHTML, bindSens } from '../listen.js';
-import { toast, esc } from '../ui.js';
+import { toast, esc, keepAwake } from '../ui.js';
 import { PACKS, songPacks, hardPack, dailyPack, levelOf, packCard } from '../packs.js';
 import { renderEar } from './ear.js';
 
@@ -223,13 +223,17 @@ function renderRush(el, { packId, memoria, daily }) {
     cur = pick(); paintHud(); showCard();
   }
 
-  let practice = false;
+  let practice = false, starting = false, gen = 0, wake = null;
   async function start(asPractice = false) {
+    if (starting || running) return; // un doble toque no arranca dos partidas
     practice = !!(daily && asPractice);
     cands = pack.chords.map(n => findChord(n)).filter(Boolean);
     if (cands.length < 2) { toast('Ese grupo necesita al menos dos acordes.'); return; }
-    try { await startMic(); usedMic = true; }
-    catch { toast('Necesito el micrófono para oír tus acordes: permítelo en el navegador.'); return; }
+    starting = true; const g = ++gen;
+    try { await startMic(); }
+    catch { starting = false; toast('Necesito el micrófono para oír tus acordes: permítelo en el navegador.'); return; }
+    if (g !== gen) { starting = false; stopMic(); return; } // terminaste o saliste antes de empezar
+    usedMic = true;
     counts = daily && !done() && !practice;
     rand = daily && !practice ? rng(seedOf('reto-' + day)) : Math.random; // reto: la misma secuencia para todos
     stage('play');
@@ -238,8 +242,10 @@ function renderRush(el, { packId, memoria, daily }) {
     for (const n of ['3', '2', '1']) {
       $('#card').innerHTML = `<div class="rush-count">${n}</div>`;
       await new Promise(r => setTimeout(r, 650));
-      if (!el.isConnected) return;
+      if (g !== gen) { starting = false; return; } // «Terminar» durante la cuenta: no se juega ni se gasta el reto
     }
+    starting = false;
+    wake = keepAwake(); // durante la partida la pantalla no se apaga
     cur = pick(); showCard();
     running = true; last = performance.now();
     loop();
@@ -258,6 +264,7 @@ function renderRush(el, { packId, memoria, daily }) {
   }
 
   function finish(aborted) {
+    gen++; wake?.(); wake = null;
     cancelAnimationFrame(raf);
     if (usedMic) stopMic();
     usedMic = false;

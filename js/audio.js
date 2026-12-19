@@ -5,16 +5,28 @@ import { CHORDS, pitchClasses } from './chords.js';
 let ctx = null, stream = null, analyser = null, timeBuf = null, freqBuf = null;
 let users = 0;
 
+// Varias pantallas pueden pedir el micrófono a la vez: se abre una sola vez y se comparte.
+// Si dos piden a la vez mientras el navegador pregunta el permiso, esperan la misma apertura.
+let opening = null;
 export async function startMic() {
   users++;
-  if (analyser) { if (ctx.state === 'suspended') await ctx.resume(); return; }
-  ctx = new (window.AudioContext || window.webkitAudioContext)();
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
+    if (!analyser) { opening = opening || openMic(); await opening; }
+    else if (ctx.state === 'suspended') await ctx.resume().catch(() => { });
+  } catch (e) { users = Math.max(0, users - 1); throw e; }
+}
+async function openMic() {
+  const c = new (window.AudioContext || window.webkitAudioContext)();
+  let s;
+  try {
+    s = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
     });
-  } catch (e) { users--; ctx.close(); ctx = null; throw e; }
-  if (ctx.state === 'suspended') await ctx.resume().catch(() => { });
+  } catch (e) { c.close(); opening = null; throw e; }
+  opening = null;
+  if (users === 0) { s.getTracks().forEach(t => t.stop()); c.close(); return; } // ya nadie lo quería
+  if (c.state === 'suspended') await c.resume().catch(() => { });
+  ctx = c; stream = s;
   const src = ctx.createMediaStreamSource(stream);
   analyser = ctx.createAnalyser();
   analyser.fftSize = 8192;
@@ -58,8 +70,6 @@ export function stopMic() {
   ctx = stream = analyser = null;
 }
 
-export function micActive() { return !!analyser; }
-
 function rms(buf) {
   let s = 0;
   for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
@@ -67,6 +77,7 @@ function rms(buf) {
 }
 
 // ---------- Nota (YIN simplificado) ----------
+let pitchD = null, pitchC = null; // se reusan en cada cuadro (no crear memoria 60 veces por segundo)
 export function readPitch() {
   if (!analyser) return null;
   analyser.getFloatTimeDomainData(timeBuf);
@@ -76,7 +87,8 @@ export function readPitch() {
   const N = 2048; // ventana corta = respuesta rápida
   const buf = timeBuf.subarray(timeBuf.length - N * 2);
   const minLag = Math.floor(sr / 1000), maxLag = Math.floor(sr / 180); // 180 Hz – 1 kHz
-  const d = new Float32Array(maxLag + 1);
+  if (!pitchD || pitchD.length !== maxLag + 1) { pitchD = new Float32Array(maxLag + 1); pitchC = new Float32Array(maxLag + 1); }
+  const d = pitchD;
   for (let lag = 1; lag <= maxLag; lag++) {
     let s = 0;
     for (let i = 0; i < N; i++) { const x = buf[i] - buf[i + lag]; s += x * x; }
@@ -84,7 +96,7 @@ export function readPitch() {
   }
   // diferencia normalizada acumulada
   let run = 0;
-  const cmnd = new Float32Array(maxLag + 1);
+  const cmnd = pitchC;
   cmnd[0] = 1;
   for (let lag = 1; lag <= maxLag; lag++) { run += d[lag]; cmnd[lag] = d[lag] * lag / (run || 1); }
   let tau = -1;
@@ -195,6 +207,14 @@ export const getSens = () => SENS[localStorage.getItem(SENS_KEY)] ? localStorage
 export const setSens = k => localStorage.setItem(SENS_KEY, k);
 export const sens = () => SENS[getSens()];
 
+// Notas de cada acorde, calculadas una sola vez.
+const chordInfoCache = new WeakMap();
+function cinfo(c) {
+  let i = chordInfoCache.get(c);
+  if (!i) { const pcs = [...new Set(pitchClasses(c))]; i = { pcs, key: [...pcs].sort().join(',') }; chordInfoCache.set(c, i); }
+  return i;
+}
+
 export function detectChord(candidates = CHORDS, minLevel = sens().minLevel) {
   const S = sens();
   const r = readChroma();
@@ -205,10 +225,10 @@ export function detectChord(candidates = CHORDS, minLevel = sens().minLevel) {
   // Un puntaje por cada conjunto distinto de notas (C alto y C suenan igual).
   const bySet = new Map();
   for (const c of candidates) {
-    const key = [...new Set(pitchClasses(c))].sort().join(',');
+    const { key, pcs } = cinfo(c);
     // penaliza si falta alguna nota del acorde (separa Am de Am7, F de Fmaj7…)
     let missing = 0;
-    for (const pc of new Set(pitchClasses(c))) if (r.chroma[pc] < S.miss) missing++;
+    for (const pc of pcs) if (r.chroma[pc] < S.miss) missing++;
     const s = cosine(r.chroma, template(c)) - S.missPen * missing;
     if (!bySet.has(key) || bySet.get(key).s < s) bySet.set(key, { c, s });
   }
@@ -220,27 +240,21 @@ export function detectChord(candidates = CHORDS, minLevel = sens().minLevel) {
 
 export function sameSound(a, b) {
   if (!a || !b) return false;
-  const k = c => [...new Set(pitchClasses(c))].sort().join(',');
-  return k(a) === k(b);
-}
-
-// Detector de rasgueo: avisa cuando el volumen sube de golpe.
-export function makeOnsetDetector() {
-  let avg = 0, last = 0;
-  return level => {
-    const now = performance.now();
-    const hit = level > 0.02 && level > avg * 1.8 && now - last > 180;
-    avg = avg * 0.85 + level * 0.15;
-    if (hit) last = now;
-    return hit;
-  };
+  return cinfo(a).key === cinfo(b).key;
 }
 
 // ---------- Tono de referencia ----------
 let toneCtx = null;
-export function playTone(freq, secs = 1.6, vol = 0.25) {
+// Reloj del audio: para programar sonidos justo a tiempo (setTimeout se atrasa en el celular).
+export function toneClock() {
   toneCtx = toneCtx || new (window.AudioContext || window.webkitAudioContext)();
-  const t0 = toneCtx.currentTime;
+  if (toneCtx.state === 'suspended') toneCtx.resume().catch(() => { });
+  return toneCtx;
+}
+// at: en qué momento del reloj del audio debe sonar (0 = ya)
+export function playTone(freq, secs = 1.6, vol = 0.25, at = 0) {
+  toneCtx = toneCtx || new (window.AudioContext || window.webkitAudioContext)();
+  const t0 = Math.max(toneCtx.currentTime, at);
   const g = toneCtx.createGain();
   g.gain.setValueAtTime(0.0001, t0);
   g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
@@ -291,25 +305,6 @@ export function playChord(chord, { down = true, gap = 0.035, vol = 0.32, secs = 
     src.start(t0 + k * gap);
   });
   return secs;
-}
-
-// Metrónomo simple
-export function makeMetronome() {
-  let timer = null, bpm = 80, beat = 0;
-  const click = accent => {
-    toneCtx = toneCtx || new (window.AudioContext || window.webkitAudioContext)();
-    const t = toneCtx.currentTime, o = toneCtx.createOscillator(), g = toneCtx.createGain();
-    o.frequency.value = accent ? 1500 : 1000;
-    g.gain.setValueAtTime(0.3, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
-    o.connect(g).connect(toneCtx.destination); o.start(t); o.stop(t + 0.06);
-  };
-  return {
-    get bpm() { return bpm; },
-    set bpm(v) { bpm = v; if (timer) { this.stop(); this.start(); } },
-    get running() { return !!timer; },
-    start() { beat = 0; timer = setInterval(() => click(beat++ % 4 === 0), 60000 / bpm); },
-    stop() { clearInterval(timer); timer = null; },
-  };
 }
 
 // «Ta-da» suave para logros y estrellas: campanitas que suben (do-mi-sol-do) con un brillo arriba.

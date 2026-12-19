@@ -1,9 +1,12 @@
-import { streak } from './store.js';
-import { renderHome } from './views/home.js';
-import { renderTuner } from './views/tuner.js';
-import { renderSongList, renderSong, renderEditor } from './views/songs.js';
-import { renderChordBooks } from './views/chords.js';
-import { renderGame } from './views/game.js';
+import { streak, applyFreezes } from './store.js';
+// Cada pantalla se carga cuando la abres (antes se bajaban todas al abrir la app).
+const V = {
+  home: () => import('./views/home.js'),
+  tuner: () => import('./views/tuner.js'),
+  songs: () => import('./views/songs.js'),
+  chords: () => import('./views/chords.js'),
+  game: () => import('./views/game.js'),
+};
 
 import { icon } from './icons.js';
 import { maybeWelcome } from './welcome.js';
@@ -24,37 +27,42 @@ modeBtn.onclick = () => { toggleMode(); paintMode(); };
 paintMode();
 
 const routes = [
-  [/^inicio$/, () => renderHome(view), 'inicio'],
-  [/^afinador$/, () => renderTuner(view), 'afinador'],
-  [/^canciones$/, () => renderSongList(view), 'canciones'],
-  [/^cancion\/(.+)$/, m => renderSong(view, m[1]), 'canciones'],
-  [/^editar\/(.+)$/, m => renderEditor(view, m[1]), 'canciones'],
-  [/^acordes$/, () => renderChordBooks(view), 'acordes'],
-  [/^acordes\/(.+)$/, m => renderChordBooks(view, decodeURIComponent(m[1])), 'acordes'],
+  [/^inicio$/, 'home', (v, m) => v.renderHome(view), 'inicio'],
+  [/^afinador$/, 'tuner', v => v.renderTuner(view), 'afinador'],
+  [/^canciones$/, 'songs', v => v.renderSongList(view), 'canciones'],
+  [/^cancion\/(.+)$/, 'songs', (v, m) => v.renderSong(view, m[1]), 'canciones'],
+  [/^editar\/(.+)$/, 'songs', (v, m) => v.renderEditor(view, m[1]), 'canciones'],
+  [/^acordes$/, 'chords', v => v.renderChordBooks(view), 'acordes'],
+  [/^acordes\/(.+)$/, 'chords', (v, m) => v.renderChordBooks(view, decodeURIComponent(m[1])), 'acordes'],
   // #/juego, #/juego/oido, #/juego/reloj/do, #/juego/reloj/song-x/memoria
-  [/^juego(?:\/([a-z]+))?(?:\/([^/]+))?(?:\/(memoria))?$/, m => renderGame(view, m[1], m[2] && decodeURIComponent(m[2]), m[3]), 'juego'],
+  [/^juego(?:\/([a-z]+))?(?:\/([^/]+))?(?:\/(memoria))?$/, 'game', (v, m) => v.renderGame(view, m[1], m[2] && decodeURIComponent(m[2]), m[3]), 'juego'],
 ];
 
-function route() {
+const paintStreak = () => {
+  const n = streak();
+  document.getElementById('streak').textContent = n ? `${n} ${n === 1 ? 'día seguido' : 'días seguidos'}` : '';
+};
+let routeGen = 0;
+async function route() {
+  const g = ++routeGen;
   const path = location.hash.replace(/^#\/?/, '') || 'inicio';
   if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
   cleanup = null;
   const prevScroll = route.last === path ? scrollY : 0;
   route.last = path;
-  for (const [re, fn, tab] of routes) {
-    const m = path.match(re);
-    if (!m) continue;
-    cleanup = fn(m);
-    document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
-    break;
-  }
-  if (!cleanup && !routes.some(([re]) => re.test(path))) renderHome(view);
+  applyFreezes(); paintStreak();
+  let [re, mod, fn, tab] = routes.find(([re]) => re.test(path)) || routes[0];
+  document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
+  let v;
+  try { v = await V[mod](); }
+  catch { if (g === routeGen) view.innerHTML = '<p class="card">No pude abrir esta pantalla. Revisa tu conexión y vuelve a intentar.</p>'; return; }
+  if (g !== routeGen) return; // ya pediste otra pantalla mientras esta cargaba
+  cleanup = fn(v, path.match(re));
   window.scrollTo(0, prevScroll);
-  const n = streak();
-  document.getElementById('streak').textContent = n ? `${n} ${n === 1 ? 'día seguido' : 'días seguidos'}` : '';
 }
 
 window.addEventListener('hashchange', route);
+window.addEventListener('racha', paintStreak);
 
 // Avisos grandes: logros, protectores de racha
 const queue = [];

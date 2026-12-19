@@ -28,8 +28,6 @@ export function hardPack() {
   return { id: 'dificiles', name: 'Tus cambios difíciles', chords: [...new Set(pairs.flatMap(p => [p.from, p.to]))], pairs, hard: true };
 }
 
-export const allPacks = () => [...PACKS, ...songPacks(), ...(hardPack() ? [hardPack()] : [])];
-export const findPack = id => allPacks().find(p => p.id === id) || (id?.startsWith('song-') ? null : null);
 
 // Reto del día: el mismo grupo para todos ese día (cambia cada día)
 export function dailyPack(day) {

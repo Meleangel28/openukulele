@@ -868,3 +868,12 @@ body.staging .sd-dock { display: none; }
 /* tablatura de punteo dentro del cifrado */
 .sheet pre.tabl { font: .78rem/1.25 ui-monospace, Consolas, monospace; color: var(--muted); background: var(--soft, rgba(0,0,0,.04)); padding: 6px 10px; border-radius: 10px; margin: 6px 0; overflow-x: auto; white-space: pre; }
 .stage-sheet pre.tabl { break-inside: avoid; font-size: .7em; }
+
+/* clavijas del afinador: ahora son botones (teclado y lector de pantalla) */
+button.peg { color: var(--ink); padding: 0; }
+.ear-opt:focus-visible, button.peg:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* en pantallas táctiles, todo lo que se toca mide al menos 44 px */
+@media (pointer: coarse) {
+  .sens-ctl .btn, .sd .mic-opts-box .sens-ctl .btn, .icon-btn, .seg-ctl .btn { min-height: 44px; }
+  .icon-btn { min-width: 44px; }
+}

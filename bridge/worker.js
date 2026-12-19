@@ -83,7 +83,7 @@ export default {
     const ok = ALLOWED.some(re => re.test(origin));
     const cors = ok ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
     if (req.method === 'OPTIONS') return new Response(null, { status: ok ? 204 : 403, headers: { ...cors, 'Access-Control-Allow-Methods': 'GET' } });
-    const send = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    const send = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': status === 200 ? 'public, max-age=3600' : 'no-store' } }); // un error no se guarda
     if (!ok) return send({ error: 'Origen no permitido' }, 403);
     const u = new URL(req.url), q = k => u.searchParams.get(k) || '';
     try {

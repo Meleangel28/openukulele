@@ -1,6 +1,7 @@
 import { startMic, stopMic, readPitch, freqToNote, midiToFreq, playTone } from '../audio.js';
 import { STRINGS } from '../chords.js';
 import { markPracticed, dailyPlan } from '../store.js';
+import { keepAwake } from '../ui.js';
 
 export function renderTuner(el) {
   el.innerHTML = `
@@ -11,7 +12,7 @@ export function renderTuner(el) {
         <label class="row small" style="margin:0"><input type="checkbox" id="guided"> Modo guiado (G → C → E → A)</label>
       </div>
       <div class="pegs" id="pegs">
-        ${STRINGS.map((s, i) => `<div class="peg" data-i="${i}">${s.name}<small>${i + 1}ª cuerda</small></div>`).join('')}
+        ${STRINGS.map((s, i) => `<button type="button" class="peg" data-i="${i}" aria-label="Escuchar la nota ${s.name}, ${i + 1}ª cuerda">${s.name}<small>${i + 1}ª cuerda</small></button>`).join('')}
       </div>
       <svg class="gauge" viewBox="0 0 300 170">
         <path d="M30 150 A120 120 0 0 1 270 150" fill="none" class="track" stroke-width="14" stroke-linecap="round"/>
@@ -32,13 +33,16 @@ export function renderTuner(el) {
 
   const pegs = [...el.querySelectorAll('.peg')];
   const $ = id => el.querySelector('#' + id);
-  let running = false, raf = 0, target = 0, okSince = 0, smoothCents = 0;
+  let running = false, starting = false, gen = 0, raf = 0, target = 0, okSince = 0, smoothCents = 0;
+  // mientras suena una nota de la app, el micrófono no cuenta (si no, se «afina» con su propio sonido)
+  let deafUntil = 0, wake = null;
+  const deaf = secs => { deafUntil = Math.max(deafUntil, performance.now() + secs * 1000 + 250); okSince = 0; };
   const done = new Set();
 
   pegs.forEach(p => p.onclick = () => {
     target = +p.dataset.i;
     $('auto').checked = false;
-    playTone(midiToFreq(STRINGS[target].midi));
+    playTone(midiToFreq(STRINGS[target].midi)); deaf(1.6);
     paintPegs();
   });
   $('guided').onchange = e => {
@@ -55,12 +59,17 @@ export function renderTuner(el) {
 
   $('go').onclick = async () => {
     if (running) return stop();
-    try { await startMic(); } catch { $('freq').textContent = 'No pude usar el micrófono: revisa el permiso del navegador.'; return; }
-    running = true; $('go').textContent = 'Apagar micrófono'; loop();
+    if (starting) return;
+    starting = true; const g = ++gen;
+    try { await startMic(); } catch { starting = false; $('freq').textContent = 'No pude usar el micrófono: revisa el permiso del navegador.'; return; }
+    starting = false;
+    if (g !== gen) { stopMic(); return; } // saliste mientras el navegador pedía el permiso
+    running = true; wake = keepAwake(); $('go').textContent = 'Apagar micrófono'; loop();
   };
 
   function loop() {
     raf = requestAnimationFrame(loop);
+    if (performance.now() < deafUntil) return;
     const p = readPitch();
     if (!p || !p.freq) { $('hint').textContent = ''; return; }
     const auto = $('auto').checked;
@@ -99,6 +108,7 @@ export function renderTuner(el) {
   // un «ding» corto al afinar cada cuerda; un acorde que sube al terminar las 4
   function chime(final) {
     const notes = final ? [72, 76, 79, 84] : [84, 91];
+    deaf(final ? 1.3 : 0.6);
     notes.forEach((m, k) => setTimeout(() => playTone(midiToFreq(m), final ? 0.9 : 0.35, 0.12), k * (final ? 110 : 90)));
   }
   let goTimer = 0;
@@ -119,6 +129,7 @@ export function renderTuner(el) {
   }
 
   function stop() {
+    gen++; wake?.(); wake = null;
     clearInterval(goTimer);
     cancelAnimationFrame(raf);
     if (running) stopMic();

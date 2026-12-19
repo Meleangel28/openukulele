@@ -1,7 +1,7 @@
 // Rasgueo: patrón tipo "D-DU-UDU" → flechas, conteo y sonido.
 // D o B = abajo · U o A = arriba · X o G = golpe (chuck) · - o . = silencio
 import { findChord, STRINGS } from './chords.js';
-import { playTone, midiToFreq } from './audio.js';
+import { playTone, midiToFreq, toneClock } from './audio.js';
 
 export const PRESETS = [
   { name: 'Abajo en cada tiempo', p: 'D-D-D-D-' },
@@ -55,20 +55,27 @@ export function playStrum(text, bpm = 90, chordName = 'C', onStep = () => { }) {
   if (!s.length) return () => { };
   const chord = findChord(chordName) || findChord('C');
   const freqs = chord.frets.map((f, i) => midiToFreq(STRINGS[i].midi + f));
-  const stepMs = 60000 / bpm / 2; // cada símbolo es una corchea
-  let i = 0;
-  const hit = () => {
-    const k = s[i % s.length];
-    onStep(i % s.length);
-    if (k === 'D' || k === 'U') {
-      const order = k === 'D' ? freqs : [...freqs].reverse();
-      order.forEach((f, j) => setTimeout(() => playTone(f, k === 'D' ? 0.7 : 0.45, k === 'D' ? 0.2 : 0.13), j * 14));
-    } else if (k === 'X') {
-      freqs.forEach(f => playTone(f * 0.5, 0.06, 0.15));
+  const step = 60 / bpm / 2; // cada símbolo es una corchea (en segundos)
+  // Se programa cada golpe con el reloj del audio, un poquito antes de que toque:
+  // así el ritmo queda parejo aunque el celular atrase los temporizadores.
+  const ctx = toneClock();
+  let i = 0, next = ctx.currentTime + 0.06;
+  const lights = new Set();
+  const plan = () => {
+    while (next < ctx.currentTime + 0.15) {
+      const n = i % s.length, k = s[n], at = next;
+      if (k === 'D' || k === 'U') {
+        const order = k === 'D' ? freqs : [...freqs].reverse();
+        order.forEach((f, j) => playTone(f, k === 'D' ? 0.7 : 0.45, k === 'D' ? 0.2 : 0.13, at + j * 0.014));
+      } else if (k === 'X') {
+        freqs.forEach(f => playTone(f * 0.5, 0.06, 0.15, at));
+      }
+      const lt = setTimeout(() => { lights.delete(lt); onStep(n); }, Math.max(0, (at - ctx.currentTime) * 1000));
+      lights.add(lt);
+      i++; next += step;
     }
-    i++;
   };
-  hit();
-  const t = setInterval(hit, stepMs);
-  return () => { clearInterval(t); onStep(-1); };
+  plan();
+  const t = setInterval(plan, 25);
+  return () => { clearInterval(t); lights.forEach(clearTimeout); onStep(-1); };
 }

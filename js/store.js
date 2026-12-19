@@ -24,10 +24,15 @@ function fresh() {
 export const state = load();
 
 function load() {
+  let raw = null;
   try {
-    const raw = localStorage.getItem(KEY);
+    raw = localStorage.getItem(KEY);
     if (raw) return migrate({ ...fresh(), seedVersion: 1, ...JSON.parse(raw) });
-  } catch { /* datos dañados: empezamos de nuevo */ }
+  } catch {
+    // datos dañados: antes de empezar de nuevo se guarda una copia, para no perder nada
+    if (raw) try { localStorage.setItem(KEY + '-danado-' + new Date().toISOString().slice(0, 10), raw); } catch { }
+    setTimeout(() => announce({ icon: '⚠️', title: 'Tus datos guardados estaban dañados', text: 'Empecé de nuevo y guardé una copia de lo anterior. Si tienes un respaldo, restáuralo en Canciones.' }), 800);
+  }
   return fresh();
 }
 // Si la app trae datos nuevos (enlaces, cifrados), los completa sin pisar lo que ya editaste.
@@ -37,12 +42,34 @@ function migrate(st) {
     const mine = st.songs.find(x => x.id === seed.id);
     if (!mine) continue;
     for (const k of ['youtube', 'tabUrl', 'sheet', 'notes']) if (!mine[k] && seed[k]) mine[k] = seed[k];
+    // la primera versión traía el video en vivo de Prometiste; el tuyo de Notion es el tutorial
+    if (mine.id === 'prometiste' && /lMi4QmNHSDg/.test(mine.youtube || '')) { mine.youtube = seed.youtube; mine.offset = 0; }
   }
   st.seedVersion = SEED_VERSION;
   localStorage.setItem(KEY, JSON.stringify(st));
   return st;
 }
-export function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+// Guardar escribe TODO el estado: se junta en una sola escritura cada ~0,8 s
+// (en el juego se guardaba con cada acorde) y se escribe ya si la app pasa a segundo plano.
+let saveTimer = 0, saveWarned = false;
+export function save() { if (!saveTimer) saveTimer = setTimeout(saveNow, 800); }
+export function saveNow() {
+  clearTimeout(saveTimer); saveTimer = 0;
+  try { localStorage.setItem(KEY, JSON.stringify(state)); return; }
+  catch { /* sin espacio: se recorta el historial y se intenta otra vez */ }
+  try { state.log = state.log.slice(-300); localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch {
+    if (saveWarned) return; saveWarned = true;
+    announce({ icon: '⚠️', title: 'No pude guardar', text: 'El navegador no deja guardar más (¿modo privado o sin espacio?). Descarga un respaldo en Canciones.', sound: false });
+  }
+}
+addEventListener('pagehide', saveNow);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') saveNow();
+  else applyFreezes(); // la app pudo quedar abierta de un día para otro
+});
+// pide que el navegador no borre los datos por falta de uso (Safari los borra a los 7 días)
+navigator.storage?.persist?.().catch(() => { });
 
 // fecha local (no UTC): si tocas a las 11 de la noche cuenta para hoy
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -54,11 +81,13 @@ const weekOf = s => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate()
 // ---------- Racha ----------
 export function markPracticed(minutes = 0, what = '') {
   const d = today();
+  applyFreezes(); // antes de contar hoy: si faltaron días, el protector los cubre
   if (!state.days.includes(d)) { state.days.push(d); weeklyGoalCheck(); }
   if (what) state.log.push({ at: Date.now(), what, minutes });
   if (state.log.length > 2000) state.log = state.log.slice(-2000);
   save();
   checkAchievementsSoon();
+  window.dispatchEvent(new Event('racha'));
 }
 export function streak() {
   const set = new Set([...state.days, ...state.frozen]);
@@ -87,7 +116,7 @@ function weeklyGoalCheck() {
   }
 }
 // Al abrir la app: si faltaron días desde la última vez y hay protectores suficientes, se usan.
-function applyFreezes() {
+export function applyFreezes() {
   const set = new Set([...state.days, ...state.frozen]);
   if (!set.size || set.has(today())) return;
   const missing = [];
@@ -244,7 +273,7 @@ export const ACHIEVEMENTS = [
   { id: 'racha-100', icon: '👑', title: 'Cien días', text: '100 días seguidos tocando', test: () => streak() >= 100 },
 ];
 let achTimer = 0;
-function checkAchievementsSoon() { clearTimeout(achTimer); achTimer = setTimeout(checkAchievements, 400); }
+function checkAchievementsSoon() { clearTimeout(achTimer); achTimer = setTimeout(checkAchievements, 1500); }
 export function checkAchievements() {
   const fresh = [];
   for (const a of ACHIEVEMENTS) {
@@ -257,14 +286,20 @@ export function checkAchievements() {
 }
 
 // ---------- Canciones ----------
+// el cifrado solo se lee una vez: ordenar la lista o buscar lo pedía muchas veces seguidas
+const chordsMemo = new Map();
 export function songChords(song) {
+  const sheet = song.sheet || '';
+  if (chordsMemo.has(sheet)) return [...chordsMemo.get(sheet)];
   // todos los acordes que aparecen en el cifrado, en el orden en que salen
   const names = new Set();
-  for (const b of parseSheet(song.sheet || '')) for (const c of b.chords || []) {
+  for (const b of parseSheet(sheet)) for (const c of b.chords || []) {
     if (c.note) continue;
     const ch = findChord(c.name);
     if (ch) names.add(ch.name);
   }
+  if (chordsMemo.size > 300) chordsMemo.clear();
+  chordsMemo.set(sheet, [...names]);
   return [...names];
 }
 export function getSong(id) { return state.songs.find(s => s.id === id); }
@@ -311,7 +346,7 @@ export function importJSON(text) {
   const data = JSON.parse(text);
   if (!Array.isArray(data.songs)) throw new Error('El archivo no parece un respaldo de Mi Ukulele');
   Object.assign(state, fresh(), data);
-  save();
+  saveNow();
 }
 
 applyFreezes();

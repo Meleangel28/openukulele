@@ -1,5 +1,4 @@
 // Lee un cifrado "acordes encima de la letra" y lo dibuja.
-import { findChord } from './chords.js';
 
 // «C, G7, F» también cuenta; «Coro» o «Dale» no (solo terminaciones de acorde de verdad)
 const CHORDISH = /^\(?[A-G](#|b)?(?:maj|min|m|M|dim|aug|sus|add|\+|°|ø|\d|b5|#5|b9|#9|#11|b13)*(?:\/[A-G](#|b)?)?\)?,?$/;
@@ -130,12 +129,6 @@ export function fmt(t) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function chordsIn(blocks) {
-  const set = new Set();
-  for (const b of blocks) for (const c of b.chords || []) { const k = findChord(c.name); if (k) set.add(k.name); }
-  return [...set];
-}
-
 // ---------- Letras sincronizadas (LRCLIB) ----------
 const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 function similarity(a, b) {
@@ -167,10 +160,6 @@ export async function fetchSyncedAll(title, artist, extra = '') {
     if (out.length >= 6) break;
   }
   return out;
-}
-
-export async function fetchSynced(title, artist) {
-  return (await fetchSyncedAll(title, artist))[0]?.lrc || null;
 }
 
 // Empareja tus líneas con las de LRCLIB en orden (los coros repetidos caen bien).
