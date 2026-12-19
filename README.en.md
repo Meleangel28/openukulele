@@ -153,8 +153,12 @@ read directly, and you paste the chord sheet yourself.
 
 ## Privacy
 
-- Your data lives in your browser's `localStorage`. There are no accounts and no server of our own.
-  Use *Songs → Backup* to download it every once in a while.
+- Your data lives in your browser's `localStorage`. There are no accounts.
+- If you create a **sync code** (*Songs → Your data on all your devices*), a copy of your progress
+  is stored on the Cloudflare bridge (`bridge/sync.js`, D1 database) so your other devices can fetch it.
+  The code is the key: it isn't stored as is, only its SHA-256 fingerprint. Anyone who has the code
+  can see that progress. If you don't create a code, nothing leaves your browser.
+- *Songs → Backup* downloads a file with everything, just in case.
 - Microphone sound is analyzed on your device. Chrome's speech recognition may
   send it to Google's servers; the Whisper fallback runs on your device (it downloads the
   model the first time, about 80–100 MB).

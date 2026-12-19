@@ -3,6 +3,7 @@ import { SEED_SONGS, SEED_VERSION } from './seed.js';
 import { CHORDS, findChord } from './chords.js';
 import { parseSheet } from './sheet.js';
 import { t, tn, num } from './i18n.js';
+import { changed as syncChanged } from './sync.js';
 
 const KEY = 'mi-ukulele-v1';
 const DAY = 86400000;
@@ -56,9 +57,9 @@ let saveTimer = 0, saveWarned = false;
 export function save() { if (!saveTimer) saveTimer = setTimeout(saveNow, 800); }
 export function saveNow() {
   clearTimeout(saveTimer); saveTimer = 0;
-  try { localStorage.setItem(KEY, JSON.stringify(state)); return; }
+  try { localStorage.setItem(KEY, JSON.stringify(state)); syncChanged(); return; }
   catch { /* sin espacio: se recorta el historial y se intenta otra vez */ }
-  try { state.log = state.log.slice(-300); localStorage.setItem(KEY, JSON.stringify(state)); }
+  try { state.log = state.log.slice(-300); localStorage.setItem(KEY, JSON.stringify(state)); syncChanged(); }
   catch {
     if (saveWarned) return; saveWarned = true;
     announce({ icon: '⚠️', title: t('store.cantSave.title'), text: t('store.cantSave.text'), sound: false });

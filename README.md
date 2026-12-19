@@ -153,8 +153,12 @@ leen directo, y el cifrado lo pegas tú.
 
 ## Privacidad
 
-- Tus datos viven en el `localStorage` de tu navegador. No hay cuentas ni servidor propio.
-  Usa *Canciones → Respaldo* para descargarlos de vez en cuando.
+- Tus datos viven en el `localStorage` de tu navegador. No hay cuentas.
+- Si creas un **código de sincronización** (*Canciones → Tus datos en todos tus equipos*), una copia
+  de tu progreso se guarda en el puente de Cloudflare (`bridge/sync.js`, base D1) para que tus otros
+  equipos la traigan. El código es la llave: no se guarda tal cual, solo su huella SHA-256. Quien
+  tenga el código puede ver ese progreso. Si no creas un código, no sale nada de tu navegador.
+- *Canciones → Respaldo* descarga un archivo con todo, por si acaso.
 - El sonido del micrófono se analiza en tu equipo. El reconocimiento de voz de Chrome puede
   enviarlo a los servidores de Google; el respaldo con Whisper corre en tu equipo (descarga el
   modelo la primera vez, unos 80–100 MB).

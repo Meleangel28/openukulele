@@ -67,4 +67,14 @@ La app está en español e inglés con el mismo código.
 - **Textos simples y en tono cercano.** Quien usa la app está aprendiendo ukulele, no programación.
 - Botones con su nombre, no solo íconos, y de al menos 44 px para tocarlos con el dedo.
 
+## Versiones
+
+La app usa tres números, **MAYOR.MENOR.ARREGLO** (por ejemplo 1.2.3), y se ve junto al logo.
+
+- Un arreglo suma el último número (1.2.3 → 1.2.4); algo nuevo, el del medio (1.2.4 → 1.3.0).
+- Cambia `VERSION` en `js/version.js` **y** en `sw.js` (`node test/version.test.mjs` revisa que coincidan):
+  así los teléfonos bajan la app nueva.
+- Anota lo nuevo en `CHANGELOG.md` y en las claves `version.news.*` de los dos diccionarios.
+- Cada versión publicada se marca en GitHub como *release* (`v1.2.3`).
+
 Al colaborar aceptas que tu aporte se publique con la [licencia MIT](LICENSE) del proyecto.

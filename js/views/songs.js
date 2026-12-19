@@ -12,7 +12,8 @@ import { findSheet, searchVideos, songFromVideo, searchTabs } from '../tabs.js';
 import { tidySheet } from '../cleanup.js';
 import { findTempo } from '../tempo.js';
 import { createVoiceFollower, guessLang, voiceSupported, releaseVoice } from '../voice.js';
-import { t, tn, date } from '../i18n.js';
+import { t, tn, date, lang } from '../i18n.js';
+import { available as syncAvailable, status as syncStatus2, onStatus as onSyncStatus, createCode, peek, join as joinSync, forget as forgetSync, syncNow } from '../sync.js';
 
 let filter = 'todas', query = '';
 let sortBy = localStorage.getItem('mi-ukulele-orden') || 'estado';
@@ -44,6 +45,7 @@ export function renderSongList(el) {
       </div>
     </div>
     <div class="card" style="padding:0" id="list"></div>
+    <div class="card sync-card" id="syncCard"></div>
     <div class="card">
       <h3 style="margin-top:0">${t('songs.backup.title')}</h3>
       <p class="small muted">${t('songs.backup.text')}</p>
@@ -134,7 +136,50 @@ export function renderSongList(el) {
     try { importJSON(await e.target.files[0].text()); toast(t('songs.backup.restored')); refresh(); }
     catch (err) { toast(t('songs.backup.readError', { msg: err.message })); }
   };
-  return () => { removeEventListener('resize', onResize); document.removeEventListener('click', outside); };
+  const unSync = renderSyncCard(el.querySelector('#syncCard'));
+  return () => { removeEventListener('resize', onResize); document.removeEventListener('click', outside); unSync(); };
+}
+
+// ----- Tus datos en todos tus equipos (código de sincronización) -----
+function renderSyncCard(box) {
+  if (!syncAvailable()) { box.remove(); return () => { }; }
+  let joining = false;
+  const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? t('sync.justNow') : m < 60 ? t('sync.minAgo', { n: m }) : date(ms, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  const draw = (st = syncStatus2()) => {
+    box.innerHTML = st.code ? `
+      <h3 style="margin-top:0">${icon('check')} ${t('sync.titleOn')}</h3>
+      <p class="small muted">${t('sync.textOn')}</p>
+      <div class="sync-code"><code>${st.code}</code><button class="btn" data-copy>${t('sync.copy')}</button></div>
+      <p class="small ${st.error ? 'bad' : 'muted'}" id="syncState">${st.error || (st.pending ? t('sync.pending') : st.last ? t('sync.ok', { when: ago(st.last) }) : '')}</p>
+      <div class="row"><button class="btn" data-now>${t('sync.now')}</button><span class="spacer"></span><button class="linkish small" data-forget>${t('sync.forget')}</button></div>`
+    : `
+      <h3 style="margin-top:0">${t('sync.title')}</h3>
+      <p class="small muted">${t('sync.textOff')}</p>
+      ${joining ? `<div class="tab-link"><input type="text" id="syncIn" placeholder="UKE-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary" data-join>${t('sync.join')}</button></div>
+        <p class="small muted" id="syncMsg"></p>`
+      : `<div class="row"><button class="btn primary" data-create>${t('sync.create')}</button><button class="btn" data-have>${t('sync.have')}</button></div>`}`;
+    const $ = s => box.querySelector(s);
+    $('[data-create]')?.addEventListener('click', async e => {
+      e.currentTarget.disabled = true;
+      try { const code = await createCode(); toast(t('sync.created', { code }), 6000); }
+      catch (err) { forgetSync(); toast(err.message); }
+      draw();
+    });
+    $('[data-have]')?.addEventListener('click', () => { joining = true; draw(); $('#syncIn').focus(); });
+    $('[data-join]')?.addEventListener('click', async () => {
+      const msg = $('#syncMsg'); msg.textContent = t('sync.looking');
+      try {
+        const p = await peek($('#syncIn').value);
+        if (!confirm(t('sync.joinConfirm', { songs: p.songs, when: date(p.updated, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }))) { msg.textContent = ''; return; }
+        joinSync(p); // recarga la app con lo que llegó
+      } catch (err) { msg.textContent = err.message; }
+    });
+    $('[data-copy]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(st.code); toast(t('sync.copied')); } catch { toast(st.code); } });
+    $('[data-now]')?.addEventListener('click', () => { $('#syncState').textContent = t('sync.working'); syncNow(); });
+    $('[data-forget]')?.addEventListener('click', () => { if (confirm(t('sync.forgetConfirm'))) { forgetSync(); joining = false; draw(); } });
+  };
+  draw();
+  return onSyncStatus(st => { if (box.isConnected) draw(st); });
 }
 
 // ================= Diseños de la página de canción =================
@@ -892,14 +937,17 @@ export function renderEditor(el, id) {
     <h2>${isNew ? t('songs.editor.newTitle') : t('songs.editor.editTitle', { title: esc(song.title) })}</h2>
     <div class="yt-first ${isNew ? 'card' : ''}">
       <label for="yt">${isNew ? t('songs.editor.ytNew') : t('songs.editor.yt')}</label>
-      <input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=…" value="${esc(song.youtube)}">
-      <div class="small muted" id="ytMsg"></div>
+      <div class="tab-link"><input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=…" value="${esc(song.youtube)}">
+        <a class="btn ext-btn" id="ytOpen" href="https://www.youtube.com/" target="_blank" rel="noopener" title="${t('songs.editor.openYtTitle')}">${icon('abrir')}<span> YouTube</span></a></div>
+      <div class="yt-status"><div class="small muted" id="ytMsg"></div><button type="button" class="btn primary" id="saveTop" hidden>${icon('check')} ${t('songs.editor.save')}</button></div>
+      <div class="yt-picks" id="ytPicks" hidden></div>
     </div>
     <div class="grid two">
       <div><label>${t('songs.editor.name')}</label><input type="text" id="title" value="${esc(song.title)}"></div>
       <div><label>${t('songs.editor.artists')}</label><input type="text" id="artists" value="${esc(song.artists.join(', '))}"></div>
       <div><label>${t('songs.status')}</label><select id="status">${STATUSES.map(s => `<option value="${s.id}" ${s.id === song.status ? 'selected' : ''}>${s.label}</option>`).join('')}</select></div>
-      <div><label>${t('songs.editor.tabLink')}</label><input type="url" id="tab" placeholder="https://www.ukulele-tabs.com/…" value="${esc(song.tabUrl || '')}"></div>
+      <div><label for="tab">${t('songs.editor.tabLink')}</label><div class="tab-link"><input type="url" id="tab" placeholder="https://www.ukulele-tabs.com/…" value="${esc(song.tabUrl || '')}">
+        <a class="btn ext-btn" id="tabOpen" href="https://www.ukulele-tabs.com/" target="_blank" rel="noopener" title="${t('songs.editor.openTabTitle')}" aria-label="${t('songs.editor.openTabTitle')}">${icon('abrir')}</a></div></div>
     </div>
     <div class="sheet-head"><label for="sheet">${t('songs.editor.sheetLabel')}</label>
       <button class="btn small" id="tidy" type="button" title="${t('songs.editor.tidyTitle')}">${t('songs.editor.tidy')}</button></div>
@@ -936,24 +984,23 @@ export function renderEditor(el, id) {
       const info = await songFromVideo(id);
       if (!$('#title').value.trim() || isNew) $('#title').value = info.title;
       if (!$('#artists').value.trim() || isNew) $('#artists').value = info.artists.join(', ');
+      links(); $('#ytPicks').hidden = true;
       if (!song.bpm || song.bpmFrom !== 'tuyo') getTempo(true);
       if ($('#sheet').value.trim() && !isNew) { msg.textContent = t('songs.editor.ytIs', { title: info.title, artists: info.artists.join(', ') }); return; }
       msg.innerHTML = t('songs.editor.ytIsSearching', { title: esc(info.title), artists: esc(info.artists.join(', ')) });
       const r = await findSheet({ title: info.title, artists: info.artists, tabUrl: $('#tab').value.trim() }, { onStep: n => { if (n) msg.innerHTML = t('songs.editor.ytTryingOther', { title: esc(info.title) }); } });
       if (r.text) {
-        $('#sheet').value = r.text; $('#tab').value = r.url; prev();
+        $('#sheet').value = r.text; $('#tab').value = r.url; prev(); links();
         fetched = { text: r.text, check: { ok: r.quality.ok, reasons: r.quality.reasons }, alts: r.alts };
+        // las otras versiones quedan a la vista, por si la que elegí no es
+        if ((r.alts || []).length > 1) showPicks(r.alts, r.url, info, t('songs.editor.otherVersions'));
+        $('#saveTop').hidden = false;
         msg.innerHTML = r.quality.ok
           ? `${icon('check')} ${t('songs.editor.ytReady', { title: esc(info.title), artists: esc(info.artists.join(', ')) })}`
           : t('songs.editor.ytIncomplete', { title: esc(info.title), reasons: esc(r.quality.reasons.join(', ')) });
       } else if (r.candidates.length) {
-        msg.innerHTML = t('songs.editor.ytWhich', { title: esc(info.title) }) + r.candidates.map(c => `<button class="btn small" data-pick="${esc(c.url)}">${esc(c.title)} · ${esc(c.artist)}</button>`).join(' ');
-        msg.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
-          msg.textContent = t('songs.editor.fetching');
-          const tt = await findSheet({ title: info.title, artists: info.artists, tabUrl: b.dataset.pick }); $('#sheet').value = tt.text; $('#tab').value = b.dataset.pick; prev();
-          fetched = { text: tt.text, check: { ok: tt.quality.ok, reasons: tt.quality.reasons } };
-          msg.innerHTML = tt.quality.ok ? `${icon('check')} ${t('songs.editor.pickedOk')}` : t('songs.editor.pickedBad', { reasons: esc(tt.quality.reasons.join(', ')) });
-        });
+        msg.innerHTML = t('songs.editor.ytWhich', { title: esc(info.title) });
+        showPicks(r.candidates, '', info, '');
       } else msg.innerHTML = t('songs.editor.ytNoSheet', { title: esc(info.title) });
     } catch (e) {
       lastId = null;
@@ -961,6 +1008,46 @@ export function renderEditor(el, id) {
       else msg.textContent = t('songs.editor.ytError');
     }
   }
+  // Las versiones del cifrado se quedan a la vista: la elegida marcada y las demás a un toque
+  function showPicks(list, chosen, info, label) {
+    const box = $('#ytPicks'); box.hidden = false;
+    const paint = cur => {
+      // si varias se llaman igual (pasa mucho), el número las distingue
+      // lo que se repite en todas no se escribe: si todas se llaman igual, basta con «Versión 1, 2…»
+      const L = list.slice(0, 8), all = k => new Set(L.map(c => (c[k] || '').toLowerCase())).size === 1;
+      const sameT = all('title'), sameA = all('artist'), num = new Set(L.map(c => (c.title + c.artist).toLowerCase())).size < L.length;
+      const name = (c, i) => [num ? t('songs.editor.version', { n: i + 1 }) : '', sameT ? '' : esc(c.title), sameA ? '' : esc(c.artist)].filter(Boolean).join(' · ') || esc(c.title);
+      box.innerHTML = (label ? `<span class="small muted">${label}${sameT ? ` <b>${esc(L[0].title)}${sameA ? ' · ' + esc(L[0].artist) : ''}</b>` : ''}</span>` : '') + L.map((c, i) =>
+        `<button type="button" class="btn small ${c.url === cur ? 'on' : ''}" aria-pressed="${c.url === cur}" data-pick="${esc(c.url)}">${c.url === cur ? icon('check') + ' ' : ''}${name(c, i)}</button>`).join('');
+      box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pick(b.dataset.pick));
+    };
+    const msg = $('#ytMsg');
+    async function pick(url) {
+      if (url === chosen) return;
+      chosen = url; paint(url); msg.textContent = t('songs.editor.fetching');
+      try {
+        const tt = await findSheet({ title: info.title, artists: info.artists, tabUrl: url });
+        if (chosen !== url) return; // tocó otra mientras cargaba
+        $('#sheet').value = tt.text; $('#tab').value = url; prev(); links();
+        fetched = { text: tt.text, check: { ok: tt.quality.ok, reasons: tt.quality.reasons }, alts: list.map(({ url, title, artist }) => ({ url, title, artist })) };
+        msg.innerHTML = tt.quality.ok ? `${icon('check')} ${t('songs.editor.pickedOk')}` : t('songs.editor.pickedBad', { reasons: esc(tt.quality.reasons.join(', ')) });
+        $('#saveTop').hidden = false;
+      } catch { msg.textContent = t('songs.editor.ytError'); }
+    }
+    paint(chosen);
+  }
+  // ↗ YouTube: con el nombre ya escrito, abre la búsqueda; ↗ cifrado: el enlace, o el sitio buscando la canción
+  function links() {
+    const q = [$('#title').value.trim(), $('#artists').value.split(',')[0].trim()].filter(Boolean).join(' ');
+    $('#ytOpen').href = q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : 'https://www.youtube.com/';
+    const tab = $('#tab').value.trim(), name = $('#title').value.trim();
+    $('#tabOpen').href = /^https?:\/\//.test(tab) ? tab
+      : name ? 'https://www.ukulele-tabs.com' + (lang === 'en' ? '/search-uke-chords.html' : '/es/busqueda-acordes-ukulele.html') + '?find=' + encodeURIComponent(name).replace(/%20/g, '+')
+      : 'https://www.ukulele-tabs.com/' + (lang === 'en' ? '' : 'es/');
+  }
+  for (const k of ['#title', '#artists', '#tab']) $(k).addEventListener('input', links);
+  links();
+  $('#saveTop').onclick = () => $('#save').click();
   let beforeTidy = null, fetched = null, bpmFound = null;
   async function getTempo(quiet) {
     const title = $('#title').value.trim(); if (!title) return quiet || toast(t('songs.editor.bpmNeedName'));

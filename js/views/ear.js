@@ -29,8 +29,10 @@ export function renderEar(el, packId) {
         <p class="muted small">${t('ear.intro', { lives: LIVES, per: PER_LEVEL })}</p>
         ${grid(PACKS)}
         ${songs.length ? `<h4 class="rush-sub">${t('ear.songs')}</h4>${grid(songs)}` : ''}
-        <div class="rush-best small muted" id="best"></div>
-        <button class="btn primary big rush-go" id="go">${t('ear.play')}</button>
+        <div class="rush-foot">
+          <div class="rush-best small muted" id="best"></div>
+          <div class="rush-gos"><button class="btn primary big rush-go" id="go">${t('ear.play')}</button></div>
+        </div>
       </div>
       <div class="rush-play">
         <div class="rush-hud">
