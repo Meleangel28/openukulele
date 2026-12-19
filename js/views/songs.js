@@ -1,5 +1,5 @@
 import { state, save, STATUSES, statusLabel, getSong, upsertSong, deleteSong, songPlayed, songChords, exportJSON, importJSON, chordInfo, CHORD_STATUS_LABEL, songStars, starsHTML, announce } from '../store.js';
-import { parseSheet, renderSheet, lyricLines, fetchSyncedAll, alignTimes, fmt } from '../sheet.js';
+import { parseSheet, renderSheet, lyricLines, fetchSyncedAll, alignTimes, fmt, migrateTimes } from '../sheet.js';
 import { findChord, diagramSVG } from '../chords.js';
 import { videoId, createPlayer } from '../youtube.js';
 import { toast, esc, refresh } from '../ui.js';
@@ -175,6 +175,11 @@ function arrangeSong(sd) {
 export function renderSong(el, id) {
   const song = getSong(id);
   if (!song) { el.innerHTML = '<p>No encontré esa canción.</p>'; return; }
+  if (!song.tablOk) { // una vez: los tiempos viejos contaban la tablatura como letra
+    const m = migrateTimes(song.sheet || '', song.times || {});
+    if (m) song.times = m;
+    song.tablOk = true; save();
+  }
   const blocks = parseSheet(song.sheet);
   const lines = lyricLines(blocks);
   const chords = songChords(song).map(findChord).filter(Boolean);

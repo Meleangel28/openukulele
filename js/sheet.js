@@ -24,17 +24,29 @@ function chordsWithCols(line) {
 
 // Devuelve bloques: {type:'section', text} | {type:'line', lyric, chords:[{col,name}], idx}
 // idx numera solo las líneas con letra (para la sincronización con el video).
+// Renglón de tablatura (punteo): «A|-5--2---0-|», «e-----3-----». No es letra ni acordes.
+export const isTabLine = l => {
+  const t = l.trim();
+  if (t.length < 8 || !/^[A-Ga-g]?#?\s*[|:]?[-–—0-9hpbrx/\\|~().\s]+$/.test(t)) return false;
+  return (t.match(/[-–—]/g) || []).length >= Math.max(4, t.length * 0.35);
+};
+
 export function parseSheet(text = '') {
   const lines = text.replace(/\r/g, '').split('\n');
   const out = [];
   let idx = 0;
   for (let i = 0; i < lines.length; i++) {
     const l = lines[i];
+    if (isTabLine(l)) {
+      const prev = out[out.length - 1];
+      if (prev && prev.type === 'tabl') prev.lines.push(l.trimEnd()); else out.push({ type: 'tabl', lines: [l.trimEnd()] });
+      continue;
+    }
     if (/^\s*\[.*\]\s*$/.test(l)) { out.push({ type: 'section', text: l.trim().slice(1, -1) }); continue; }
     if (!l.trim()) { out.push({ type: 'gap' }); continue; }
     if (isChordLine(l)) {
       const next = lines[i + 1];
-      if (next !== undefined && next.trim() && !isChordLine(next) && !/^\s*\[.*\]\s*$/.test(next)) {
+      if (next !== undefined && next.trim() && !isChordLine(next) && !isTabLine(next) && !/^\s*\[.*\]\s*$/.test(next)) {
         out.push({ type: 'line', lyric: next, chords: chordsWithCols(l), idx: idx++ });
         i++;
       } else out.push({ type: 'chords', chords: chordsWithCols(l) });
@@ -46,6 +58,30 @@ export function parseSheet(text = '') {
 }
 
 export const lyricLines = blocks => blocks.filter(b => b.type === 'line');
+
+// Antes los renglones de tablatura contaban como letra. Traduce los tiempos guardados
+// con esa numbering vieja a la nueva (null si no hace falta).
+export function migrateTimes(text = '', times = {}) {
+  const raw = text.replace(/\r/g, '').split('\n');
+  if (!raw.some(isTabLine) || !Object.keys(times).length) return null;
+  const map = {}; let oldIdx = 0, newIdx = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const l = raw[i];
+    if (!l.trim() || /^\s*\[.*\]\s*$/.test(l)) continue;
+    if (isChordLine(l)) {
+      const next = raw[i + 1];
+      if (next !== undefined && next.trim() && !isChordLine(next) && !/^\s*\[.*\]\s*$/.test(next)) {
+        if (!isTabLine(next)) map[oldIdx] = newIdx++;
+        oldIdx++; i++;
+      }
+      continue;
+    }
+    if (isTabLine(l)) oldIdx++; else map[oldIdx++] = newIdx++;
+  }
+  const out = {};
+  for (const [k, v] of Object.entries(times)) if (map[k] != null) out[map[k]] = v;
+  return out;
+}
 
 const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -81,6 +117,7 @@ export function renderSheet(blocks, times = {}) {
   return blocks.map(b => {
     if (b.type === 'section') return `<div class="section">${esc(b.text)}</div>`;
     if (b.type === 'gap') return '';
+    if (b.type === 'tabl') return `<pre class="tabl">${esc(b.lines.join('\n'))}</pre>`;
     if (b.type === 'chords') return `<div class="ln chordonly">${b.chords.map(c => `<span class="seg"><b class="ch${c.note ? ' note' : ''}" ${c.note ? '' : `data-c="${esc(c.name)}"`}>${esc(c.name)}</b>&nbsp;</span>`).join('')}</div>`;
     const t = times[b.idx];
     return `<div class="ln ${b.chords.length ? '' : 'no-chords'} ${t != null ? 'timed' : ''}" data-l="${b.idx}">

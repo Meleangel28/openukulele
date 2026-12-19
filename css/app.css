@@ -864,3 +864,7 @@ body.staging .sd-dock { display: none; }
 .tab-link { display: flex; gap: 6px; }
 .tab-link input { flex: 1; min-width: 0; }
 .tab-peek { font-size: .78rem; max-height: 170px; overflow: auto; padding: 10px; border-radius: 10px; background: rgba(127,127,127,.1); white-space: pre; }
+
+/* tablatura de punteo dentro del cifrado */
+.sheet pre.tabl { font: .78rem/1.25 ui-monospace, Consolas, monospace; color: var(--muted); background: var(--soft, rgba(0,0,0,.04)); padding: 6px 10px; border-radius: 10px; margin: 6px 0; overflow-x: auto; white-space: pre; }
+.stage-sheet pre.tabl { break-inside: avoid; font-size: .7em; }
