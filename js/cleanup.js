@@ -37,7 +37,7 @@ function sectionOf(line) {
 }
 
 const ES = { Do: 'C', Re: 'D', Mi: 'E', Fa: 'F', Sol: 'G', La: 'A', Si: 'B' };
-const ES_TOK = /^(Do|Re|Mi|Fa|Sol|La|Si)(#|b)?(m|M|7|maj7|m7|sus[24]|dim|aug|\+|6|9|add9)*$/;
+const ES_TOK = /^(Do|Re|Mi|Fa|Sol|La|Si)(#|b)?(?:maj7|m7|sus[24]|add9|dim|aug|m|M|7|\+|6|9){0,4}$/; // {0,4}: sin repetición abierta, no se traba con textos raros
 const FLAT = { 'A#': 'Bb', 'D#': 'Eb', 'G#': 'Ab' }; // en ukulele se escriben casi siempre así
 
 // reescribe tokens de una línea de acordes sin mover las columnas

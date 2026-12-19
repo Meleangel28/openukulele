@@ -5,6 +5,16 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 1.2.1 · 19 de diciembre de 2026
+
+Arreglos de seguridad encontrados por la revisión de código de CodeQL:
+
+- `demo.html` (los datos de ejemplo para las fotos del README) solo corre en `localhost`. Abierta en
+  el sitio publicado, podía reemplazar los datos guardados de quien la visitara por las canciones de ejemplo.
+- Manejo más seguro de las direcciones en `demo.html` y `disenos.html`, de las páginas de cifrados en
+  el puente y de nombres de acordes raros al ordenar un cifrado.
+- Nueva [política de seguridad](.github/SECURITY.md): los problemas se reportan en privado.
+
 ## 1.2.0 · 19 de diciembre de 2026
 
 - **Imprimir una canción** ([#3](https://github.com/Meleangel28/ukulele-coach/issues/3)): *Ajustes → Página → Imprimir*,

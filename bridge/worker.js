@@ -42,7 +42,8 @@ async function tabText(url) {
   const page = await get(url);
   const m = page.match(/<pre[^>]*>([\s\S]*?)<\/pre>/);
   if (!m) throw coded('sin-cifrado', 'No encontré el cifrado en esa página');
-  let t = m[1].replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '');
+  let t = m[1].replace(/<br\s*\/?>/g, '\n');
+  for (let prev; prev !== t;) { prev = t; t = t.replace(/<[^>]*>/g, ''); } // hasta que no quede ninguna etiqueta
   t = unescapeHtml(t).replace(/\u00a0/g, ' ').replace(/\r/g, '');
   t = t.split('\n').map(l => l.trimEnd()).join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\n+|\n+$/g, '');
   const title = page.match(/<title>([\s\S]*?)<\/title>/);

@@ -32,7 +32,7 @@ export const validCode = c => new RegExp(`^[${ALPHA}]{12}$`).test(clean(c));
 
 function newCode() {
   const b = crypto.getRandomValues(new Uint8Array(12));
-  return [...b].map(x => ALPHA[x % ALPHA.length]).join('');
+  return [...b].map(x => ALPHA[x & 31]).join(''); // ALPHA tiene 32 letras: 256 / 32 exacto, sin sesgo
 }
 
 async function api(method, body, code) {

@@ -5,6 +5,16 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 1.2.1 · December 19, 2026
+
+Security fixes found by CodeQL code scanning:
+
+- `demo.html` (the sample data for the README pictures) only runs on `localhost`. Opened on the
+  published site, it could replace a visitor's saved data with the sample songs.
+- Safer handling of page addresses in `demo.html` and `disenos.html`, of chord sheet pages in the
+  bridge, and of unusual chord names when tidying a sheet.
+- New [security policy](.github/SECURITY.md): report problems privately.
+
 ## 1.2.0 · December 19, 2026
 
 - **Print a song** ([#3](https://github.com/Meleangel28/ukulele-coach/issues/3)): *Settings → Page → Print*,

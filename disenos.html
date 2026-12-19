@@ -58,7 +58,7 @@
       const pick = document.getElementById('pick');
       pick.textContent = d === saved ? t('disenos.current') : t('disenos.pickNamed', { name: DISENOS[d].nombre });
       pick.classList.toggle('done', d === saved);
-      const src = `index.html?diseno=${d}#/cancion/${sel.value}`;
+      const src = `index.html?diseno=${encodeURIComponent(d)}#/cancion/${encodeURIComponent(sel.value)}`;
       document.getElementById('fpc').src = src; document.getElementById('fph').src = src;
       fit();
     };

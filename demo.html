@@ -1,5 +1,12 @@
 <!DOCTYPE html><meta charset="utf-8"><title>demo</title>
 <script>
+// SOLO EN TU EQUIPO: esta página reemplaza los datos guardados de la app por los de ejemplo.
+// Publicada (GitHub Pages) comparte el sitio con la app, así que ahí no hace nada.
+if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
+  document.documentElement.innerHTML = '<p style="font:16px sans-serif;padding:24px">Sample data for README pictures: it only runs on <code>localhost</code> (see docs/capture.mjs).</p>';
+  throw new Error('demo.html only runs on localhost');
+}
+
 // Datos de ejemplo para las capturas del README (canciones y letras inventadas).
 // ?lang=en: la app y las canciones de ejemplo en inglés · ?modo=claro: modo claro
 const P = new URLSearchParams(location.search), EN = P.get('lang') === 'en';
@@ -86,7 +93,7 @@ localStorage.setItem('mi-ukulele-modo', P.get('modo') || 'oscuro');
 localStorage.setItem('mi-ukulele-idioma', EN ? 'en' : 'es');
 if (location.hash.startsWith('#telefonos')) {
   // dos celulares lado a lado para el README
-  const routes = location.hash.split(':').slice(1);
+  const routes = location.hash.split(':').slice(1).filter(r => /^[\w/-]+$/.test(r)); // solo rutas de la app
   document.write(`<style>body{margin:0;height:100vh;display:flex;gap:56px;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#3a2a22,#140e0b 70%);font-family:sans-serif}
     .ph{width:390px;height:844px;border-radius:52px;padding:12px;background:#0b0807;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 2px #3b302a}
     .ph iframe{width:100%;height:100%;border:0;border-radius:40px;background:#1d1612}</style>` + routes.map(r => `<div class="ph"><iframe src="index.html#/${r}"></iframe></div>`).join(''));
