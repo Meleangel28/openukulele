@@ -6,7 +6,7 @@
 //     sin mover los acordes.
 // Todo se hace en tu equipo, sin inteligencia artificial: son reglas que se pueden revisar.
 
-const CHORD = /^\(?[A-G](#|b)?[a-z0-9+#/]*\)?,?$/;
+const CHORD = /^\(?[A-G](#|b)?(?:maj|min|m|M|dim|aug|sus|add|\+|°|ø|\d|b5|#5|b9|#9|#11|b13)*(?:\/[A-G](#|b)?)?\)?,?$/;
 const FILLER = /^[-|x×\d.()]+$/i;
 const isChordTok = t => CHORD.test(t);
 const isChordLine = l => { const t = l.trim().split(/\s+/).filter(Boolean); return t.length > 0 && t.some(isChordTok) && t.every(x => isChordTok(x) || FILLER.test(x)); };
@@ -82,7 +82,7 @@ export function cleanSheet(text = '') {
     }
     // progresión en una línea: «C-G-A#-F x2», «Am - F - C - G»
     const prog = l.trim().split(/\s*[-–—|,]\s*|\s+/).filter(Boolean);
-    if (/[-–—|,]/.test(l) && prog.length > 1 && prog.every(t => isChordTok(t) || FILLER.test(t)) && prog.filter(isChordTok).length > 1) {
+    if (!isChordLine(l) && /[-–—|,]/.test(l) && prog.length > 1 && prog.every(t => isChordTok(t) || FILLER.test(t)) && prog.filter(isChordTok).length > 1) {
       l = prog.map(t => /^(x|×)\d+$/i.test(t) ? `(${t.replace('×', 'x')})` : t).join('   ');
       n.progresiones++;
     }
@@ -137,6 +137,19 @@ function match(old, neu) {
 // lrc: [{t, text}] de LRCLIB. Corrige palabra por palabra (errores de escritura, tildes que faltan)
 // y completa la línea solo si quedó cortada (la siguiente del cifrado no sigue con esas palabras).
 // No cambia mayúsculas, comas ni palabras distintas: eso puede ser otra versión de la canción.
+const SMS = { k: 'que', q: 'que', ke: 'que', xq: 'porque', pq: 'porque', porq: 'porque', tb: 'también', tmb: 'también', x: 'por', d: 'de', toy: 'estoy', pa: 'para' };
+// el pedazo de la línea de LRCLIB que corresponde a tu línea (por si tu cifrado la parte en dos)
+function sliceRef(ref, mine) {
+  const R = [...ref.matchAll(/[\p{L}\p{N}']+/gu)], M = wordsOf(mine);
+  if (!M.length || !R.length) return null;
+  const rn = R.map(m => norm(m[0]));
+  let s = rn.findIndex((w, k) => close(w, M[0]) && (M.length < 2 || close(rn[k + 1] || '', M[1])));
+  if (s < 0) s = 0;
+  const e = Math.min(R.length - 1, s + M.length - 1);
+  if (!close(rn[e], M[M.length - 1])) return null;
+  const end = R[e].index + R[e][0].length;
+  return ref.slice(R[s].index, end + (/^[,.!?…]/.test(ref.slice(end)) ? 1 : 0));
+}
 const bare = w => w.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 export function fixLyrics(text, lrc) {
   if (!lrc?.length) return { text, fixed: 0 };
@@ -159,6 +172,12 @@ export function fixLyrics(text, lrc) {
     const fit = k => mine.slice(0, 4).filter((w, d) => ref[k + d] && close(norm(w), norm(ref[k + d]))).length;
     let used = 0, changed = false;
     for (let k = 1; k < ref.length; k++) if (fit(k) > fit(used)) used = k;
+    // TODO EN MAYÚSCULAS: toma la línea de LRCLIB tal cual (misma letra, bien escrita)
+    const letters = l.replace(/[^\p{L}]/gu, '');
+    if (letters.length > 6 && letters === letters.toUpperCase() && bestM.inOld >= 0.75) {
+      const piece = sliceRef(lrc[best].text, l);
+      if (piece) { lines[i] = l.match(/^\s*/)[0] + piece; fixed++; return; }
+    }
     // 1) palabra por palabra, en orden
     let first = true;
     let out = l.replace(/[\p{L}\p{N}']+/gu, w => {
@@ -166,6 +185,7 @@ export function fixLyrics(text, lrc) {
       for (let k = used; k < Math.min(ref.length, used + 3); k++) {
         const r = ref[k];
         if (r.toLowerCase() === w.toLowerCase()) { used = k + 1; return w; }
+        if (SMS[w.toLowerCase()] === r.toLowerCase()) { used = k + 1; changed = true; return /^\p{Lu}/u.test(w) ? r[0].toUpperCase() + r.slice(1) : r.toLowerCase(); }
         if (bare(w) === bare(r) && /[áéí]s$/i.test(r) && !/[áéí]s$/i.test(w)) { used = k + 1; return w; } // «quitas/quitás»: otra forma, no un error
         if (close(norm(w), norm(r)) || (bare(w) === bare(r) && /[áéíóúñ]/i.test(r) && !/[áéíóúñ]/i.test(w))) {
           used = k + 1;
@@ -207,16 +227,41 @@ export function summary(n, fixed = 0) {
   return parts.length ? 'Ordené: ' + parts.join(' · ') + '.' : 'El cifrado ya estaba en orden.';
 }
 
-// Todo junto: ordena y corrige con LRCLIB (si encuentra la letra). Devuelve {text, msg}.
-export async function tidySheet(text, title = '', artist = '') {
+// ---------- 3) ¿está completo? ----------
+// Compara con la letra de LRCLIB: qué parte de la canción tiene el cifrado, cuántas líneas
+// llevan acordes y si viene todo en mayúsculas. ok = se puede agregar sin revisarlo.
+export function sheetQuality(text, lrc) {
+  const lines = text.split('\n');
+  const lyric = lines.filter(l => l.trim() && !isChordLine(l) && !isSection(l));
+  const chordLines = lines.filter(isChordLine).length;
+  const chords = new Set(lines.filter(isChordLine).flatMap(l => l.trim().split(/\s+/).filter(isChordTok)));
+  const reasons = [];
+  let coverage = null;
+  if (lrc?.length) {
+    const mine = new Set(wordsOf(lyric.join(' ')));
+    const uniq = [...new Map(lrc.map(x => [norm(x.text), x.text])).values()].filter(t => wordsOf(t).length >= 2);
+    const cov = uniq.filter(t => { const w = wordsOf(t); return w.filter(x => mine.has(x)).length / w.length >= 0.6; }).length;
+    coverage = uniq.length ? cov / uniq.length : null;
+    if (coverage != null && coverage < 0.55) reasons.push(`tiene solo el ${Math.round(coverage * 100)} % de la letra`);
+  } else if (lyric.length < 10) reasons.push(`tiene solo ${lyric.length} ${lyric.length === 1 ? 'línea' : 'líneas'} de letra`);
+  if (lyric.length && chordLines / lyric.length < 0.35) reasons.push('casi no tiene acordes');
+  if (chords.size < 2) reasons.push('tiene menos de 2 acordes');
+  const caps = lyric.filter(l => { const x = l.replace(/[^\p{L}]/gu, ''); return x.length > 6 && x === x.toUpperCase(); }).length;
+  if (lyric.length && caps / lyric.length > 0.5) reasons.push('está en mayúsculas');
+  const score = (coverage ?? Math.min(1, lyric.length / 20)) + Math.min(1, chordLines / Math.max(lyric.length, 1)) * 0.5 - reasons.length * 0.2;
+  return { ok: !reasons.length, reasons, coverage, lines: lyric.length, chords: chords.size, score };
+}
+
+// Todo junto: ordena, corrige con LRCLIB y revisa si está completo. Devuelve {text, msg, quality}.
+export async function tidySheet(text, title = '', artist = '', lrc = undefined) {
   const c = cleanSheet(text);
   let fixed = 0, out = c.text;
-  if (title) {
+  if (lrc === undefined && title) {
     try {
       const { fetchSyncedAll } = await import('./sheet.js');
-      const lrc = (await fetchSyncedAll(title, artist))[0]?.lrc;
-      if (lrc) ({ text: out, fixed } = fixLyrics(out, lrc));
-    } catch { }
+      lrc = (await fetchSyncedAll(title, artist))[0]?.lrc || null;
+    } catch { lrc = null; }
   }
-  return { text: out, msg: summary(c.n, fixed), changed: out !== text };
+  if (lrc) ({ text: out, fixed } = fixLyrics(out, lrc));
+  return { text: out, msg: summary(c.n, fixed), changed: out !== text, quality: sheetQuality(out, lrc) };
 }

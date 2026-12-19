@@ -23,8 +23,12 @@ const jsonStr = s => { try { return JSON.parse('"' + s + '"'); } catch { return 
 
 async function get(url) {
   const r = await fetch(url, { headers: UA, cf: { cacheTtl: 3600, cacheEverything: true } });
+  const host = new URL(url).hostname.replace(/^www\./, '');
+  if (r.status === 429) throw new Error(`${host} pidió una pausa por muchas búsquedas seguidas. Intenta en unos minutos.`);
   if (!r.ok) throw new Error('La página respondió ' + r.status);
-  return r.text();
+  const text = await r.text();
+  if (text.length < 20000 && /captcha|unusual traffic|tráfico inusual/i.test(text)) throw new Error(`${host} pidió una pausa por muchas búsquedas seguidas. Intenta en unos minutos.`);
+  return text;
 }
 
 async function tabText(url) {

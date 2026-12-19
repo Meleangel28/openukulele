@@ -1,11 +1,12 @@
 // Lee un cifrado "acordes encima de la letra" y lo dibuja.
 import { findChord } from './chords.js';
 
-const CHORDISH = /^\(?[A-G](#|b)?[a-z0-9+#/]*\)?,?$/; // «C, G7, F» también cuenta
+// «C, G7, F» también cuenta; «Coro» o «Dale» no (solo terminaciones de acorde de verdad)
+const CHORDISH = /^\(?[A-G](#|b)?(?:maj|min|m|M|dim|aug|sus|add|\+|°|ø|\d|b5|#5|b9|#9|#11|b13)*(?:\/[A-G](#|b)?)?\)?,?$/;
 const FILLER = /^[-|x×\d.]+$/i;
 
 // Notas entre paréntesis que no son acordes: «(x2)», «(hold)», «(strum and hold)»
-const NOTE_RE = /\((?![A-G](#|b)?[a-z0-9+#/]*\))[^)]*\)/g;
+const NOTE_RE = /\((?![A-G](#|b)?(?:maj|min|m|M|dim|aug|sus|add|\+|\d|\/[A-G]|#|b)*\))[^)]*\)/g;
 const blankNotes = l => l.replace(NOTE_RE, x => ' '.repeat(x.length));
 function isChordLine(line) {
   const toks = blankNotes(line).trim().split(/\s+/).filter(Boolean);
@@ -136,16 +137,42 @@ export async function fetchSynced(title, artist) {
 }
 
 // Empareja tus líneas con las de LRCLIB en orden (los coros repetidos caen bien).
+// Muchos cifrados parten una línea de LRCLIB en dos: la segunda mitad toma un tiempo intermedio.
+const contain = (a, b) => {
+  const A = norm(a).split(' ').filter(Boolean), B = new Set(norm(b).split(' '));
+  return A.length ? A.filter(w => B.has(w)).length / A.length : 0;
+};
 export function alignTimes(lines, lrc) {
   const times = {};
-  let j = 0;
+  let j = 0, lastK = -1;
   for (const ln of lines) {
+    const nw = norm(ln.lyric).split(' ').filter(Boolean).length;
     let best = -1, bestS = 0.34;
-    for (let k = j; k < Math.min(lrc.length, j + 8); k++) {
-      const s = similarity(ln.lyric, lrc[k].text);
+    for (let k = Math.max(0, j - 1); k < Math.min(lrc.length, j + 8); k++) {
+      let s = similarity(ln.lyric, lrc[k].text);
+      if (nw >= 3) s = Math.max(s, contain(ln.lyric, lrc[k].text) * 0.85); // tu línea es un pedazo de la de LRCLIB
+      if (k === lastK) s -= 0.05; // repetir la misma solo si de verdad es la otra mitad
       if (s > bestS) { bestS = s; best = k; }
     }
-    if (best >= 0) { times[ln.idx] = lrc[best].t; j = best + 1; }
+    // no está cerca: el cifrado puede tener otro orden (el coro primero); búscala en toda la canción
+    if (best < 0 && nw >= 2) {
+      let gS = 0.6;
+      for (let k = 0; k < lrc.length; k++) {
+        if (k >= j - 1 && k < j + 8) continue;
+        const s = Math.max(similarity(ln.lyric, lrc[k].text), nw >= 3 ? contain(ln.lyric, lrc[k].text) * 0.85 : 0);
+        if (s > gS) { gS = s; best = k; }
+      }
+    }
+    if (best < 0) continue;
+    let t = lrc[best].t;
+    if (best === lastK) {
+      // segunda mitad: avanza según dónde empieza tu pedazo dentro de la línea
+      const words = norm(lrc[best].text).split(' '), first = norm(ln.lyric).split(' ')[0];
+      const pos = Math.max(0, words.indexOf(first)) / Math.max(words.length, 1);
+      const end = lrc[best + 1]?.t ?? t + 4;
+      t = +(t + (end - t) * pos).toFixed(2);
+    }
+    times[ln.idx] = t; j = best + 1; lastK = best;
   }
   return times;
 }

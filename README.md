@@ -1,50 +1,117 @@
-# Ukulele Coach 🎵
+<div align="center">
 
-Una app web para aprender ukulele **escuchándote con el micrófono**. Funciona en el navegador
-(computador o celular), se puede instalar como app y guarda todo en tu propio navegador:
-no hay cuentas ni servidores.
+<img src="icon.svg" width="96" alt="Logo de Ukulele Coach">
 
-## Qué trae
+# Ukulele Coach
 
-- **Afinador** con modo guiado (G → C → E → A).
-- **Libros de acordes** (40 acordes en 4 libros): el micrófono reconoce lo que tocas y marca cada
-  acorde como *aprendiendo*, *dominado* u *oxidándose*.
-- **Tus canciones**: agregas las que estás aprendiendo con su video de YouTube y su cifrado
-  (acordes encima de la letra). La app:
-  - sincroniza los acordes con el video;
-  - te sigue mientras cantas (reconocimiento de voz del navegador, o Whisper local como respaldo);
-  - trae la letra sincronizada de [LRCLIB](https://lrclib.net) cuando existe;
-  - te da hasta 3 ⭐ por canción.
-- **Juegos**:
-  - *Contrarreloj*: empiezas con 30 s, cada acorde bien tocado suma segundos y cada nivel es más difícil.
-  - *Entrena el oído*: la app toca un acorde y tú adivinas cuál es.
-  - *Reto del día*: los mismos acordes para todos, una sola partida cuenta.
-- **Hoy**: racha de días, meta semanal con protectores de racha, 37 logros y un plan de práctica.
-- Una guía corta la primera vez: permiso del micrófono, afinar y agregar tu primera canción.
+**Aprende ukulele con una app que te escucha tocar.**
 
-La app **empieza vacía**: tú agregas tus canciones desde *Canciones → Nueva*.
+Afinador, acordes que se marcan solos cuando el micrófono los reconoce, tus canciones con
+la letra sincronizada al video, juegos y una racha que te anima a tocar cada día.
 
-## Cómo usarla
+**[▶ Abrir la app](https://meleangel28.github.io/ukulele-coach/)** · sin cuentas · gratis · funciona en el celular y en el computador
 
-Solo necesitas servir la carpeta. Con Python:
+<img src="docs/telefonos.png" alt="La app en dos celulares: una canción con sus acordes y la pantalla Hoy con la racha" width="820">
+
+</div>
+
+---
+
+## Cómo funciona
+
+1. **Afinas.** Tocas una cuerda y la aguja te dice si subir o bajar. Cada cuerda afinada queda con ✓.
+2. **Agregas una canción.** Pegas el enlace de YouTube: la app llena el nombre, el artista,
+   el tempo y busca el cifrado. Lo ordena, lo revisa y, si está incompleto, te avisa antes de usarlo.
+3. **Tocas.** La letra avanza con el video, cada acorde aparece encima de su palabra y el
+   micrófono cuenta los acordes que tocas.
+4. **Vuelves mañana.** La pantalla *Hoy* te arma la práctica del día: qué acorde repasar,
+   cuál aprender y qué canción tocar.
+
+## Lo que trae
+
+### 🎶 Tus canciones, con la letra al ritmo del video
+
+<img src="docs/cancion.png" alt="Página de una canción: letra con acordes encima, tiempos de cada línea, diagramas y rasgueo" width="820">
+
+- **Acordes encima de la letra** y la línea actual resaltada mientras suena el video.
+  Tocas cualquier palabra y el video salta ahí.
+- **Letra sincronizada** con [LRCLIB](https://lrclib.net), sola, sin marcar nada.
+- **Seguir mi voz**: si no hay video, cantas y la letra te sigue.
+- **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*.
+- **Rasgueo** con flechas que se iluminan al compás y **tempo** de la canción
+  (lo trae de Deezer).
+- Hasta **3 ⭐** por canción y estados: *por comenzar*, *en proceso*, *puliendo*, *aprendida*.
+
+### ✨ Cifrados ordenados y revisados
+
+Los cifrados de internet vienen como vienen: en mayúsculas, con errores, cortados. Al traer uno, la app:
+
+- lo **ordena**: secciones como `[Coro]`, progresiones `C-G-Am` separadas, `A#` → `Bb`,
+  acordes en español (`Do`, `Rem`) a letras, tildes al revés (`canciòn` → `canción`);
+- **corrige la letra** comparándola con LRCLIB: errores de escritura (`Iluvia` → `lluvia`,
+  `k` → `que`), líneas cortadas y letra en MAYÚSCULAS, sin cambiar palabras distintas
+  (pueden ser otra versión de la canción);
+- lo **revisa**: si tiene poca letra o casi no tiene acordes, prueba otra versión y, si
+  ninguna está completa, te pregunta antes de usarla;
+- te deja **cambiarlo** en *Ajustes → Cifrado*: eliges otra versión o pegas otro enlace.
+
+Son reglas que corren en tu equipo, sin inteligencia artificial.
+
+### 🎸 Libros de acordes que se marcan solos
+
+<img src="docs/acordes.png" alt="Libros de acordes con diagramas y estados dominado, aprendiendo y oxidándose" width="820">
+
+40 acordes en 4 libros, de los básicos a los avanzados. Tocas, el micrófono reconoce el acorde
+y lo marca: **aprendiendo**, **dominado** (reconocido en 3 días distintos) u **oxidándose**
+(hace mucho que no lo tocas). Cada acorde guarda cuántas veces lo tocaste y tu cambio más rápido.
+
+### 🎯 Afinador y acordes en el celular
+
+<img src="docs/afinador.png" alt="Afinador con aguja y detalle del acorde Am en el celular" width="820">
+
+### ⏱️ Juegos
+
+<img src="docs/juego.png" alt="Pantalla de juegos con grupos de acordes por tonalidad" width="820">
+
+- **Contrarreloj**: empiezas con 30 s; cada acorde bien tocado suma tiempo y cada nivel va más rápido.
+  Puedes jugarlo con los acordes de tus canciones o en *modo memoria* (sin diagrama).
+- **Entrena el oído**: la app toca un acorde y tú adivinas cuál es.
+- **Reto del día**: los mismos acordes para todos y una sola partida cuenta (puedes practicar antes).
+
+### 🔥 Hoy: racha, meta semanal y 37 logros
+
+<img src="docs/hoy.png" alt="Pantalla Hoy con la racha de días, estadísticas y la práctica del día" width="820">
+
+Racha de días, meta semanal que te da **protectores de racha**, un plan de práctica para hoy
+y 37 logros con su sonidito.
+
+<div align="center">
+<img src="docs/telefonos-claro.png" alt="Modo claro: lista de canciones y juego de oído" width="820">
+
+*También en modo claro, y con varios diseños para elegir.*
+</div>
+
+## Instalarla en el celular
+
+Abre **<https://meleangel28.github.io/ukulele-coach/>** en Chrome y elige
+*Agregar a pantalla de inicio* / *Instalar app*. En Android, ya instalada, puedes
+**compartir un video desde YouTube a la app** y se abre *Nueva canción* con ese enlace.
+
+El micrófono necesita `https` (la versión publicada lo tiene) o `localhost`.
+
+## Usarla en tu computador
 
 ```bash
 python serve.py
 ```
 
-y abre <http://localhost:8790>. El micrófono necesita `localhost` o `https`.
+y abre <http://localhost:8790>. `serve.py` sirve la app y hace de puente para buscar videos y
+cifrados (ver abajo).
 
-También está publicada en **<https://meleangel28.github.io/ukulele-coach/>** (GitHub Pages).
-Desde el celular ábrela ahí y elige *Instalar app* / *Agregar a pantalla de inicio*. En Android,
-ya instalada, puedes **compartir un video de YouTube a la app** y abre *Nueva canción* con ese enlace.
+## ⚠️ Los puentes y las páginas de terceros
 
-En la versión publicada, buscar videos y cifrados solos necesita el **puente en internet**
-(ver abajo). Sin él, la app funciona igual: pegas tú el enlace del video y el cifrado.
-
-## ⚠️ El programa de Python (`serve.py`) y las páginas de terceros
-
-`serve.py` sirve la app y además hace de puente con otras páginas, porque el navegador no
-puede leerlas directamente:
+El navegador no deja leer directamente la búsqueda de YouTube ni ukulele-tabs, así que la app
+usa un puente:
 
 | Ruta | Qué hace |
 | --- | --- |
@@ -53,18 +120,10 @@ puede leerlas directamente:
 | `/api/ytsearch` | busca videos en YouTube (leyendo la página de resultados) |
 | `/api/ytinfo` | título y canal de un video (oEmbed de YouTube) |
 
-**Este proyecto no está afiliado a esas páginas.** Leer su contenido de forma automática puede
-ir contra sus términos de uso, y pueden cambiar o bloquearlo en cualquier momento. Está pensado
-para uso personal. **Cada persona decide si lo usa y lo hace bajo su propia responsabilidad y
-riesgo.** No subas ni compartas cifrados o letras con derechos de autor.
-
-Sin `serve.py` la app funciona igual: pegas tú el enlace del video y el cifrado.
-
-### El puente en internet (`bridge/worker.js`)
-
-Es lo mismo que el puente de `serve.py`, pero para la versión publicada. Corre gratis en
-[Cloudflare Workers](https://developers.cloudflare.com/workers/platform/limits/) (plan gratis:
-100.000 pedidos al día) y solo responde a las direcciones de la lista `ALLOWED`.
+Hay dos puentes con las mismas rutas: `serve.py`, en tu equipo, y `bridge/worker.js`, en internet,
+para la versión publicada. El de internet corre gratis en
+[Cloudflare Workers](https://developers.cloudflare.com/workers/platform/limits/)
+(100.000 pedidos al día) y solo responde a las direcciones de su lista `ALLOWED`:
 
 ```bash
 cd bridge
@@ -72,32 +131,50 @@ npx wrangler login      # con tu cuenta de Cloudflare
 npx wrangler deploy     # te da una dirección *.workers.dev
 ```
 
-Pon esa dirección en `js/config.js` (`BRIDGE`). Rige el mismo aviso de arriba: **lo publicas y lo
-usas bajo tu propia responsabilidad.**
+Pon esa dirección en `js/config.js` (`BRIDGE`).
 
-## Cifrados ordenados
+**Este proyecto no está afiliado a esas páginas.** Leer su contenido de forma automática puede
+ir contra sus términos de uso, y pueden cambiarlo o bloquearlo en cualquier momento (si haces
+muchas búsquedas seguidas te piden una pausa). Está pensado para uso personal. **Cada persona
+decide si lo usa, y lo hace bajo su propia responsabilidad y riesgo.** No subas ni compartas
+cifrados o letras con derechos de autor.
 
-Al traer un cifrado, la app lo ordena sola (y en *Editar* está el botón **✨ Ordenar**, que se
-puede deshacer): pasa las secciones a `[Coro]`, `[Verso]`…, separa progresiones como
-`C-G-Am`, cambia acordes en español (`Do`, `Rem`) y `A#`→`Bb`, corrige tildes al revés
-(`canciòn`) y quita la numeración de estrofas. Después compara la letra con la de
-[LRCLIB](https://lrclib.net) y corrige errores de escritura (`Iluvia`→`lluvia`) y líneas
-cortadas, sin cambiar palabras distintas (pueden ser otra versión de la canción).
-Son reglas en tu equipo, sin inteligencia artificial.
+Sin puente la app funciona igual: el nombre del video, la letra sincronizada y el tempo se
+leen directo, y el cifrado lo pegas tú.
 
 ## Privacidad
 
-- Tus datos viven en el `localStorage` de tu navegador. Usa *Canciones → Respaldo* para
-  descargarlos de vez en cuando.
-- El audio del micrófono se analiza en tu equipo. El reconocimiento de voz de Chrome puede
+- Tus datos viven en el `localStorage` de tu navegador. No hay cuentas ni servidor propio.
+  Usa *Canciones → Respaldo* para descargarlos de vez en cuando.
+- El sonido del micrófono se analiza en tu equipo. El reconocimiento de voz de Chrome puede
   enviarlo a los servidores de Google; el respaldo con Whisper corre en tu equipo (descarga el
-  modelo la primera vez, ~80–100 MB).
+  modelo la primera vez, unos 80–100 MB).
 
 ## Hecho con
 
-HTML, CSS y JavaScript sin dependencias ni compilación.
-[transformers.js](https://github.com/huggingface/transformers.js) se carga desde un CDN solo
-cuando se usa Whisper.
+HTML, CSS y JavaScript, sin compilación. Los acordes se reconocen con la Web Audio API:
+la app mide qué notas suenan y las compara con cada acorde.
+
+## Gracias 💛
+
+Este proyecto existe gracias a herramientas abiertas y gratuitas que otras personas construyen
+y comparten:
+
+- **[LRCLIB](https://lrclib.net)**: letras sincronizadas, libres y hechas por su comunidad.
+  Sin ella no habría letra al ritmo del video.
+- **[Whisper](https://github.com/openai/whisper)** (OpenAI), en las versiones de
+  [onnx-community](https://huggingface.co/onnx-community), y
+  **[Transformers.js](https://github.com/huggingface/transformers.js)** de Hugging Face:
+  reconocimiento de voz dentro del navegador.
+- **[ONNX Runtime Web](https://github.com/microsoft/onnxruntime)**, que hace correr esos modelos.
+- **[jsDelivr](https://www.jsdelivr.com)**, la CDN abierta que los sirve.
+- **[Google Fonts](https://fonts.google.com)** y sus tipografías libres: Baloo 2, Nunito, Fredoka,
+  Lexend, Quicksand, Plus Jakarta Sans, Atkinson Hyperlegible y Caveat Brush.
+- **[Wrangler](https://github.com/cloudflare/workers-sdk)**, para publicar el puente.
+- Las APIs abiertas de **Deezer** (tempo) y el **oEmbed de YouTube** (nombre de los videos).
+- La comunidad de **[ukulele-tabs.com](https://www.ukulele-tabs.com)**, que comparte sus cifrados.
+- Y los estándares web que lo hacen posible sin instalar nada: Web Audio, Web Speech,
+  Service Workers y Web Share Target.
 
 ## Licencia
 

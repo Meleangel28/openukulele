@@ -850,3 +850,17 @@ body.staging .sd-dock { display: none; }
 .sheet-head label { flex: 1; }
 .sheet-head .btn { flex: none; margin-bottom: 6px; }
 #tidyMsg { margin: 0 0 8px; }
+/* Cifrado: aviso de incompleto y «Cambiar cifrado» en Ajustes */
+.sheet-warn { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 14px; margin-bottom: 10px; border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+.sheet-warn span { flex: 1 1 260px; }
+.tab-alts { display: grid; gap: 6px; max-height: 210px; overflow: auto; margin-bottom: 8px; }
+.tab-alt { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left; padding: 8px 12px; border-radius: 10px;
+  border: 1px solid var(--line, rgba(127,127,127,.25)); background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.tab-alt:hover { border-color: var(--accent); }
+.tab-alt.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); cursor: default; }
+.tab-alt span { font-size: .8rem; opacity: .7; }
+.tab-alt:disabled { opacity: .5; }
+.tab-link { display: flex; gap: 6px; }
+.tab-link input { flex: 1; min-width: 0; }
+.tab-peek { font-size: .78rem; max-height: 170px; overflow: auto; padding: 10px; border-radius: 10px; background: rgba(127,127,127,.1); white-space: pre; }

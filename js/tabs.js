@@ -10,7 +10,7 @@ async function tryBase(b, path) {
   try { r = await fetch(b + path); } catch { return null; }
   if (!(r.headers.get('content-type') || '').includes('json')) return null; // aquí no hay puente
   const data = await r.json();
-  if (!r.ok) throw new Error(data.error || 'error');
+  if (!r.ok) throw new Error(/429/.test(data.error || '') ? 'la página pidió una pausa por muchas búsquedas seguidas; intenta en unos minutos' : data.error || 'error');
   return data;
 }
 async function api(path) {
@@ -88,17 +88,29 @@ export async function searchTabs(title, artist = '') {
   return res.map(r => ({ ...r, score: score(r) })).sort((a, b) => b.score - a.score);
 }
 
-// Devuelve {url, text} del mejor cifrado, o {candidates} si no está segura de cuál es.
-export async function findSheet(song) {
-  if (song.tabUrl && /ukulele-tabs\.com/.test(song.tabUrl)) {
-    const t = await fetchTab(song.tabUrl);
-    return { url: song.tabUrl, text: t.text };
+// Busca el mejor cifrado: prueba hasta 3 de la misma canción, los ordena y se queda con el más
+// completo (comparando con la letra de LRCLIB). Devuelve {url, text, quality, msg, alts}
+// o {candidates} si no está segura de cuál canción es.
+export async function findSheet(song, { onStep } = {}) {
+  const { tidySheet } = await import('./cleanup.js');
+  const { fetchSyncedAll } = await import('./sheet.js');
+  const artist = (song.artists || [])[0] || '';
+  const lrcP = fetchSyncedAll(song.title, artist).then(l => l[0]?.lrc || null).catch(() => null);
+  const prepare = async url => { const t = await fetchTab(url); return { url, ...(await tidySheet(t.text, song.title, artist, await lrcP)) }; };
+  if (song.tabUrl && /ukulele-tabs\.com/.test(song.tabUrl)) return prepare(song.tabUrl);
+  const list = await searchTabs(song.title, artist);
+  const same = list.filter(r => r.score >= 0.8);
+  if (!same.length) return { candidates: list.filter(r => r.score > 0.2).slice(0, 5) };
+  const alts = list.filter(r => r.score > 0.5).slice(0, 8).map(({ url, title, artist }) => ({ url, title, artist }));
+  let best = null, lastErr = null;
+  for (const [n, c] of same.slice(0, 3).entries()) {
+    onStep?.(n);
+    try {
+      const r = await prepare(c.url);
+      if (!best || r.quality.score > best.quality.score) best = r;
+      if (r.quality.ok) break;
+    } catch (e) { if (e.message === 'sin-servidor' || /pausa|429/.test(e.message)) throw e; lastErr = e; }
   }
-  const list = await searchTabs(song.title, (song.artists || [])[0] || '');
-  const best = list[0];
-  if (best && best.score >= 0.8) {
-    const t = await fetchTab(best.url);
-    return { url: best.url, text: t.text };
-  }
-  return { candidates: list.filter(r => r.score > 0.2).slice(0, 5) };
+  if (!best) throw lastErr || new Error('No pude traer el cifrado');
+  return { ...best, alts };
 }

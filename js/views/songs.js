@@ -8,8 +8,9 @@ import { PRESETS, strumHTML, playStrum, parseStrum } from '../strum.js';
 import { createListener, sensHTML, bindSens } from '../listen.js';
 import { recordDetection } from '../store.js';
 import { flash } from './chords.js';
-import { findSheet, fetchTab, searchVideos, songFromVideo } from '../tabs.js';
+import { findSheet, fetchTab, searchVideos, songFromVideo, searchTabs } from '../tabs.js';
 import { tidySheet } from '../cleanup.js';
+import { findTempo } from '../tempo.js';
 import { createVoiceFollower, guessLang, voiceSupported, precheckVoice } from '../voice.js';
 
 let filter = 'todas', query = '';
@@ -216,6 +217,12 @@ export function renderSong(el, id) {
               <label class="inline small">Reconocimiento <select id="voiceMotor">
                 <option value="">Automático</option>
                 <option value="whisper" ${localStorage.getItem('mi-ukulele-voz-motor') === 'whisper' ? 'selected' : ''}>Solo Whisper (en tu equipo)</option></select></label></section>` : ''}
+            <section id="tabSet"><h5>Cifrado</h5>
+              <p class="small muted" style="margin:0 0 8px">${song.tabUrl ? `De <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">ukulele-tabs</a>${song.sheetCheck ? ` · ${song.sheetCheck.ok ? '✓ completo' : '⚠️ ' + esc(song.sheetCheck.reasons[0])}` : ''}` : song.sheet ? 'Lo pegaste tú.' : 'Todavía no tiene cifrado.'}</p>
+              <div class="tab-alts" id="tabAlts"></div>
+              <div class="tab-link"><input type="url" id="tabLink" placeholder="Pega otro enlace de ukulele-tabs.com"><button class="btn" id="tabLinkGo">Usar</button></div>
+              <p class="small muted" id="tabSetMsg" style="margin:6px 0 0"></p>
+            </section>
             <section><h5>Página</h5><div class="row">
               ${vid ? '<button class="btn" id="vidChange">Cambiar video</button>' : ''}
               <a class="btn" href="disenos.html">Cambiar diseño</a></div></section>
@@ -248,7 +255,7 @@ export function renderSong(el, id) {
       <div class="strum-edit" id="strumEdit" hidden>
         <input type="text" id="strumIn" value="${esc(song.strum || '')}" placeholder="Ej.: D-DU-UDU" autocomplete="off">
         <select id="strumPre"><option value="">Elegir uno…</option>${PRESETS.map(p => `<option value="${p.p}">${p.name} · ${p.p}</option>`).join('')}</select>
-        <label class="inline">Tempo <input type="number" id="bpm" min="40" max="220" value="${song.bpm || 90}"></label>
+        <label class="inline">Tempo <input type="number" id="bpm" min="40" max="220" value="${song.bpm || 90}"></label><span class="small muted" id="bpmFrom">${song.bpmFrom === 'deezer' ? 'el de la canción (Deezer)' : ''}</span>
         ${chords.length ? `<label class="inline">Con <select id="strumChord">${chords.map(c => `<option>${c.name}</option>`).join('')}</select></label>` : ''}
         <p class="small muted">D abajo · U arriba · X golpe · - silencio. Cada letra es una corchea.</p>
       </div>
@@ -278,6 +285,8 @@ export function renderSong(el, id) {
     <section class="sd-sheet">
     ${song.sheet && voiceSupported() ? `<div class="voice-bar"><button class="btn" id="voiceBtn">${icon('mic')} Seguir mi voz</button><span class="vu" title="Volumen de tu micrófono" hidden><i></i></span><span class="small muted" id="voiceSpeed" title="Cuánto tarda en entender cada trozo"></span><button class="linkish small" id="voiceReplay" title="Oír los últimos segundos que le llegaron al reconocedor" hidden>▶ Oír lo que me llegó</button>
       <span class="heard-voice small"></span><span class="small muted" id="voiceState">Canta y la letra te sigue. Si se pierde, toca la línea donde vas.</span></div>` : ''}
+    ${song.sheet && song.sheetCheck && !song.sheetCheck.ok ? `<div class="sheet-warn" id="sheetWarn">⚠️ <span>Este cifrado parece incompleto: ${esc(song.sheetCheck.reasons.join(', '))}.</span>
+      <button class="btn small" data-open-tabs>Cambiar cifrado</button><button class="btn ghost small" id="warnOk" title="No volver a avisar">Está bien así</button></div>` : ''}
     <div class="card sheet" id="sheet">${song.sheet ? renderSheet(blocks, song.times) : `<p class="muted" id="tabMsg">${icon('buscar')} Buscando el cifrado en ukulele-tabs…</p><div id="tabPick"></div>`}</div>
     </section>
     ${song.notes ? `<section class="sd-notes card"><h3>Notas</h3>${esc(song.notes).replace(/\n/g, '<br>')}</section>` : ''}
@@ -307,28 +316,81 @@ export function renderSong(el, id) {
   $('#voiceMotor')?.addEventListener('change', e => { if (e.target.value) localStorage.setItem('mi-ukulele-voz-motor', e.target.value); else localStorage.removeItem('mi-ukulele-voz-motor'); toast('Listo: se usa la próxima vez que actives «Seguir mi voz».'); });
   bindSens(el);
   // ----- Cifrado automático desde ukulele-tabs -----
+  const useSheet = r => {
+    song.sheet = r.text; song.tabUrl = r.url; song.sheetCheck = { ok: r.quality.ok, reasons: r.quality.reasons };
+    if (r.alts) song.tabAlts = r.alts;
+    song.times = {}; song.timesTried = false; // la letra cambió: hay que sincronizarla otra vez
+    save();
+  };
+  const qualityLine = q => q.ok ? `✓ Completo (${q.lines} líneas, ${q.chords} acordes)` : `⚠️ Incompleto: ${q.reasons.join(', ')}`;
   async function loadSheet(pick) {
     const msg = $('#tabMsg'), box = $('#tabPick');
     try {
-      const r = pick ? { url: pick, text: (await fetchTab(pick)).text } : await findSheet(song);
+      const r = pick ? await findSheet({ ...song, tabUrl: pick }) : await findSheet(song, { onStep: n => { if (n) msg.textContent = `El primer cifrado estaba incompleto. Revisando otro (${n + 1})…`; } });
       if (r.text) {
-        msg.textContent = 'Ordenando el cifrado…';
-        const t = await tidySheet(r.text, song.title, (song.artists || [])[0] || '');
-        song.sheet = t.text; song.tabUrl = r.url; save();
-        toast('Cifrado traído de ukulele-tabs y ordenado. Si algo quedó raro, corrígelo en Editar.');
-        return refresh();
+        if (r.quality.ok || pick) {
+          useSheet(r);
+          toast(r.quality.ok ? 'Cifrado traído, ordenado y revisado.' : 'Cifrado agregado. Ojo: ' + r.quality.reasons.join(', ') + '.');
+          return refresh();
+        }
+        // el mejor que hay está incompleto: no lo agrega sin preguntar
+        msg.innerHTML = `Encontré un cifrado, pero está incompleto: <b>${esc(r.quality.reasons.join(', '))}</b>.`;
+        box.innerHTML = `<pre class="tab-peek">${esc(r.text.split('\n').slice(0, 8).join('\n'))}${r.text.split('\n').length > 8 ? '\n…' : ''}</pre>
+          <button class="btn" id="useAnyway">Usarlo igual</button>
+          ${(r.alts || []).filter(a => a.url !== r.url).slice(0, 5).map(c => `<button class="btn" data-pick="${esc(c.url)}">${esc(c.title)} <span class="muted">· ${esc(c.artist)}</span></button>`).join('')}
+          <a class="btn ghost" href="#/editar/${song.id}">${icon('lapiz')} Pegarlo yo</a>`;
+        $('#useAnyway').onclick = () => { useSheet(r); refresh(); };
+      } else {
+        msg.textContent = r.candidates.length ? 'No estoy segura de cuál es. ¿Es alguna de estas?' : 'No la encontré en ukulele-tabs.';
+        box.innerHTML = r.candidates.map(c => `<button class="btn" data-pick="${esc(c.url)}">${esc(c.title)} <span class="muted">· ${esc(c.artist)}</span></button>`).join('')
+          + ` <a class="btn ghost" href="#/editar/${song.id}">${icon('lapiz')} Pegarlo yo</a>`;
       }
-      msg.textContent = r.candidates.length ? 'No estoy segura de cuál es. ¿Es alguna de estas?' : 'No la encontré en ukulele-tabs.';
-      box.innerHTML = r.candidates.map(c => `<button class="btn" data-pick="${esc(c.url)}">${esc(c.title)} <span class="muted">· ${esc(c.artist)}</span></button>`).join('')
-        + ` <a class="btn ghost" href="#/editar/${song.id}">${icon('lapiz')} Pegarlo yo</a>`;
-      box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { msg.textContent = 'Trayendo el cifrado…'; box.innerHTML = ''; loadSheet(b.dataset.pick); });
+      box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { msg.textContent = 'Trayendo y revisando el cifrado…'; box.innerHTML = ''; loadSheet(b.dataset.pick); });
     } catch (e) {
       msg.innerHTML = e.message === 'sin-servidor'
         ? `Aquí no puedo buscar cifrados solo. Cópialo de la página donde lo tengas y <a href="#/editar/${song.id}">pégalo aquí</a>.`
         : `No pude traer el cifrado (${esc(e.message)}). <a href="#/editar/${song.id}">Pégalo aquí</a>${song.tabUrl ? ` desde <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">ukulele-tabs</a>` : ''}.`;
     }
   }
+  // ----- Cambiar cifrado (Ajustes) -----
+  async function tryTab(url, btn) {
+    const m = $('#tabSetMsg');
+    if (!/^https:\/\/(www\.)?ukulele-tabs\.com\//.test(url)) { m.textContent = 'Ese enlace no es de ukulele-tabs.com'; return; }
+    m.textContent = 'Trayendo y revisando el cifrado…'; if (btn) btn.disabled = true;
+    try {
+      const r = await findSheet({ ...song, tabUrl: url });
+      const old = song.sheet;
+      useSheet(r);
+      toast(`Cifrado cambiado. ${qualityLine(r.quality)}`, 5000);
+      refresh();
+      if (old) setTimeout(() => toast('Si el anterior era mejor, vuelve a elegirlo en Ajustes → Cifrado.', 4000), 5200);
+    } catch (e) {
+      m.textContent = e.message === 'sin-servidor' ? 'Aquí no puedo traer cifrados solo: pégalo en Editar.' : 'No pude traerlo: ' + e.message;
+      if (btn) btn.disabled = false;
+    }
+  }
+  async function showTabAlts() {
+    const box = $('#tabAlts'); if (!box) return;
+    let alts = song.tabAlts;
+    if (!alts?.length) {
+      box.innerHTML = '<span class="small muted">Buscando otros cifrados…</span>';
+      try { alts = (await searchTabs(song.title, (song.artists || [])[0] || '')).filter(r => r.score > 0.5).slice(0, 8).map(({ url, title, artist }) => ({ url, title, artist })); song.tabAlts = alts; save(); }
+      catch { box.innerHTML = '<span class="small muted">No pude buscar otros (pega un enlace abajo).</span>'; return; }
+    }
+    box.innerHTML = alts.length ? alts.map((a, n) => `<button class="tab-alt ${a.url === song.tabUrl ? 'on' : ''}" data-alt="${esc(a.url)}"><b>${esc(a.title)}</b><span>${esc(a.artist)} · versión ${n + 1}${a.url === song.tabUrl ? ' · la que usas' : ''}</span></button>`).join('')
+      : '<span class="small muted">No encontré otras versiones.</span>';
+    box.querySelectorAll('[data-alt]').forEach(b => b.onclick = () => b.classList.contains('on') ? null : tryTab(b.dataset.alt, b));
+  }
+  $('#sdSettings').addEventListener('toggle', e => { if (e.target.open && !$('#tabAlts').childElementCount) showTabAlts(); });
+  $('#tabLinkGo').onclick = () => tryTab($('#tabLink').value.trim(), $('#tabLinkGo'));
+  el.querySelectorAll('[data-open-tabs]').forEach(b => b.onclick = () => { $('#sdSettings').open = true; $('#tabSet').scrollIntoView({ block: 'nearest' }); });
+  $('#warnOk')?.addEventListener('click', () => { song.sheetCheck = { ...song.sheetCheck, ok: true }; save(); $('#sheetWarn').remove(); });
   if (!song.sheet) loadSheet();
+  if (!song.bpm && !song.bpmTried) findTempo(song.title, (song.artists || [])[0] || '').then(r => {
+    song.bpmTried = true;
+    if (r && !song.bpm) { song.bpm = r.bpm; song.bpmFrom = 'deezer'; if ($('#bpm')) $('#bpm').value = r.bpm; if ($('#bpmFrom')) $('#bpmFrom').textContent = 'el de la canción (Deezer)'; }
+    save();
+  }).catch(() => { });
 
   // ----- Video automático desde YouTube -----
   const useVideo = (v, list) => {
@@ -393,7 +455,9 @@ export function renderSong(el, id) {
   const lightStep = i => document.querySelectorAll('.strum .st').forEach(n => n.classList.toggle('now', +n.dataset.i === i));
   const endStrum = () => { stopStrum?.(); stopStrum = null; $('#strumPlay').innerHTML = icon('play'); syncPause(); };
   const saveStrum = () => {
-    song.strum = $('#strumIn').value.trim(); song.bpm = Math.min(220, Math.max(40, +$('#bpm').value || 90)); save();
+    const nb = Math.min(220, Math.max(40, +$('#bpm').value || 90));
+    if (nb !== song.bpm) { song.bpmFrom = 'tuyo'; if ($('#bpmFrom')) $('#bpmFrom').textContent = ''; }
+    song.strum = $('#strumIn').value.trim(); song.bpm = nb; save();
     $('#strumView').innerHTML = strumHTML(song.strum) || '<button class="linkish small" data-open-strum>Elegir uno</button>';
     $('.stage-strum').innerHTML = stageStrumHTML(song.strum);
     $('#strumPlay').disabled = !parseStrum(song.strum).length;
@@ -580,7 +644,9 @@ export function renderSong(el, id) {
     if (!player?.getCurrentTime) return;
     const now = player.getCurrentTime() - off();
     let cur = -1;
-    for (const ln of lines) { const t = song.times[ln.idx]; if (t != null && t <= now) cur = ln.idx; }
+    // la línea con el tiempo más reciente (el cifrado puede tener otro orden que la canción)
+    let curT = -Infinity;
+    for (const ln of lines) { const t = song.times[ln.idx]; if (t != null && t <= now && t >= curT) { cur = ln.idx; curT = t; } }
     const sheets = stage ? [sheet, stage.sheet] : [sheet];
     if (voiceOn && player.getPlayerState() !== 1) { stage?.setPlaying(false); api.onPlaying?.(false); return; }
     for (const sh of sheets) {
@@ -593,7 +659,9 @@ export function renderSong(el, id) {
     if (cur < 0 || player.getPlayerState() !== 1) return;
     lineChordsLit(cur);
     // acorde aproximado dentro de la línea, según el avance hacia la siguiente
-    const start = song.times[cur], nextT = timeOf(cur + 1);
+    const start = song.times[cur];
+    let nextT = timeOf(cur + 1);
+    if (nextT == null || nextT <= start) { nextT = null; for (const v of Object.values(song.times)) if (v > start && (nextT == null || v < nextT)) nextT = v; }
     const ln = lines[cur];
     let ci = -1;
     if (ln.chords.length) {
@@ -728,7 +796,7 @@ export function renderEditor(el, id) {
     </div>
     <div class="grid two">
       <div><label>Rasgueo (D abajo · U arriba · X golpe · - silencio)</label><input type="text" id="strum" placeholder="D-DU-UDU" value="${esc(song.strum || '')}"></div>
-      <div><label>Tempo (pulsos por minuto)</label><input type="text" inputmode="numeric" id="bpmE" value="${song.bpm || 90}"></div>
+      <div><label>Tempo (pulsos por minuto)</label><div class="tab-link"><input type="text" inputmode="numeric" id="bpmE" value="${song.bpm || 90}"><button class="btn" type="button" id="bpmFind" title="Buscar el tempo de la canción en Deezer">Calcular</button></div><p class="small muted" id="bpmMsg" style="margin:4px 0 0">${song.bpmFrom === 'deezer' ? 'El de la canción (Deezer).' : ''}</p></div>
     </div>
     <label>Notas (capo, partes difíciles…)</label>
     <textarea id="notes" style="min-height:80px;font-family:inherit">${esc(song.notes)}</textarea>
@@ -754,19 +822,23 @@ export function renderEditor(el, id) {
       const info = await songFromVideo(id);
       if (!$('#title').value.trim() || isNew) $('#title').value = info.title;
       if (!$('#artists').value.trim() || isNew) $('#artists').value = info.artists.join(', ');
+      if (!song.bpm || song.bpmFrom !== 'tuyo') getTempo(true);
       if ($('#sheet').value.trim() && !isNew) { msg.textContent = `Es «${info.title}» de ${info.artists.join(', ')}.`; return; }
       msg.innerHTML = `Es <b>${esc(info.title)}</b> de ${esc(info.artists.join(', '))}. Buscando el cifrado en ukulele-tabs…`;
-      const r = await findSheet({ title: info.title, artists: info.artists, tabUrl: $('#tab').value.trim() });
+      const r = await findSheet({ title: info.title, artists: info.artists, tabUrl: $('#tab').value.trim() }, { onStep: n => { if (n) msg.innerHTML = `Es <b>${esc(info.title)}</b>. El primer cifrado estaba incompleto; reviso otro…`; } });
       if (r.text) {
-        msg.innerHTML = `Es <b>${esc(info.title)}</b>. Ordenando el cifrado…`;
-        $('#sheet').value = (await tidySheet(r.text, info.title, info.artists[0] || '')).text; $('#tab').value = r.url; prev();
-        msg.innerHTML = `${icon('check')} Listo: <b>${esc(info.title)}</b> de ${esc(info.artists.join(', '))}, con su cifrado. Revisa y dale a <b>Guardar</b>.`;
+        $('#sheet').value = r.text; $('#tab').value = r.url; prev();
+        fetched = { text: r.text, check: { ok: r.quality.ok, reasons: r.quality.reasons }, alts: r.alts };
+        msg.innerHTML = r.quality.ok
+          ? `${icon('check')} Listo: <b>${esc(info.title)}</b> de ${esc(info.artists.join(', '))}, con su cifrado ordenado y revisado. Dale a <b>Guardar</b>.`
+          : `Es <b>${esc(info.title)}</b>. ⚠️ El mejor cifrado que encontré está incompleto: ${esc(r.quality.reasons.join(', '))}. Puedes guardarlo y cambiarlo después en Ajustes → Cifrado, o pegar otro abajo.`;
       } else if (r.candidates.length) {
         msg.innerHTML = `Es <b>${esc(info.title)}</b>. No estoy segura de cuál cifrado es; elige uno: ` + r.candidates.map(c => `<button class="btn small" data-pick="${esc(c.url)}">${esc(c.title)} · ${esc(c.artist)}</button>`).join(' ');
         msg.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
           msg.textContent = 'Trayendo el cifrado…';
-          const t = await fetchTab(b.dataset.pick); $('#sheet').value = (await tidySheet(t.text, info.title, info.artists[0] || '')).text; $('#tab').value = b.dataset.pick; prev();
-          msg.innerHTML = `${icon('check')} Listo. Revisa y dale a <b>Guardar</b>.`;
+          const t = await findSheet({ title: info.title, artists: info.artists, tabUrl: b.dataset.pick }); $('#sheet').value = t.text; $('#tab').value = b.dataset.pick; prev();
+          fetched = { text: t.text, check: { ok: t.quality.ok, reasons: t.quality.reasons } };
+          msg.innerHTML = t.quality.ok ? `${icon('check')} Listo, ordenado y revisado. Dale a <b>Guardar</b>.` : `⚠️ Este cifrado está incompleto: ${esc(t.quality.reasons.join(', '))}.`;
         });
       } else msg.innerHTML = `Es <b>${esc(info.title)}</b>. No encontré su cifrado en ukulele-tabs: pégalo abajo si lo tienes.`;
     } catch (e) {
@@ -775,7 +847,18 @@ export function renderEditor(el, id) {
       else msg.textContent = 'No pude leer ese video. Revisa el enlace o llena los datos a mano.';
     }
   }
-  let beforeTidy = null;
+  let beforeTidy = null, fetched = null, bpmFound = null;
+  async function getTempo(quiet) {
+    const t = $('#title').value.trim(); if (!t) return quiet || toast('Primero ponle nombre a la canción');
+    $('#bpmMsg').textContent = 'Buscando el tempo…';
+    try {
+      const r = await findTempo(t, $('#artists').value.split(',')[0].trim());
+      if (!r) { $('#bpmMsg').textContent = 'No encontré su tempo: ponlo tú.'; return; }
+      bpmFound = r.bpm; $('#bpmE').value = r.bpm;
+      $('#bpmMsg').textContent = r.raw !== r.bpm ? `${r.bpm} pulsos (Deezer da ${Math.round(r.raw)}, a doble tiempo: uso la mitad, más fácil para tocar).` : `${r.bpm} pulsos, el de la canción (Deezer).`;
+    } catch { $('#bpmMsg').textContent = 'No pude buscar el tempo (¿sin internet?).'; }
+  }
+  $('#bpmFind').onclick = () => getTempo(false);
   $('#tidy').onclick = async () => {
     const b = $('#tidy'), m = $('#tidyMsg');
     if (beforeTidy != null) { $('#sheet').value = beforeTidy; beforeTidy = null; prev(); b.textContent = '✨ Ordenar'; m.hidden = true; return; }
@@ -805,10 +888,16 @@ export function renderEditor(el, id) {
     song.youtube = $('#yt').value.trim();
     if (song.youtube && !videoId(song.youtube)) return toast('Ese enlace de YouTube no lo reconozco');
     song.tabUrl = $('#tab').value.trim();
+    // otra letra (cambió el número de líneas): hay que sincronizarla de nuevo; si solo corregiste algo, se queda
+    if (lyricLines(parseSheet(song.sheet || '')).length !== lyricLines(parseSheet($('#sheet').value)).length) { song.times = {}; song.timesTried = false; }
     song.sheet = $('#sheet').value;
+    if (fetched && fetched.text === song.sheet) { song.sheetCheck = fetched.check; if (fetched.alts) song.tabAlts = fetched.alts; }
+    else if (fetched || !song.sheet) delete song.sheetCheck; // lo cambiaste tú: ya no aplica el aviso
     song.notes = $('#notes').value;
     song.strum = $('#strum').value.trim();
-    song.bpm = Math.min(220, Math.max(40, parseInt($('#bpmE').value) || 90));
+    const newBpm = Math.min(220, Math.max(40, parseInt($('#bpmE').value) || 90));
+    if (newBpm !== song.bpm) song.bpmFrom = bpmFound === newBpm ? 'deezer' : 'tuyo';
+    song.bpm = newBpm;
     if (isNew) {
       let base = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cancion';
       let sid = base, n = 2; while (getSong(sid)) sid = `${base}-${n++}`;

@@ -10,7 +10,7 @@
 # AVISO: este programa lee páginas de terceros (ukulele-tabs.com y YouTube) para tu uso
 # personal. No está afiliado a ellos. Revisa sus términos de uso: cada persona decide si lo
 # usa y lo hace bajo su propia responsabilidad y riesgo. La app funciona sin él.
-import html, http.server, json, os, re, socketserver, sys, urllib.parse, urllib.request
+import html, http.server, json, os, re, socketserver, sys, urllib.error, urllib.parse, urllib.request
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8790
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
@@ -19,8 +19,18 @@ UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) MiUkulele/1.0'}
 
 
 def get(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:
-        return r.read().decode('utf-8', 'replace')
+    host = urllib.parse.urlparse(url).netloc.replace('www.', '')
+    pausa = f'{host} pidió una pausa por muchas búsquedas seguidas. Intenta en unos minutos.'
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:
+            text = r.read().decode('utf-8', 'replace')
+    except urllib.error.HTTPError as e:
+        if e.code == 429:
+            raise RuntimeError(pausa)
+        raise
+    if len(text) < 20000 and re.search(r'captcha|unusual traffic|tráfico inusual', text, re.I):
+        raise RuntimeError(pausa)
+    return text
 
 
 def tab_text(url):
