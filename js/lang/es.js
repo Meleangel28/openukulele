@@ -770,4 +770,7 @@ export default {
   "welcome.data.title": "¿Dónde queda lo que aprendes?",
   "welcome.data.text": "Aquí mismo, en este navegador: sin cuentas ni contraseñas. Si quieres tenerlo también en otro teléfono o computador, en <b>Canciones</b> creas un código y lo escribes allá. Y si prefieres guardarlo tú, ahí mismo descargas un respaldo.",
   "welcome.data.btn": "Entendido",
+  "songs.print.btn": "Imprimir",
+  "songs.print.foot": "Impreso desde Ukulele Coach · {url}",
+  "version.news.print": "<b>Imprimir una canción</b>: en <i>Ajustes → Página</i>, una hoja limpia con la letra y los acordes.",
 };

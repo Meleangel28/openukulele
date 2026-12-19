@@ -30,7 +30,7 @@ function showNews() {
   box.innerHTML = `<div class="welcome-card news-card">
     <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
     <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
-    <ul>${[t('version.news.settings'), t('version.news.limits'), t('version.news.guideData'), t('version.news.statusTabs')].map(x => `<li>${x}</li>`).join('')}</ul>
+    <ul>${[t('version.news.print'), t('version.news.settings'), t('version.news.guideData'), t('version.news.statusTabs')].map(x => `<li>${x}</li>`).join('')}</ul>
     <a class="small" href="https://github.com/Meleangel28/ukulele-coach/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
   box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); };
   document.body.appendChild(box); box.querySelector('[data-close]').focus();

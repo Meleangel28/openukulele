@@ -770,4 +770,7 @@ export default {
   "welcome.data.title": "Where does what you learn go?",
   "welcome.data.text": "Right here, in this browser: no accounts, no passwords. If you want it on another phone or computer too, create a code in <b>Songs</b> and type it there. And if you'd rather keep it yourself, you can download a backup there too.",
   "welcome.data.btn": "Got it",
+  "songs.print.btn": "Print",
+  "songs.print.foot": "Printed from Ukulele Coach · {url}",
+  "version.news.print": "<b>Print a song</b>: in <i>Settings → Page</i>, a clean page with the lyrics and chords.",
 };

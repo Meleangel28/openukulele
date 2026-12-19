@@ -281,7 +281,8 @@ export function renderSong(el, id) {
             </section>
             <section><h5>${t('songs.settings.page')}</h5><div class="row">
               ${vid ? `<button class="btn" id="vidChange">${t('songs.video.change')}</button>` : ''}
-              <a class="btn" href="disenos.html">${t('songs.settings.design')}</a></div></section>
+              <a class="btn" href="disenos.html">${t('songs.settings.design')}</a>
+              ${song.sheet ? `<button type="button" class="btn" id="printBtn">${icon('doc')} ${t('songs.print.btn')}</button>` : ''}</div></section>
           </div></details>
         ${song.sheet ? `<button class="btn primary" id="stageBtn">${icon('pantalla')}<span class="big-lbl"> ${t('songs.stage.btnBig')}</span><span class="phone-lbl"> ${t('songs.stage.btnPhone')}</span></button>` : ''}
       </div>
@@ -491,6 +492,7 @@ export function renderSong(el, id) {
     box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => useVideo(list.find(v => v.id === b.dataset.v), list));
     window.scrollTo({ top: box.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' });
   }
+  $('#printBtn')?.addEventListener('click', () => { $('#sdSettings').open = false; print(); });
   $('#vidChange')?.addEventListener('click', () => song.videoAlts?.length ? showPicker(song.videoAlts) : findVideo(true));
   if (!vid && !song.ytNone) findVideo(false);
   else if (!vid) $('#vidMsg').innerHTML = t('songs.video.addLink', { id: song.id });
@@ -741,9 +743,24 @@ export function renderSong(el, id) {
 
   const mq = matchMedia(WIDE); const onMq = () => { if (!stage?.isOpen()) redraw(); };
   mq.addEventListener('change', onMq);
+  // Imprimir (botón o Ctrl+P): una hoja limpia con el nombre, el artista y el cifrado; nada más
+  const beforePrint = () => {
+    const src = el.querySelector('#sheet') || document.querySelector('.sheet');
+    if (!song.sheet || !src) return;
+    document.getElementById('printSheet')?.remove();
+    const page = document.createElement('div');
+    page.id = 'printSheet';
+    page.innerHTML = `<h1>${esc(song.title)}</h1><p class="ps-artist">${esc(song.artists.join(', '))}</p>
+      <div class="sheet">${src.innerHTML}</div>
+      <p class="ps-foot">${t('songs.print.foot', { url: location.host + location.pathname.replace(/index\.html$/, '') })}</p>`;
+    page.querySelectorAll('button, #tabPick, #tabMsg').forEach(n => n.remove());
+    document.body.appendChild(page);
+  };
+  const afterPrint = () => document.getElementById('printSheet')?.remove();
+  addEventListener('beforeprint', beforePrint); addEventListener('afterprint', afterPrint);
   const cleanupBase = () => {
     // cada paso por separado: si uno falla, los demás igual apagan micrófono, voz y video
-    for (const f of [awake, endStrum, () => stage?.close(), () => listener?.stop(), () => voice?.stop(), releaseVoice, () => mq.removeEventListener('change', onMq)]) { try { f(); } catch (e) { console.error(e); } }
+    for (const f of [() => { removeEventListener('beforeprint', beforePrint); removeEventListener('afterprint', afterPrint); afterPrint(); }, awake, endStrum, () => stage?.close(), () => listener?.stop(), () => voice?.stop(), releaseVoice, () => mq.removeEventListener('change', onMq)]) { try { f(); } catch (e) { console.error(e); } }
     alive = false;
   };
   if (!vid) return cleanupBase;

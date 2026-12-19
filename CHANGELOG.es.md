@@ -5,6 +5,12 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 1.2.0 · 19 de diciembre de 2026
+
+- **Imprimir una canción** ([#3](https://github.com/Meleangel28/ukulele-coach/issues/3)): *Ajustes → Página → Imprimir*,
+  o Ctrl+P en una canción, da una hoja limpia en blanco y negro con el nombre, el artista, la letra y
+  los acordes. Una línea nunca queda partida entre dos páginas.
+
 ## 1.1.0 · 19 de diciembre de 2026
 
 - **Tuerca de ajustes** arriba a la derecha: idioma, modo claro, oscuro o **automático** (el de tu

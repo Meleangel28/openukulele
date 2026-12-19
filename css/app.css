@@ -1004,3 +1004,26 @@ button.peg { color: var(--ink); padding: 0; }
   .stabs button { white-space: normal; text-align: center; font-size: .82rem; line-height: 1.15; padding: 10px 2px 9px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
   .stabs button small { margin: 0; font-size: .78rem; }
 }
+
+/* Imprimir una canción (#3): solo el nombre, el artista y el cifrado, en blanco y negro */
+#printSheet { display: none; }
+@media print {
+  @page { margin: 16mm 14mm; }
+  body > *:not(#printSheet) { display: none !important; }
+  :root { color-scheme: light !important; }
+  html, body { background: #fff !important; background-image: none !important; color: #000 !important; }
+  #printSheet .sheet * { background: none !important; box-shadow: none !important; border-color: transparent !important; }
+  #printSheet .sheet .w, #printSheet .sheet .wd { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; color: #000 !important; }
+  #printSheet { display: block; color: #000; font-family: var(--font-body), sans-serif; }
+  #printSheet h1 { font: 800 22pt/1.1 var(--font-title), sans-serif; margin: 0 0 2pt; color: #000; }
+  #printSheet .ps-artist { font-size: 12pt; color: #333; margin: 0 0 12pt; }
+  #printSheet .sheet { font-size: 12.5pt; line-height: 1.15; }
+  #printSheet .sheet .ln { padding: 1pt 0 3pt; margin: 0; border-radius: 0; background: none !important; outline: none !important; break-inside: avoid; page-break-inside: avoid; }
+  #printSheet .sheet .tm { display: none; }
+  #printSheet .sheet .section { color: #000; font-size: 12pt; margin: 12pt 0 3pt; break-after: avoid; page-break-after: avoid; }
+  #printSheet .sheet .seg .ch { color: #000 !important; background: none !important; font-weight: 900; font-size: 10.5pt; padding: 0; margin: 0; }
+  #printSheet .sheet .seg .ch.note, #printSheet .sheet .ch .note-x { color: #444 !important; }
+  #printSheet .sheet .w { background: none !important; }
+  #printSheet .sheet pre.tabl { font-size: 10pt; break-inside: avoid; }
+  #printSheet .ps-foot { margin-top: 18pt; font-size: 8.5pt; color: #666; }
+}

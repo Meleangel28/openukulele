@@ -5,6 +5,12 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 1.2.0 · December 19, 2026
+
+- **Print a song** ([#3](https://github.com/Meleangel28/ukulele-coach/issues/3)): *Settings → Page → Print*,
+  or Ctrl+P on a song, gives a clean black-and-white page with the title, the artist, the lyrics and
+  the chords. A line never gets split between two pages.
+
 ## 1.1.0 · December 19, 2026
 
 - **Settings gear** at the top right: language, light, dark or **automatic** mode (your device's, now

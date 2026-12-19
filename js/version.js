@@ -3,4 +3,4 @@
 //  - cambia también VERSION en sw.js (test/version.test.mjs revisa que sean iguales),
 //    suma lo nuevo en CHANGELOG.md y en las claves version.news.* (las muestra js/app.js al tocar
 //    la versión), y marca la versión en GitHub (release).
-export const VERSION = '1.1.0';
+export const VERSION = '1.2.0';
