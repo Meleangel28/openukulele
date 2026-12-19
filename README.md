@@ -34,8 +34,12 @@ python serve.py
 
 y abre <http://localhost:8790>. El micrófono necesita `localhost` o `https`.
 
-También puedes publicarla en GitHub Pages u otro hosting estático. Ahí funciona todo
-**menos** las funciones del puente de Python (ver abajo).
+También está publicada en **<https://meleangel28.github.io/ukulele-coach/>** (GitHub Pages).
+Desde el celular ábrela ahí y elige *Instalar app* / *Agregar a pantalla de inicio*. En Android,
+ya instalada, puedes **compartir un video de YouTube a la app** y abre *Nueva canción* con ese enlace.
+
+En la versión publicada, buscar videos y cifrados solos necesita el **puente en internet**
+(ver abajo). Sin él, la app funciona igual: pegas tú el enlace del video y el cifrado.
 
 ## ⚠️ El programa de Python (`serve.py`) y las páginas de terceros
 
@@ -55,6 +59,31 @@ para uso personal. **Cada persona decide si lo usa y lo hace bajo su propia resp
 riesgo.** No subas ni compartas cifrados o letras con derechos de autor.
 
 Sin `serve.py` la app funciona igual: pegas tú el enlace del video y el cifrado.
+
+### El puente en internet (`bridge/worker.js`)
+
+Es lo mismo que el puente de `serve.py`, pero para la versión publicada. Corre gratis en
+[Cloudflare Workers](https://developers.cloudflare.com/workers/platform/limits/) (plan gratis:
+100.000 pedidos al día) y solo responde a las direcciones de la lista `ALLOWED`.
+
+```bash
+cd bridge
+npx wrangler login      # con tu cuenta de Cloudflare
+npx wrangler deploy     # te da una dirección *.workers.dev
+```
+
+Pon esa dirección en `js/config.js` (`BRIDGE`). Rige el mismo aviso de arriba: **lo publicas y lo
+usas bajo tu propia responsabilidad.**
+
+## Cifrados ordenados
+
+Al traer un cifrado, la app lo ordena sola (y en *Editar* está el botón **✨ Ordenar**, que se
+puede deshacer): pasa las secciones a `[Coro]`, `[Verso]`…, separa progresiones como
+`C-G-Am`, cambia acordes en español (`Do`, `Rem`) y `A#`→`Bb`, corrige tildes al revés
+(`canciòn`) y quita la numeración de estrofas. Después compara la letra con la de
+[LRCLIB](https://lrclib.net) y corrige errores de escritura (`Iluvia`→`lluvia`) y líneas
+cortadas, sin cambiar palabras distintas (pueden ser otra versión de la canción).
+Son reglas en tu equipo, sin inteligencia artificial.
 
 ## Privacidad
 

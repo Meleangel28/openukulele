@@ -9,6 +9,7 @@ import { createListener, sensHTML, bindSens } from '../listen.js';
 import { recordDetection } from '../store.js';
 import { flash } from './chords.js';
 import { findSheet, fetchTab, searchVideos, songFromVideo } from '../tabs.js';
+import { tidySheet } from '../cleanup.js';
 import { createVoiceFollower, guessLang, voiceSupported, precheckVoice } from '../voice.js';
 
 let filter = 'todas', query = '';
@@ -284,7 +285,7 @@ export function renderSong(el, id) {
     <div class="stage" id="stage" hidden>
       <div class="stage-bar">
         <b class="stage-title">${esc(song.title)}</b>
-        ${chords.length ? `<div class="stage-now" id="stageNow" title="Acorde de ahora y el que sigue"><div class="sn-now"><span class="sn-k">Ahora</span><div class="sn-d"></div></div><div class="sn-next"><span class="sn-k">Luego</span><div class="sn-d"></div></div></div>` : ''}
+        ${chords.length ? `<div class="stage-now ${vid ? 'paused' : ''}" id="stageNow" title="Acorde de ahora y el que sigue. Toca una línea de la letra para ver sus acordes."><div class="sn-now"><span class="sn-k">Ahora</span><div class="sn-d"></div></div><div class="sn-next"><span class="sn-k">Luego</span><div class="sn-d"></div></div></div>` : ''}
         ${chords.length ? `<div class="stage-chords" title="Acordes de la canción">${chords.map(c => `<div class="sc">${diagramSVG(c, 40)}<b>${c.name}</b></div>`).join('')}</div>` : ''}
         <div class="stage-strum" title="Rasgueo">${stageStrumHTML(song.strum)}</div>
         <span class="heard-voice small stage-heard"></span>
@@ -311,8 +312,10 @@ export function renderSong(el, id) {
     try {
       const r = pick ? { url: pick, text: (await fetchTab(pick)).text } : await findSheet(song);
       if (r.text) {
-        song.sheet = r.text; song.tabUrl = r.url; save();
-        toast('Cifrado traído de ukulele-tabs. Si tiene algo raro, corrígelo en Editar.');
+        msg.textContent = 'Ordenando el cifrado…';
+        const t = await tidySheet(r.text, song.title, (song.artists || [])[0] || '');
+        song.sheet = t.text; song.tabUrl = r.url; save();
+        toast('Cifrado traído de ukulele-tabs y ordenado. Si algo quedó raro, corrígelo en Editar.');
         return refresh();
       }
       msg.textContent = r.candidates.length ? 'No estoy segura de cuál es. ¿Es alguna de estas?' : 'No la encontré en ukulele-tabs.';
@@ -321,7 +324,7 @@ export function renderSong(el, id) {
       box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { msg.textContent = 'Trayendo el cifrado…'; box.innerHTML = ''; loadSheet(b.dataset.pick); });
     } catch (e) {
       msg.innerHTML = e.message === 'sin-servidor'
-        ? `Para traer el cifrado solo, abre la app con <b>serve.py</b>. Mientras tanto puedes <a href="#/editar/${song.id}">pegarlo aquí</a>.`
+        ? `Aquí no puedo buscar cifrados solo. Cópialo de la página donde lo tengas y <a href="#/editar/${song.id}">pégalo aquí</a>.`
         : `No pude traer el cifrado (${esc(e.message)}). <a href="#/editar/${song.id}">Pégalo aquí</a>${song.tabUrl ? ` desde <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">ukulele-tabs</a>` : ''}.`;
     }
   }
@@ -347,7 +350,7 @@ export function renderSong(el, id) {
       if (e.message === 'nada') { song.ytNone = true; save(); }
       if (m) m.innerHTML = e.message === 'nada'
         ? `No encontré el video. Pega el enlace de YouTube en <a href="#/editar/${song.id}">Editar</a>.`
-        : `No pude buscar el video${e.message === 'sin-servidor' ? '' : ' (cierra y vuelve a abrir <b>serve.py</b>)'}. También puedes pegar el enlace en <a href="#/editar/${song.id}">Editar</a>.`;
+        : `${e.message === 'sin-servidor' ? 'Aquí no puedo buscar videos solo' : 'No pude buscar el video'}. Pega el enlace de YouTube en <a href="#/editar/${song.id}">Editar</a>.`;
     }
   }
   function showPicker(list) {
@@ -485,7 +488,7 @@ export function renderSong(el, id) {
       sh.querySelectorAll('.ln.playing').forEach(n => n.classList.remove('playing'));
       sh.querySelector(`.ln[data-l="${idx}"]`)?.classList.add('playing');
     }
-    lineChordsLit(idx); showNowNext(idx, 0);
+    lineChordsLit(idx); showNowNext(idx, 0); el.querySelector('#stageNow')?.classList.remove('paused');
     if (stage?.isOpen()) return stage.follow(idx, true);
     const n = $('#sheet').querySelector(`.ln[data-l="${idx}"]`);
     if (n) { const r = n.getBoundingClientRect(); if (r.top < innerHeight * 0.25 || r.bottom > innerHeight * 0.7) window.scrollBy({ top: r.top - innerHeight * 0.35, behavior: 'smooth' }); }
@@ -562,12 +565,16 @@ export function renderSong(el, id) {
       $('#off').textContent = song.offset.toFixed(1) + ' s';
       return toast(`Cuadrado: desfase ${song.offset.toFixed(1)} s`);
     }
-    if (t == null) { toast('Esta línea aún no está sincronizada. Abre «¿La letra no va a tiempo?» debajo del video.'); return; }
+    if (t == null) { toast('Esta línea aún no está sincronizada. Abre Ajustes → «¿La letra no va a tiempo?».'); return; }
     player.seekTo(Math.max(0, t + off() - 0.6), true);
     player.playVideo();
   };
   sheet.addEventListener('click', onSheetClick);
   stage?.sheet.addEventListener('click', onSheetClick);
+  // tocar una línea muestra sus acordes en «Ahora / Luego», haya video o no
+  const onLineTap = e => { const w = e.target.closest('[data-l]'); if (w) { lastNow = ''; showNowNext(+w.dataset.l, 0); } };
+  sheet.addEventListener('click', onLineTap);
+  stage?.sheet.addEventListener('click', onLineTap);
 
   function tick() {
     if (!player?.getCurrentTime) return;
@@ -582,6 +589,7 @@ export function renderSong(el, id) {
     }
     stage?.setPlaying(player.getPlayerState() === 1);
     api.onPlaying?.(player.getPlayerState() === 1);
+    el.querySelector('#stageNow')?.classList.toggle('paused', player.getPlayerState() !== 1 && !voiceOn);
     if (cur < 0 || player.getPlayerState() !== 1) return;
     lineChordsLit(cur);
     // acorde aproximado dentro de la línea, según el avance hacia la siguiente
@@ -711,7 +719,9 @@ export function renderEditor(el, id) {
       <div><label>Estado</label><select id="status">${STATUSES.map(s => `<option value="${s.id}" ${s.id === song.status ? 'selected' : ''}>${s.label}</option>`).join('')}</select></div>
       <div><label>Enlace del cifrado original (opcional)</label><input type="url" id="tab" placeholder="https://www.ukulele-tabs.com/…" value="${esc(song.tabUrl || '')}"></div>
     </div>
-    <label>Cifrado: pega los acordes encima de la letra, tal como vienen. Usa [Coro], [Verso]… para las secciones.</label>
+    <div class="sheet-head"><label for="sheet">Cifrado: pega los acordes encima de la letra, tal como vienen. Usa [Coro], [Verso]… para las secciones.</label>
+      <button class="btn small" id="tidy" type="button" title="Arregla tildes, secciones, nombres de acordes y la letra (la compara con LRCLIB)">✨ Ordenar</button></div>
+    <p class="muted small" id="tidyMsg" hidden></p>
     <div class="grid two">
       <textarea id="sheet" spellcheck="false" placeholder="F                    C&#10;Quédate un poquito más">${esc(song.sheet)}</textarea>
       <div class="card sheet" id="preview" style="margin:0;max-height:520px;overflow:auto"></div>
@@ -748,22 +758,43 @@ export function renderEditor(el, id) {
       msg.innerHTML = `Es <b>${esc(info.title)}</b> de ${esc(info.artists.join(', '))}. Buscando el cifrado en ukulele-tabs…`;
       const r = await findSheet({ title: info.title, artists: info.artists, tabUrl: $('#tab').value.trim() });
       if (r.text) {
-        $('#sheet').value = r.text; $('#tab').value = r.url; prev();
+        msg.innerHTML = `Es <b>${esc(info.title)}</b>. Ordenando el cifrado…`;
+        $('#sheet').value = (await tidySheet(r.text, info.title, info.artists[0] || '')).text; $('#tab').value = r.url; prev();
         msg.innerHTML = `${icon('check')} Listo: <b>${esc(info.title)}</b> de ${esc(info.artists.join(', '))}, con su cifrado. Revisa y dale a <b>Guardar</b>.`;
       } else if (r.candidates.length) {
         msg.innerHTML = `Es <b>${esc(info.title)}</b>. No estoy segura de cuál cifrado es; elige uno: ` + r.candidates.map(c => `<button class="btn small" data-pick="${esc(c.url)}">${esc(c.title)} · ${esc(c.artist)}</button>`).join(' ');
         msg.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
           msg.textContent = 'Trayendo el cifrado…';
-          const t = await fetchTab(b.dataset.pick); $('#sheet').value = t.text; $('#tab').value = b.dataset.pick; prev();
+          const t = await fetchTab(b.dataset.pick); $('#sheet').value = (await tidySheet(t.text, info.title, info.artists[0] || '')).text; $('#tab').value = b.dataset.pick; prev();
           msg.innerHTML = `${icon('check')} Listo. Revisa y dale a <b>Guardar</b>.`;
         });
       } else msg.innerHTML = `Es <b>${esc(info.title)}</b>. No encontré su cifrado en ukulele-tabs: pégalo abajo si lo tienes.`;
     } catch (e) {
       lastId = null;
-      msg.textContent = e.message === 'sin-servidor' ? 'Para llenarlo solo, abre la app con serve.py.' : 'No pude leer ese video. Revisa el enlace o llena los datos a mano.';
+      if (e.message === 'sin-servidor' && $('#title').value.trim()) msg.innerHTML = `Es <b>${esc($('#title').value)}</b>. Aquí no puedo buscar el cifrado solo: cópialo de la página donde lo tengas y pégalo abajo.`;
+      else msg.textContent = 'No pude leer ese video. Revisa el enlace o llena los datos a mano.';
     }
   }
+  let beforeTidy = null;
+  $('#tidy').onclick = async () => {
+    const b = $('#tidy'), m = $('#tidyMsg');
+    if (beforeTidy != null) { $('#sheet').value = beforeTidy; beforeTidy = null; prev(); b.textContent = '✨ Ordenar'; m.hidden = true; return; }
+    if (!$('#sheet').value.trim()) return toast('Primero pega un cifrado');
+    b.disabled = true; m.hidden = false; m.textContent = 'Ordenando…';
+    const old = $('#sheet').value;
+    const t = await tidySheet(old, $('#title').value.trim(), $('#artists').value.split(',')[0].trim());
+    b.disabled = false; m.textContent = t.msg;
+    if (t.changed) { beforeTidy = old; $('#sheet').value = t.text; prev(); b.textContent = '↩ Deshacer'; }
+  };
+  $('#sheet').addEventListener('input', () => { if (beforeTidy != null) { beforeTidy = null; $('#tidy').textContent = '✨ Ordenar'; } });
   $('#yt').addEventListener('input', fromYoutube);
+  // llegó compartido desde otra app
+  const shared = isNew && sessionStorage.getItem('mi-ukulele-compartido');
+  if (shared) {
+    sessionStorage.removeItem('mi-ukulele-compartido');
+    if (videoId(shared)) { $('#yt').value = shared; setTimeout(fromYoutube, 0); }
+    else if (/ukulele-tabs\.com/.test(shared)) $('#tab').value = shared;
+  }
   $('#yt').addEventListener('paste', () => setTimeout(fromYoutube, 0));
   $('#save').onclick = () => {
     const title = $('#title').value.trim();

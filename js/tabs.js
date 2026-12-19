@@ -1,15 +1,28 @@
-// Trae cifrados de ukulele-tabs.com a través del servidor local (serve.py).
+// Trae cifrados de ukulele-tabs.com y busca videos a través de un puente: el servidor local
+// (serve.py) o, si la app está publicada, el puente en internet (bridge/worker.js).
+import { BRIDGE } from './config.js';
 const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const words = s => norm(s).split(' ').filter(w => w.length > 1 || /\d/.test(w));
 
-async function api(path) {
+let base = null; // '' = serve.py en esta misma dirección; otra = el puente en internet
+async function tryBase(b, path) {
   let r;
-  try { r = await fetch(path); } catch { throw new Error('sin-servidor'); }
-  const ct = r.headers.get('content-type') || '';
-  if (!ct.includes('json')) throw new Error('sin-servidor'); // abierta sin serve.py
+  try { r = await fetch(b + path); } catch { return null; }
+  if (!(r.headers.get('content-type') || '').includes('json')) return null; // aquí no hay puente
   const data = await r.json();
   if (!r.ok) throw new Error(data.error || 'error');
   return data;
+}
+async function api(path) {
+  const bridge = (localStorage.getItem('mi-ukulele-puente') || BRIDGE).replace(/\/$/, '');
+  const local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname); // serve.py solo corre en tu equipo o tu red
+  const order = base !== null ? [base] : [...(local ? [''] : []), ...(bridge ? [bridge] : [])];
+  for (const b of order) {
+    const data = await tryBase(b, path);
+    if (data !== null) { base = b; return data; }
+  }
+  base = null;
+  throw new Error('sin-servidor');
 }
 
 // Busca el video en YouTube y ordena: primero las versiones oficiales, de audio o con letra;
@@ -32,7 +45,13 @@ export async function searchVideos(title, artist = '') {
 
 // Del enlace de YouTube saca nombre y artista: lee el título del video y lo confirma en LRCLIB.
 export async function songFromVideo(id) {
-  const info = await api('/api/ytinfo?id=' + encodeURIComponent(id));
+  // YouTube deja leer el título directo (oEmbed); el puente queda de respaldo
+  let info;
+  try {
+    const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id));
+    if (!r.ok) throw 0;
+    info = await r.json();
+  } catch { info = await api('/api/ytinfo?id=' + encodeURIComponent(id)); }
   let t = (info.title || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/\b(official|oficial|video|lyrics?|letra|audio|hd|4k)\b/gi, ' ').replace(/\s+/g, ' ').trim();
   let artist = (info.author_name || '').replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').trim(), title = t;
   const m = t.split(/\s*[-–—|]\s+|\s+[-–—|]\s*/); // «A - B», «A- B», «A -B»

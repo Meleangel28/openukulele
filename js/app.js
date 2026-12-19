@@ -74,6 +74,16 @@ function nextAnnounce() {
   n.onclick = close; setTimeout(close, 4200);
 }
 window.addEventListener('anuncio', e => { queue.push(e.detail); nextAnnounce(); });
+// Compartir desde otra app (YouTube, el navegador) a la app instalada: abre «Nueva canción» con el enlace
+{
+  const qp = new URLSearchParams(location.search);
+  const shared = ['url', 'text', 'title'].map(k => qp.get(k) || '').join(' ');
+  const link = shared.match(/https?:\/\/\S+/)?.[0];
+  if (link) {
+    sessionStorage.setItem('mi-ukulele-compartido', link);
+    history.replaceState(null, '', location.pathname + '#/editar/nueva');
+  }
+}
 route();
 maybeWelcome();
 

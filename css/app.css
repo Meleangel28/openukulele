@@ -840,3 +840,13 @@ body.staging .sd-dock { display: none; }
   .game-modes a span { font-size: 1.15rem; }
   .game-modes .dotnew { top: 8px; right: 12px; }
 }
+/* «Ahora / Luego» atenuado cuando el video está en pausa (así no parece que se trabó) */
+.stage-now { transition: opacity .25s; }
+.stage-now.paused { opacity: .45; }
+.stage-now.paused .sn-now .sn-k { font-size: 0; }
+.stage-now.paused .sn-now .sn-k::before { content: 'En pausa'; font-size: .62rem; }
+/* Editor: título del cifrado con el botón «Ordenar» */
+.sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.sheet-head label { flex: 1; }
+.sheet-head .btn { flex: none; margin-bottom: 6px; }
+#tidyMsg { margin: 0 0 8px; }
