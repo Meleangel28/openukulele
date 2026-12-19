@@ -311,3 +311,26 @@ export function makeMetronome() {
     stop() { clearInterval(timer); timer = null; },
   };
 }
+
+// «Ta-da» suave para logros y estrellas: campanitas que suben (do-mi-sol-do) con un brillo arriba.
+let fanCtx = null;
+export function playFanfare() {
+  try {
+    fanCtx = fanCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (fanCtx.state === 'suspended') fanCtx.resume();
+    const t0 = fanCtx.currentTime + 0.02;
+    const out = fanCtx.createGain(); out.gain.value = 0.16; out.connect(fanCtx.destination);
+    const bell = (midi, at, dur, vol) => {
+      const f = 440 * 2 ** ((midi - 69) / 12);
+      for (const [mult, v] of [[1, 1], [2, 0.32], [3.01, 0.12]]) { // fundamental + armónicos = timbre de campanita
+        const o = fanCtx.createOscillator(), g = fanCtx.createGain();
+        o.type = 'sine'; o.frequency.value = f * mult;
+        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol * v, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, at + dur);
+        o.connect(g).connect(out); o.start(at); o.stop(at + dur + 0.05);
+      }
+    };
+    [72, 76, 79].forEach((m, i) => bell(m, t0 + i * 0.09, 0.55, 0.7));
+    bell(84, t0 + 0.3, 1.3, 0.9);
+    bell(91, t0 + 0.42, 0.9, 0.25);
+  } catch { /* sin audio: no pasa nada */ }
+}

@@ -7,6 +7,7 @@ import { renderGame } from './views/game.js';
 
 import { icon } from './icons.js';
 import { maybeWelcome } from './welcome.js';
+import { playFanfare } from './audio.js';
 import { toggleMode } from './theme.js';
 
 const view = document.getElementById('view');
@@ -68,6 +69,7 @@ function nextAnnounce() {
   n.querySelector('b').textContent = a.title; n.querySelector('small').textContent = a.text;
   document.body.appendChild(n);
   requestAnimationFrame(() => n.classList.add('in'));
+  if (a.sound !== false && document.visibilityState === 'visible') playFanfare();
   const close = () => { n.classList.remove('in'); setTimeout(() => { n.remove(); showing = false; nextAnnounce(); }, 350); };
   n.onclick = close; setTimeout(close, 4200);
 }

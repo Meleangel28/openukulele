@@ -14,6 +14,7 @@ import { createVoiceFollower, guessLang, voiceSupported, precheckVoice } from '.
 let filter = 'todas', query = '';
 let sortBy = localStorage.getItem('mi-ukulele-orden') || 'estado';
 let only = { sheet: false, video: false };
+const TAB_LABEL = { 'en-proceso': 'En proceso', puliendo: 'Puliendo', 'por-comenzar': 'Por comenzar', aprendida: 'Aprendidas' };
 const SORTS = [['estado', 'Por estado'], ['az', 'Nombre (A–Z)'], ['artista', 'Artista (A–Z)'], ['reciente', 'Tocadas hace poco'], ['estrellas', 'Más estrellas'], ['nuevas', 'Agregadas al final']];
 
 // ================= Lista =================
@@ -22,15 +23,22 @@ export function renderSongList(el) {
   el.innerHTML = `
     <div class="row"><h2>Mis canciones</h2><span class="spacer"></span><a class="btn primary" href="#/editar/nueva">${icon('mas')} Nueva</a></div>
     <input type="search" id="q" placeholder="Buscar por canción o artista…" value="${esc(query)}">
-    <div class="filters" style="margin-top:10px">
-      <button class="btn ${filter === 'todas' ? 'on' : ''}" data-f="todas">Todas (${state.songs.length})</button>
-      ${STATUSES.map(s => `<button class="btn ${filter === s.id ? 'on' : ''}" data-f="${s.id}">${s.label} (${counts[s.id]})</button>`).join('')}
-    </div>
+    <nav class="stabs" id="stabs" aria-label="Filtrar por estado">
+      ${['en-proceso', 'puliendo', 'por-comenzar', 'aprendida'].map(id => STATUSES.find(x => x.id === id)).filter(Boolean).map(s => `<button data-f="${s.id}" class="${filter === s.id ? 'on' : ''}" aria-pressed="${filter === s.id}">${TAB_LABEL[s.id] || s.label}<small>${counts[s.id]}</small></button>`).join('')}
+      <i class="stabs-bar" id="stabsBar"></i>
+    </nav>
     <div class="list-tools">
-      <label class="sort-pick">Ordenar <select id="sort">${SORTS.map(([k, l]) => `<option value="${k}" ${k === sortBy ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
-      <button class="chip ${only.sheet ? 'on' : ''}" data-only="sheet">${icon('doc')} Con cifrado</button>
-      <button class="chip ${only.video ? 'on' : ''}" data-only="video">${icon('play')} Con video</button>
       <span class="small muted" id="nshown"></span>
+      <div class="sort-menu">
+        <button class="sort-btn" id="sortBtn" aria-haspopup="true" aria-expanded="false"></button>
+        <div class="sort-pop" id="sortPop" hidden>
+          <h5>Ordenar por</h5>
+          ${SORTS.map(([k, l]) => `<button class="it ${k === sortBy ? 'on' : ''}" data-sort="${k}">${l}</button>`).join('')}
+          <hr><h5>Mostrar solo</h5>
+          <label><input type="checkbox" data-only="sheet" ${only.sheet ? 'checked' : ''}> Con cifrado</label>
+          <label><input type="checkbox" data-only="video" ${only.video ? 'checked' : ''}> Con video</label>
+        </div>
+      </div>
     </div>
     <div class="card" style="padding:0" id="list"></div>
     <div class="card">
@@ -75,9 +83,44 @@ export function renderSongList(el) {
   };
   draw();
   el.querySelector('#q').oninput = e => { query = e.target.value; draw(); };
-  el.querySelector('#sort').onchange = e => { sortBy = e.target.value; localStorage.setItem('mi-ukulele-orden', sortBy); draw(); };
-  el.querySelectorAll('[data-only]').forEach(b => b.onclick = () => { only[b.dataset.only] = !only[b.dataset.only]; b.classList.toggle('on', only[b.dataset.only]); draw(); });
-  el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { filter = b.dataset.f; refresh(); });
+  // pestañas de estado: sin ninguna elegida la barra naranja las cubre todas (= todas las canciones);
+  // al elegir una, la barra se encoge hasta ella; tocarla otra vez la suelta y la barra se vuelve a estirar
+  const tabs = el.querySelector('#stabs'), bar = el.querySelector('#stabsBar');
+  const moveBar = (animate = true) => {
+    const btns = [...tabs.querySelectorAll('[data-f]')];
+    const on = btns.find(b => b.dataset.f === filter);
+    const a = on || btns[0], z = on || btns[btns.length - 1];
+    bar.style.transition = animate ? '' : 'none';
+    bar.style.left = a.offsetLeft + 'px';
+    bar.style.width = (z.offsetLeft + z.offsetWidth - a.offsetLeft) + 'px';
+    tabs.classList.toggle('all', !on);
+  };
+  tabs.querySelectorAll('[data-f]').forEach(b => b.onclick = () => {
+    filter = filter === b.dataset.f ? 'todas' : b.dataset.f;
+    tabs.querySelectorAll('[data-f]').forEach(x => { x.classList.toggle('on', x.dataset.f === filter); x.setAttribute('aria-pressed', x.dataset.f === filter); });
+    moveBar(); draw();
+  });
+  requestAnimationFrame(() => moveBar(false));
+  const onResize = () => el.isConnected ? moveBar(false) : removeEventListener('resize', onResize);
+  addEventListener('resize', onResize);
+  // menú «Ordenar»
+  const sortBtn = el.querySelector('#sortBtn'), pop = el.querySelector('#sortPop');
+  const paintSort = () => {
+    const n = (only.sheet ? 1 : 0) + (only.video ? 1 : 0);
+    sortBtn.innerHTML = `⇅ ${SORTS.find(x => x[0] === sortBy)?.[1] || 'Ordenar'}${n ? ` <span class="sort-n">+${n}</span>` : ''} <i>▾</i>`;
+  };
+  paintSort();
+  const closePop = () => { pop.hidden = true; sortBtn.setAttribute('aria-expanded', 'false'); };
+  sortBtn.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; sortBtn.setAttribute('aria-expanded', String(!pop.hidden)); };
+  pop.onclick = e => e.stopPropagation();
+  const outside = () => el.isConnected ? closePop() : document.removeEventListener('click', outside);
+  document.addEventListener('click', outside);
+  pop.querySelectorAll('[data-sort]').forEach(b => b.onclick = () => {
+    sortBy = b.dataset.sort; localStorage.setItem('mi-ukulele-orden', sortBy);
+    pop.querySelectorAll('[data-sort]').forEach(x => x.classList.toggle('on', x === b));
+    paintSort(); draw(); closePop();
+  });
+  pop.querySelectorAll('[data-only]').forEach(c => c.onchange = () => { only[c.dataset.only] = c.checked; paintSort(); draw(); });
   el.querySelector('#exp').onclick = () => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([exportJSON()], { type: 'application/json' }));
