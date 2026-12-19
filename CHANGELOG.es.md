@@ -5,6 +5,13 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 1.3.1 · 19 de diciembre de 2026
+
+- Al agregar una canción, si ningún cifrado encontrado se parece a la letra (por ejemplo porque el
+  sitio respondió con otra página mientras frenaba las búsquedas), la app muestra la lista para
+  elegir en vez de ofrecer un cifrado con el 0 % de la letra.
+- El puente ya no guarda en caché las respuestas de error de los sitios que lee.
+
 ## 1.3.0 · 19 de diciembre de 2026
 
 - **Canciones cuadradas entre todos.** Bajo el video aparece una barrita que pregunta si la letra

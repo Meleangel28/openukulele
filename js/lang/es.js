@@ -792,6 +792,7 @@ export default {
   "welcome.data.btn": "Entendido",
   "songs.print.btn": "Imprimir",
   "songs.print.foot": "Impreso desde Ukulele Coach · {url}",
+  "version.news.sheetPick": "<b>Si ningún cifrado se parece a la letra</b>, ahora te muestro la lista para que elijas, en vez de uno vacío.",
   "version.news.words": "<b>La letra vuelve a verse bien</b>: ninguna palabra partida ni huecos donde cae un acorde.",
   "version.news.stageLabels": "<b>El modo escenario explica sus botones</b>: cada uno dice qué hace.",
   "version.news.print": "<b>Imprimir una canción</b>: en <i>Ajustes → Página</i>, una hoja limpia con la letra y los acordes.",

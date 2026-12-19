@@ -792,6 +792,7 @@ export default {
   "welcome.data.btn": "Got it",
   "songs.print.btn": "Print",
   "songs.print.foot": "Printed from Ukulele Coach · {url}",
+  "version.news.sheetPick": "<b>If no chord sheet matches the lyrics</b>, you now get the list to choose from instead of an empty one.",
   "version.news.words": "<b>Lyrics look right again</b>: no split words and no gaps where a chord falls.",
   "version.news.stageLabels": "<b>Stage mode explains its buttons</b>: each one says what it does.",
   "version.news.print": "<b>Print a song</b>: in <i>Settings → Page</i>, a clean page with the lyrics and chords.",

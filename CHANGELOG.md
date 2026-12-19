@@ -5,6 +5,13 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 1.3.1 · December 19, 2026
+
+- When adding a song, if no chord sheet found matches the lyrics at all (for example because the site
+  answered with another page while it was slowing down searches), the app shows the list to choose
+  from instead of offering a sheet with 0 % of the lyrics.
+- The bridge no longer caches error answers from the sites it reads.
+
 ## 1.3.0 · December 19, 2026
 
 - **Songs lined up by everyone.** Under the video a small bar asks whether the lyrics are in time.

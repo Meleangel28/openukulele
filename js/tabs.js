@@ -152,5 +152,7 @@ export async function findSheet(song, { onStep, video } = {}) {
     } catch (e) { if (e.message === 'sin-servidor' || e.code === 'pausa') throw e; lastErr = e; }
   }
   if (!best) throw lastErr || new Error(t('tabs.fetchFailed'));
+  // ninguno se parece a la letra (el sitio pudo mandar otra página): mejor que elijas tú
+  if (best.quality.coverage === 0) return { candidates: list.filter(r => r.score > 0.2).slice(0, 5) };
   return { ...best, alts };
 }

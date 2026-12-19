@@ -1,6 +1,6 @@
 // Funciona sin internet. Al instalarse guarda toda la app; después, para cada archivo,
 // intenta la red (para tener lo más nuevo) y si tarda más de 3 s o no hay red, usa la copia.
-const VERSION = '1.3.0'; // la misma de js/version.js: al cambiarla, el teléfono baja la app nueva
+const VERSION = '1.3.1'; // la misma de js/version.js: al cambiarla, el teléfono baja la app nueva
 const CACHE = 'mi-ukulele-' + VERSION;
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'manifest.en.webmanifest', 'icon.svg', 'icon-maskable.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'css/app.css',

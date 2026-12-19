@@ -29,7 +29,7 @@ const unescapeHtml = s => s.replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e) =>
 const jsonStr = s => { try { return JSON.parse('"' + s + '"'); } catch { return s; } };
 
 async function get(url) {
-  const r = await fetch(url, { headers: UA, cf: { cacheTtl: 3600, cacheEverything: true } });
+  const r = await fetch(url, { headers: UA, cf: { cacheTtlByStatus: { '200-299': 3600, '300-599': 0 }, cacheEverything: true } }); // un error o un freno no se guarda
   const host = new URL(url).hostname.replace(/^www\./, '');
   if (r.status === 429) throw coded('pausa', `${host} pidió una pausa por muchas búsquedas seguidas. Intenta en unos minutos.`);
   if (!r.ok) throw new Error('La página respondió ' + r.status);
