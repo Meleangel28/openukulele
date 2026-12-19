@@ -14,6 +14,9 @@ un texto o contar qué te costó entender.
   [`good first issue`](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):
   son tareas chicas pensadas para empezar. Comenta en el issue que lo tomas, así no lo hacen dos
   personas a la vez.
+- **No hace falta pedir que te asignen un issue.** Deja ese comentario y manda tu pull request cuando
+  esté listo. Si un issue ya está asignado pero lleva dos semanas sin moverse, está libre: avísalo en
+  un comentario y adelante.
 
 ## Levantar la app en tu equipo
 

@@ -14,6 +14,9 @@ or telling us what was hard to understand.
   [`good first issue`](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):
   small tasks meant for getting started. Comment on the issue that you're taking it, so two people
   don't do it at once.
+- **No need to ask to be assigned.** Leave that comment and send your pull request when it's ready.
+  If an issue is already assigned but nothing has moved in two weeks, it's free: say so in a comment
+  and go ahead.
 
 ## Run the app on your computer
 
