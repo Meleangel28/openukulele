@@ -640,7 +640,11 @@ export function renderSong(el, id) {
 
   const mq = matchMedia(WIDE); const onMq = () => { if (!stage?.isOpen()) redraw(); };
   mq.addEventListener('change', onMq);
-  const cleanupBase = () => { alive = false; awake(); endStrum(); stage?.close(); listener?.stop(); voice?.stop(); releaseVoice(); mq.removeEventListener('change', onMq); };
+  const cleanupBase = () => {
+    // cada paso por separado: si uno falla, los demás igual apagan micrófono, voz y video
+    for (const f of [awake, endStrum, () => stage?.close(), () => listener?.stop(), () => voice?.stop(), releaseVoice, () => mq.removeEventListener('change', onMq)]) { try { f(); } catch (e) { console.error(e); } }
+    alive = false;
+  };
   if (!vid) return cleanupBase;
 
   let player = null, timer = 0, marking = false, markIdx = 0, aligning = false, lastTick = '';
