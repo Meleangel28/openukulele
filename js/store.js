@@ -1,0 +1,294 @@
+// Estado guardado en el navegador (localStorage). Se puede exportar/importar como respaldo.
+import { SEED_SONGS, SEED_VERSION } from './seed.js';
+import { CHORDS, findChord } from './chords.js';
+import { parseSheet } from './sheet.js';
+
+const KEY = 'mi-ukulele-v1';
+const DAY = 86400000;
+
+export const STATUSES = [
+  { id: 'por-comenzar', label: 'Por comenzar' },
+  { id: 'en-proceso', label: 'En proceso' },
+  { id: 'puliendo', label: 'Aprendida, puliendo' },
+  { id: 'aprendida', label: 'Aprendida' },
+];
+export const statusLabel = id => STATUSES.find(s => s.id === id)?.label || id;
+
+function fresh() {
+  return {
+    songs: structuredClone(SEED_SONGS), chords: {}, days: [], records: {}, log: [], seedVersion: SEED_VERSION,
+    timeRecords: {}, earRecords: {}, changes: {}, daily: {}, achievements: {}, freezes: 0, frozen: [], freezeWeeks: [],
+  };
+}
+
+export const state = load();
+
+function load() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return migrate({ ...fresh(), seedVersion: 1, ...JSON.parse(raw) });
+  } catch { /* datos dañados: empezamos de nuevo */ }
+  return fresh();
+}
+// Si la app trae datos nuevos (enlaces, cifrados), los completa sin pisar lo que ya editaste.
+function migrate(st) {
+  if (st.seedVersion >= SEED_VERSION) return st;
+  for (const seed of SEED_SONGS) {
+    const mine = st.songs.find(x => x.id === seed.id);
+    if (!mine) continue;
+    for (const k of ['youtube', 'tabUrl', 'sheet', 'notes']) if (!mine[k] && seed[k]) mine[k] = seed[k];
+  }
+  st.seedVersion = SEED_VERSION;
+  localStorage.setItem(KEY, JSON.stringify(st));
+  return st;
+}
+export function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+
+// fecha local (no UTC): si tocas a las 11 de la noche cuenta para hoy
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export const today = () => ymd(new Date());
+const dayBefore = (s, n = 1) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - n); return ymd(d); };
+// semana de lunes a domingo: el lunes de esa semana identifica la semana
+const weekOf = s => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+
+// ---------- Racha ----------
+export function markPracticed(minutes = 0, what = '') {
+  const d = today();
+  if (!state.days.includes(d)) { state.days.push(d); weeklyGoalCheck(); }
+  if (what) state.log.push({ at: Date.now(), what, minutes });
+  if (state.log.length > 2000) state.log = state.log.slice(-2000);
+  save();
+  checkAchievementsSoon();
+}
+export function streak() {
+  const set = new Set([...state.days, ...state.frozen]);
+  let n = 0, t = today();
+  if (!set.has(t)) t = dayBefore(t); // hoy aún no cuenta, no rompe la racha
+  while (set.has(t)) { n++; t = dayBefore(t); }
+  return n;
+}
+
+// ---------- Protector de racha ----------
+// Meta semanal: tocar 4 días de la semana (lunes a domingo). Cada semana cumplida da 1 protector (máximo 2).
+// Si un día no tocas, un protector cubre ese día y la racha sigue.
+export const WEEK_GOAL = 4, MAX_FREEZES = 2;
+export function weekProgress() {
+  const w = weekOf(today());
+  return { days: state.days.filter(d => weekOf(d) === w).length, goal: WEEK_GOAL, earned: state.freezeWeeks.includes(w) };
+}
+function weeklyGoalCheck() {
+  const p = weekProgress(), w = weekOf(today());
+  if (p.days >= WEEK_GOAL && !p.earned) {
+    state.freezeWeeks.push(w);
+    if (state.freezes < MAX_FREEZES) {
+      state.freezes++;
+      announce({ icon: '🛡️', title: 'Ganaste un protector de racha', text: `Cumpliste la meta de la semana (${WEEK_GOAL} días). Si un día no tocas, te cuida la racha.` });
+    }
+  }
+}
+// Al abrir la app: si faltaron días desde la última vez y hay protectores suficientes, se usan.
+function applyFreezes() {
+  const set = new Set([...state.days, ...state.frozen]);
+  if (!set.size || set.has(today())) return;
+  const missing = [];
+  let t = dayBefore(today());
+  while (!set.has(t) && missing.length <= MAX_FREEZES) { missing.push(t); t = dayBefore(t); }
+  if (!missing.length || missing.length > state.freezes || !set.has(t)) return; // racha ya perdida o nada que cubrir
+  state.freezes -= missing.length;
+  state.frozen.push(...missing);
+  state.freezeUsed = (state.freezeUsed || 0) + missing.length;
+  save();
+  setTimeout(() => announce({ icon: '🛡️', title: 'Tu protector salvó la racha', text: missing.length === 1 ? 'Ayer no tocaste, pero la racha sigue.' : `No tocaste ${missing.length} días, pero la racha sigue.` }), 600);
+}
+
+// avisos (logros, protectores): la app los muestra
+export function announce(a) { window.dispatchEvent(new CustomEvent('anuncio', { detail: a })); }
+
+// ---------- Acordes: repaso espaciado ----------
+// Estados: never (nunca tocado), learning (aprendiendo), mastered (dominado), rusty (oxidándose)
+export function chordInfo(name) {
+  const r = state.chords[name];
+  if (!r) return { status: 'never', rec: null, days: null };
+  const days = Math.floor((Date.now() - r.last) / DAY);
+  let status;
+  if (r.good < 3 || r.streakGood === 0) status = 'learning';
+  else if (days > r.interval) status = 'rusty';
+  else status = 'mastered';
+  return { status, rec: r, days };
+}
+export const CHORD_STATUS_LABEL = { never: 'Nunca tocado', learning: 'Aprendiendo', mastered: 'Dominado', rusty: 'Oxidándose' };
+
+// result: 'good' | 'hard'   ms: tiempo en armarlo (opcional)
+export function reviewChord(name, result, ms = null) {
+  const r = state.chords[name] || { good: 0, hard: 0, streakGood: 0, interval: 1, last: 0, first: Date.now(), bestMs: null };
+  if (result === 'good') {
+    r.good++; r.streakGood++;
+    r.interval = r.streakGood >= 3 ? Math.min(60, Math.round(Math.max(2, r.interval * 2.2))) : 1;
+  } else {
+    r.hard++; r.streakGood = 0; r.interval = 1;
+  }
+  if (ms && (!r.bestMs || ms < r.bestMs)) r.bestMs = ms;
+  r.last = Date.now();
+  state.chords[name] = r;
+  markPracticed(0, `acorde ${name} (${result})`);
+}
+
+// Cada vez que el micrófono reconoce un acorde (en Acordes, en una canción o en el juego).
+// Suma una detección; la primera del día cuenta además como un repaso bien hecho,
+// así que "Dominado" = reconocido en 3 días distintos.
+export function recordDetection(name, ms = null) {
+  const r = state.chords[name] || { good: 0, hard: 0, streakGood: 0, interval: 1, last: 0, first: Date.now(), bestMs: null };
+  state.chords[name] = r;
+  r.detected = (r.detected || 0) + 1;
+  r.lastDetected = Date.now();
+  if (ms && ms < 15000 && (!r.bestMs || ms < r.bestMs)) r.bestMs = ms;
+  if (r.reviewDay !== today()) { r.reviewDay = today(); reviewChord(name, 'good'); }
+  else { r.last = Date.now(); markPracticed(); }
+  return r;
+}
+
+// Registrar una canción no toca los acordes: esos solo suben si el micrófono los reconoce.
+export function songPlayed(song) {
+  song.lastPlayed = Date.now();
+  song.playCount = (song.playCount || 0) + 1;
+  song.playDays = song.playDays || [];
+  if (!song.playDays.includes(today())) song.playDays.push(today());
+  markPracticed(0, `canción ${song.title}`);
+}
+
+// ---------- Estrellas de cada canción ----------
+// Se ganan con cosas que la app mide bien (acordes sueltos en el juego), no siguiendo la canción entera.
+export const STAR_DAYS = 3, STAR_LEVEL = 3;
+export function songStars(song) {
+  const days = (song.playDays || []).length || (song.lastPlayed ? 1 : 0);
+  const lv = k => { const r = state.timeRecords[k]; return r ? (r.level || 1 + Math.floor((r.chords || 0) / 8)) : 0; };
+  const id = 'song-' + song.id;
+  const can = songChords(song).length >= 2;
+  const steps = [
+    { done: days >= STAR_DAYS, text: `Regístrala como tocada en ${STAR_DAYS} días distintos`, have: `${Math.min(days, STAR_DAYS)}/${STAR_DAYS} días` },
+    { done: can && lv(id) >= STAR_LEVEL, text: `Llega al nivel ${STAR_LEVEL} del contrarreloj con sus acordes`, have: can ? `nivel ${lv(id) || 0}` : 'necesita cifrado', href: can ? `#/juego/reloj/${id}` : '' },
+    { done: can && lv(id + ':memoria') >= STAR_LEVEL, text: `Llega al nivel ${STAR_LEVEL} en modo memoria (sin diagramas)`, have: can ? `nivel ${lv(id + ':memoria') || 0}` : 'necesita cifrado', href: can ? `#/juego/reloj/${id}/memoria` : '' },
+  ];
+  return { n: steps.filter(x => x.done).length, steps };
+}
+export const starsHTML = n => `<span class="stars" title="${n} de 3 estrellas">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
+
+// ---------- Cambios entre acordes (los mide el contrarreloj) ----------
+export function recordChange(from, to, secs) {
+  if (!from || from === to || secs > 15) return;
+  const k = from + '>' + to;
+  const r = state.changes[k] || { n: 0, avg: secs, best: secs, hist: [] };
+  r.n++; r.avg = r.n === 1 ? secs : r.avg * 0.7 + secs * 0.3; // los últimos pesan más
+  r.best = Math.min(r.best, secs);
+  r.hist.push(Math.round(secs * 100) / 100); if (r.hist.length > 12) r.hist.shift();
+  r.last = Date.now();
+  state.changes[k] = r;
+}
+// los cambios más lentos (con al menos 2 intentos)
+export function hardChanges(n = 5) {
+  return Object.entries(state.changes).filter(([, r]) => r.n >= 2)
+    .map(([k, r]) => { const [from, to] = k.split('>'); return { from, to, ...r }; })
+    .sort((a, b) => b.avg - a.avg).slice(0, n);
+}
+
+// ---------- Reto del día ----------
+export const dailyResult = () => state.daily[today()];
+export function seedOf(s) { let h = 1779033703; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 3432918353), h = h << 13 | h >>> 19; return h >>> 0; }
+export function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+// ---------- Logros ----------
+const lvlOf = r => r ? (r.level || 1 + Math.floor((r.chords || 0) / 8)) : 0;
+const maxLevel = recs => Math.max(0, ...Object.values(recs || {}).map(lvlOf));
+export const ACHIEVEMENTS = [
+  { id: 'primer-acorde', icon: '🎸', title: 'Primer acorde', text: 'El micrófono reconoció tu primer acorde', test: s => Object.values(s.chords).some(r => r.detected) },
+  { id: 'f-limpio', icon: '🧗', title: 'F limpio', text: 'Tocaste un F que el micrófono reconoció', test: s => !!s.chords.F?.detected },
+  { id: 'cinco-dominados', icon: '📗', title: 'Cinco dominados', text: '5 acordes dominados', test: () => CHORDS.filter(c => chordInfo(c.name).status === 'mastered').length >= 5 },
+  { id: 'libro-1', icon: '📚', title: 'Libro 1 completo', text: 'Todos los acordes del Libro 1 dominados', test: () => CHORDS.filter(c => c.book === 1).every(c => chordInfo(c.name).status === 'mastered') },
+  { id: 'racha-3', icon: '🔥', title: 'Tres seguidos', text: '3 días seguidos tocando', test: () => streak() >= 3 },
+  { id: 'racha-7', icon: '🔥', title: 'Semana completa', text: '7 días seguidos tocando', test: () => streak() >= 7 },
+  { id: 'racha-30', icon: '🌋', title: 'Un mes sin parar', text: '30 días seguidos tocando', test: () => streak() >= 30 },
+  { id: 'meta-semana', icon: '🛡️', title: 'Meta semanal', text: `Tocaste ${WEEK_GOAL} días en una semana`, test: s => s.freezeWeeks.length > 0 },
+  { id: 'salvado', icon: '🪂', title: 'Salvado', text: 'Un protector salvó tu racha', test: s => (s.freezeUsed || 0) > 0 },
+  { id: 'reloj-5', icon: '⏱️', title: 'Nivel 5', text: 'Nivel 5 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 5 },
+  { id: 'reloj-10', icon: '🚀', title: 'Nivel 10', text: 'Nivel 10 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 10 },
+  { id: 'rayo', icon: '⚡', title: 'Rayo', text: 'Un cambio de acorde en menos de 1 segundo', test: s => Object.values(s.changes).some(r => r.best < 1) },
+  { id: 'oido-5', icon: '👂', title: 'Buen oído', text: 'Nivel 5 entrenando el oído', test: s => maxLevel(s.earRecords) >= 5 },
+  { id: 'reto-1', icon: '📅', title: 'Primer reto', text: 'Jugaste un reto del día', test: s => Object.keys(s.daily).length >= 1 },
+  { id: 'reto-7', icon: '🗓️', title: 'Siete retos', text: 'Jugaste 7 retos del día', test: s => Object.keys(s.daily).length >= 7 },
+  { id: 'primera-cancion', icon: '🎵', title: 'Primera canción', text: 'Una canción con su primera estrella', test: s => s.songs.some(x => songStars(x).n >= 1) },
+  { id: 'tres-estrellas', icon: '🌟', title: 'Tres estrellas', text: 'Una canción con las 3 estrellas', test: s => s.songs.some(x => songStars(x).n >= 3) },
+];
+let achTimer = 0;
+function checkAchievementsSoon() { clearTimeout(achTimer); achTimer = setTimeout(checkAchievements, 400); }
+export function checkAchievements() {
+  const fresh = [];
+  for (const a of ACHIEVEMENTS) {
+    if (state.achievements[a.id]) continue;
+    let ok = false; try { ok = a.test(state); } catch { }
+    if (ok) { state.achievements[a.id] = Date.now(); fresh.push(a); }
+  }
+  if (fresh.length) { save(); fresh.forEach((a, i) => setTimeout(() => announce({ icon: a.icon, title: 'Logro: ' + a.title, text: a.text }), i * 1800)); }
+  return fresh;
+}
+
+// ---------- Canciones ----------
+export function songChords(song) {
+  // todos los acordes que aparecen en el cifrado, en el orden en que salen
+  const names = new Set();
+  for (const b of parseSheet(song.sheet || '')) for (const c of b.chords || []) {
+    if (c.note) continue;
+    const ch = findChord(c.name);
+    if (ch) names.add(ch.name);
+  }
+  return [...names];
+}
+export function getSong(id) { return state.songs.find(s => s.id === id); }
+export function upsertSong(song) {
+  const i = state.songs.findIndex(s => s.id === song.id);
+  if (i >= 0) state.songs[i] = song; else state.songs.push(song);
+  save();
+}
+export function deleteSong(id) { state.songs = state.songs.filter(s => s.id !== id); save(); }
+
+// Qué acordes faltan para desbloquear canciones
+export function unlockSuggestions() {
+  const known = new Set(Object.keys(state.chords).filter(n => ['mastered', 'learning', 'rusty'].includes(chordInfo(n).status)));
+  const counts = new Map();
+  for (const s of state.songs) {
+    const need = songChords(s).filter(n => !known.has(n));
+    if (need.length === 1) counts.set(need[0], [...(counts.get(need[0]) || []), s.title]);
+  }
+  return [...counts.entries()].sort((a, b) => b[1].length - a[1].length);
+}
+
+// ---------- Plan del día ----------
+export function dailyPlan() {
+  const items = [];
+  const rusty = CHORDS.map(c => ({ c, i: chordInfo(c.name) })).filter(x => x.i.status === 'rusty')
+    .sort((a, b) => b.i.days - a.i.days).slice(0, 2);
+  for (const { c, i } of rusty) items.push({ kind: 'rusty', text: `Repasa <b>${c.name}</b>: llevas ${i.days} días sin tocarlo`, href: `#/acordes/${encodeURIComponent(c.name)}` });
+  const learning = CHORDS.filter(c => chordInfo(c.name).status === 'learning').slice(0, 2);
+  for (const c of learning) items.push({ kind: 'learning', text: `Sigue practicando <b>${c.name}</b>`, href: `#/acordes/${encodeURIComponent(c.name)}` });
+  const next = CHORDS.find(c => chordInfo(c.name).status === 'never');
+  if (next) items.push({ kind: 'new', text: `Acorde nuevo: <b>${next.name}</b> (Libro ${next.book})`, href: `#/acordes/${encodeURIComponent(next.name)}` });
+  const inProgress = state.songs.filter(s => s.status === 'en-proceso' || s.status === 'puliendo')
+    .sort((a, b) => (a.lastPlayed || 0) - (b.lastPlayed || 0))[0];
+  if (inProgress) items.push({ kind: 'song', text: `Toca <b>${inProgress.title}</b>`, href: `#/cancion/${inProgress.id}` });
+  const slow = hardChanges(1)[0];
+  if (slow) items.push({ kind: 'game', text: `Tu cambio más lento: <b>${slow.from} → ${slow.to}</b> (${slow.avg.toFixed(1).replace('.', ',')} s). Practícalo`, href: '#/juego/reloj/dificiles' });
+  else items.push({ kind: 'game', text: `Contrarreloj de acordes: <b>¿cuántos aguantas?</b>`, href: '#/juego' });
+  return items;
+}
+
+// ---------- Respaldo ----------
+export function exportJSON() { return JSON.stringify(state, null, 2); }
+export function importJSON(text) {
+  const data = JSON.parse(text);
+  if (!Array.isArray(data.songs)) throw new Error('El archivo no parece un respaldo de Mi Ukulele');
+  Object.assign(state, fresh(), data);
+  save();
+}
+
+applyFreezes();
+setTimeout(checkAchievements, 1500); // logros que ya tenías antes de que existieran
+

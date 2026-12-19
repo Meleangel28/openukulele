@@ -1,0 +1,85 @@
+// Trae cifrados de ukulele-tabs.com a través del servidor local (serve.py).
+const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const words = s => norm(s).split(' ').filter(w => w.length > 1 || /\d/.test(w));
+
+async function api(path) {
+  let r;
+  try { r = await fetch(path); } catch { throw new Error('sin-servidor'); }
+  const ct = r.headers.get('content-type') || '';
+  if (!ct.includes('json')) throw new Error('sin-servidor'); // abierta sin serve.py
+  const data = await r.json();
+  if (!r.ok) throw new Error(data.error || 'error');
+  return data;
+}
+
+// Busca el video en YouTube y ordena: primero las versiones oficiales, de audio o con letra;
+// al final las en vivo, covers, tutoriales y karaokes.
+export async function searchVideos(title, artist = '') {
+  const list = await api('/api/ytsearch?q=' + encodeURIComponent(`${title} ${artist}`.trim()));
+  const tw = words(title), aw = words(artist);
+  const bad = /\b(live|en vivo|cover|tutorial|karaoke|reacci|reaction|remix|slowed|speed|8d|instrumental|como tocar|acordes|chords|lesson)\b/;
+  const good = /\b(official|oficial|audio|lyric|lyrics|letra)\b/;
+  const score = v => {
+    const t = norm(v.title), all = words(v.title + ' ' + v.channel);
+    let s = tw.filter(w => all.includes(w)).length / Math.max(tw.length, 1);
+    s += aw.length ? 0.5 * aw.filter(w => all.includes(w)).length / aw.length : 0;
+    if (good.test(t)) s += 0.3;
+    if (bad.test(t)) s -= 1;
+    return s;
+  };
+  return list.map((v, i) => ({ ...v, score: score(v) - i * 0.02 })).sort((a, b) => b.score - a.score);
+}
+
+// Del enlace de YouTube saca nombre y artista: lee el título del video y lo confirma en LRCLIB.
+export async function songFromVideo(id) {
+  const info = await api('/api/ytinfo?id=' + encodeURIComponent(id));
+  let t = (info.title || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/\b(official|oficial|video|lyrics?|letra|audio|hd|4k)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  let artist = (info.author_name || '').replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').trim(), title = t;
+  const m = t.split(/\s*[-–—|]\s+|\s+[-–—|]\s*/); // «A - B», «A- B», «A -B»
+  if (m.length >= 2) { artist = m[0].trim(); title = m.slice(1).join(' ').trim(); }
+  title = title.replace(/^["'«“]|["'»”]$/g, '').trim();
+  // LRCLIB tiene los nombres bien escritos (tildes, mayúsculas)
+  try {
+    const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ q: `${artist} ${title}` }));
+    const list = r.ok ? await r.json() : [];
+    const tw = words(title);
+    const aw = words(artist);
+    // el nombre de LRCLIB debe ser el mismo título (sin el artista pegado ni palabras de más)
+    const ok = x => { const xw = words(x.trackName); return tw.length && tw.every(w => xw.includes(w)) && xw.length <= tw.length + 1 && !aw.some(w => w.length > 2 && xw.includes(w) && !tw.includes(w)); };
+    const hit = list.find(ok);
+    if (hit) { title = hit.trackName; artist = hit.artistName; }
+  } catch { }
+  return { title, artists: artist.split(/\s*(?:,|&| y | feat\.? | ft\.? )\s*/i).filter(Boolean) };
+}
+
+export const fetchTab = url => api('/api/tab?url=' + encodeURIComponent(url));
+
+// Busca la canción y ordena los resultados por parecido con título y artista.
+export async function searchTabs(title, artist = '') {
+  // el buscador del sitio solo entiende el título (con el artista no devuelve nada)
+  const res = await api('/api/tabsearch?q=' + encodeURIComponent(title.replace(/[-_]+/g, ' ')));
+  const tw = words(title), aw = words(artist);
+  const score = r => {
+    const rt = words(r.title), ra = words(r.artist);
+    const tHit = tw.filter(w => rt.includes(w)).length / Math.max(tw.length, 1);
+    const extra = rt.filter(w => !tw.includes(w)).length / Math.max(rt.length, 1);
+    const aHit = aw.length ? aw.filter(w => ra.includes(w)).length / aw.length : 0.5;
+    return tHit * 0.65 + aHit * 0.35 - extra * 0.15;
+  };
+  return res.map(r => ({ ...r, score: score(r) })).sort((a, b) => b.score - a.score);
+}
+
+// Devuelve {url, text} del mejor cifrado, o {candidates} si no está segura de cuál es.
+export async function findSheet(song) {
+  if (song.tabUrl && /ukulele-tabs\.com/.test(song.tabUrl)) {
+    const t = await fetchTab(song.tabUrl);
+    return { url: song.tabUrl, text: t.text };
+  }
+  const list = await searchTabs(song.title, (song.artists || [])[0] || '');
+  const best = list[0];
+  if (best && best.score >= 0.8) {
+    const t = await fetchTab(best.url);
+    return { url: best.url, text: t.text };
+  }
+  return { candidates: list.filter(r => r.score > 0.2).slice(0, 5) };
+}

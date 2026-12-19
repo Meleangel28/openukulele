@@ -1,0 +1,9 @@
+{
+  "name": "Mi Ukulele",
+  "short_name": "Ukulele",
+  "start_url": "./#/inicio",
+  "display": "standalone",
+  "background_color": "#16131f",
+  "theme_color": "#16131f",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

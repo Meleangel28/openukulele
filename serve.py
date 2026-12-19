@@ -1,0 +1,120 @@
+# Servidor local de Mi Ukulele: igual que "python -m http.server", pero sin caché,
+# para que el navegador siempre cargue la versión más nueva.
+# Además hace de puente con ukulele-tabs.com (el navegador no puede leer esa web directo):
+#   /api/tab?url=...      trae el cifrado de una página de ukulele-tabs como texto
+#   /api/tabsearch?q=...  busca canciones en ukulele-tabs
+#   /api/ytsearch?q=...   busca videos en YouTube (sin clave de API)
+#   /api/ytinfo?id=...    título y canal de un video (oEmbed de YouTube)
+# Uso: python serve.py   (y abre http://localhost:8790)
+#
+# AVISO: este programa lee páginas de terceros (ukulele-tabs.com y YouTube) para tu uso
+# personal. No está afiliado a ellos. Revisa sus términos de uso: cada persona decide si lo
+# usa y lo hace bajo su propia responsabilidad y riesgo. La app funciona sin él.
+import html, http.server, json, os, re, socketserver, sys, urllib.parse, urllib.request
+
+PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8790
+os.chdir(os.path.dirname(os.path.abspath(__file__)))
+SITE = 'https://www.ukulele-tabs.com'
+UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) MiUkulele/1.0'}
+
+
+def get(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:
+        return r.read().decode('utf-8', 'replace')
+
+
+def tab_text(url):
+    p = urllib.parse.urlparse(url)
+    if p.scheme != 'https' or p.netloc not in ('www.ukulele-tabs.com', 'ukulele-tabs.com'):
+        raise ValueError('Solo páginas de ukulele-tabs.com')
+    page = get(url)
+    m = re.search(r'<pre[^>]*>(.*?)</pre>', page, re.S)
+    if not m:
+        raise ValueError('No encontré el cifrado en esa página')
+    t = re.sub(r'<br\s*/?>', '\n', m.group(1))
+    t = re.sub(r'<[^>]+>', '', t)
+    t = html.unescape(t).replace('\xa0', ' ').replace('\r', '')
+    t = '\n'.join(l.rstrip() for l in t.split('\n'))
+    t = re.sub(r'\n{3,}', '\n\n', t).strip('\n')
+    title = re.search(r'<title>(.*?)</title>', page, re.S)
+    return {'text': t, 'title': html.unescape(title.group(1).strip()) if title else ''}
+
+
+def tab_search(q):
+    page = get(f'{SITE}/es/busqueda-acordes-ukulele.html?find=' + urllib.parse.quote_plus(q))
+    out, seen = [], set()
+    for href, name in re.findall(r'href="(/es/tablaturas/[^"]+-uke-tab-\d+\.html)"[^>]*>([^<]+)', page):
+        if href in seen:
+            continue
+        seen.add(href)
+        artist = href.split('/')[3].replace('-', ' ')
+        out.append({'url': SITE + href, 'title': html.unescape(name).strip(), 'artist': artist})
+    return out
+
+
+def yt_search(q):
+    page = get('https://www.youtube.com/results?hl=es&search_query=' + urllib.parse.quote_plus(q))
+    m = re.search(r'var ytInitialData = (\{.*?\});</script>', page, re.S)
+    if not m:
+        return []
+    out = []
+
+    def walk(o):
+        if isinstance(o, dict):
+            v = o.get('videoRenderer')
+            if v and v.get('videoId'):
+                out.append({
+                    'id': v['videoId'],
+                    'title': ''.join(r.get('text', '') for r in v.get('title', {}).get('runs', [])),
+                    'channel': (v.get('ownerText', {}).get('runs') or [{}])[0].get('text', ''),
+                    'length': v.get('lengthText', {}).get('simpleText', ''),
+                })
+            for x in o.values():
+                walk(x)
+        elif isinstance(o, list):
+            for x in o:
+                walk(x)
+    walk(json.loads(m.group(1)))
+    return [v for v in out if v['length']][:10]  # sin transmisiones en vivo
+
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header('Cache-Control', 'no-cache')
+        super().end_headers()
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        if not u.path.startswith('/api/'):
+            return super().do_GET()
+        q = urllib.parse.parse_qs(u.query)
+        try:
+            if u.path == '/api/tab':
+                data, code = tab_text(q['url'][0]), 200
+            elif u.path == '/api/ytinfo':
+                vid = re.sub(r'[^\w-]', '', q['id'][0])[:11]
+                data, code = json.loads(get('https://www.youtube.com/oembed?format=json&url=' + urllib.parse.quote('https://www.youtube.com/watch?v=' + vid))), 200
+            elif u.path == '/api/ytsearch':
+                data, code = yt_search(q['q'][0]), 200
+            elif u.path == '/api/tabsearch':
+                data, code = tab_search(q['q'][0]), 200
+            else:
+                data, code = {'error': 'no existe'}, 404
+        except Exception as e:
+            data, code = {'error': str(e)}, 502
+        body = json.dumps(data, ensure_ascii=False).encode('utf-8')
+        self.send_response(code)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+
+class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
+    daemon_threads = True
+
+
+with Server(('', PORT), Handler) as httpd:
+    print(f'Mi Ukulele en http://localhost:{PORT}')
+    print('Aviso: este programa lee páginas de terceros (ukulele-tabs.com, YouTube). Úsalo bajo tu propia responsabilidad.')
+    httpd.serve_forever()

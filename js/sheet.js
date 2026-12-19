@@ -1,0 +1,151 @@
+// Lee un cifrado "acordes encima de la letra" y lo dibuja.
+import { findChord } from './chords.js';
+
+const CHORDISH = /^\(?[A-G](#|b)?[a-z0-9+#/]*\)?,?$/; // «C, G7, F» también cuenta
+const FILLER = /^[-|x×\d.]+$/i;
+
+// Notas entre paréntesis que no son acordes: «(x2)», «(hold)», «(strum and hold)»
+const NOTE_RE = /\((?![A-G](#|b)?[a-z0-9+#/]*\))[^)]*\)/g;
+const blankNotes = l => l.replace(NOTE_RE, x => ' '.repeat(x.length));
+function isChordLine(line) {
+  const toks = blankNotes(line).trim().split(/\s+/).filter(Boolean);
+  return toks.length > 0 && toks.some(t => CHORDISH.test(t)) && toks.every(t => CHORDISH.test(t) || FILLER.test(t));
+}
+function chordsWithCols(line) {
+  const out = [];
+  const re = /\S+/g; let m;
+  const clean = blankNotes(line);
+  while ((m = re.exec(clean))) if (CHORDISH.test(m[0])) out.push({ col: m.index, name: m[0].replace(/[(),]/g, '') });
+  NOTE_RE.lastIndex = 0;
+  while ((m = NOTE_RE.exec(line))) out.push({ col: m.index, name: m[0], note: true });
+  return out.sort((a, b) => a.col - b.col);
+}
+
+// Devuelve bloques: {type:'section', text} | {type:'line', lyric, chords:[{col,name}], idx}
+// idx numera solo las líneas con letra (para la sincronización con el video).
+export function parseSheet(text = '') {
+  const lines = text.replace(/\r/g, '').split('\n');
+  const out = [];
+  let idx = 0;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*\[.*\]\s*$/.test(l)) { out.push({ type: 'section', text: l.trim().slice(1, -1) }); continue; }
+    if (!l.trim()) { out.push({ type: 'gap' }); continue; }
+    if (isChordLine(l)) {
+      const next = lines[i + 1];
+      if (next !== undefined && next.trim() && !isChordLine(next) && !/^\s*\[.*\]\s*$/.test(next)) {
+        out.push({ type: 'line', lyric: next, chords: chordsWithCols(l), idx: idx++ });
+        i++;
+      } else out.push({ type: 'chords', chords: chordsWithCols(l) });
+      continue;
+    }
+    out.push({ type: 'line', lyric: l, chords: [], idx: idx++ });
+  }
+  return out;
+}
+
+export const lyricLines = blocks => blocks.filter(b => b.type === 'line');
+
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Parte la letra en segmentos que empiezan donde cae cada acorde.
+function lineHTML(b) {
+  // las notas («(hold)», «(x2)») no cortan la letra: van pegadas al acorde anterior
+  const real = [], notes = new Map();
+  for (const c of b.chords) {
+    if (!c.note) { real.push({ ...c, extra: '' }); continue; }
+    const prev = real[real.length - 1];
+    if (prev) prev.extra += ' ' + c.name; else notes.set('start', (notes.get('start') || '') + ' ' + c.name);
+  }
+  const lyric = b.lyric.padEnd(Math.max(b.lyric.length, ...real.map(c => c.col + c.name.length)), ' ');
+  const cuts = [0, ...real.map(c => c.col), lyric.length].filter((v, i, a) => a.indexOf(v) === i).sort((x, y) => x - y);
+  let html = notes.has('start') ? `<span class="seg"><b class="ch note">${esc(notes.get('start').trim())}</b>&nbsp;</span>` : '';
+  for (let k = 0; k < cuts.length - 1; k++) {
+    const from = cuts[k], to = cuts[k + 1];
+    const ch = real.find(c => c.col === from);
+    let piece = lyric.slice(from, to);
+    const label = ch ? ch.name.length + (ch.extra ? ch.extra.length * 0.8 : 0) : 0;
+    // el acorde necesita espacio si el texto es más corto que su nombre
+    const short = ch && piece.trimEnd().length < label + 1 && k < cuts.length - 2;
+    if (short) piece = piece.padEnd(Math.ceil(label) + 1, ' ');
+    // y en ese caso un ancho mínimo real (las letras del acorde son más anchas que las de la letra)
+    const minW = short ? ` style="min-width:${(ch.name.length * 0.62 + (ch.extra ? ch.extra.length * 0.45 : 0) + 0.45).toFixed(2)}em"` : '';
+    const words = esc(piece).replace(/(\S+)/g, `<span class="w" data-l="${b.idx}">$1</span>`);
+    html += `<span class="seg"${minW}>${ch ? `<b class="ch" data-c="${esc(ch.name)}">${esc(ch.name)}${ch.extra ? `<i class="note-x">${esc(ch.extra)}</i>` : ''}</b>` : ''}${words}</span>`;
+  }
+  return html;
+}
+
+export function renderSheet(blocks, times = {}) {
+  return blocks.map(b => {
+    if (b.type === 'section') return `<div class="section">${esc(b.text)}</div>`;
+    if (b.type === 'gap') return '';
+    if (b.type === 'chords') return `<div class="ln chordonly">${b.chords.map(c => `<span class="seg"><b class="ch${c.note ? ' note' : ''}" ${c.note ? '' : `data-c="${esc(c.name)}"`}>${esc(c.name)}</b>&nbsp;</span>`).join('')}</div>`;
+    const t = times[b.idx];
+    return `<div class="ln ${b.chords.length ? '' : 'no-chords'} ${t != null ? 'timed' : ''}" data-l="${b.idx}">
+      <span class="tm">${t != null ? fmt(t) : ''}</span>${lineHTML(b)}</div>`;
+  }).join('');
+}
+
+export function fmt(t) {
+  const m = Math.floor(t / 60), s = Math.floor(t % 60);
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+export function chordsIn(blocks) {
+  const set = new Set();
+  for (const b of blocks) for (const c of b.chords || []) { const k = findChord(c.name); if (k) set.add(k.name); }
+  return [...set];
+}
+
+// ---------- Letras sincronizadas (LRCLIB) ----------
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+function similarity(a, b) {
+  const A = new Set(norm(a).split(' ')), B = new Set(norm(b).split(' '));
+  if (!A.size || !B.size) return 0;
+  let inter = 0; for (const w of A) if (B.has(w)) inter++;
+  return inter / Math.max(A.size, B.size);
+}
+
+const parseLrc = txt => txt.split('\n').map(l => {
+  const m = l.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+  return m ? { t: +m[1] * 60 + +m[2], text: m[3] } : null;
+}).filter(x => x && x.text);
+
+// Todas las versiones sincronizadas que encuentre en LRCLIB, probando varias formas del nombre
+// (con y sin guiones, y el título del video de YouTube).
+export async function fetchSyncedAll(title, artist, extra = '') {
+  const plain = title.replace(/[-_]+/g, '');
+  const queries = [...new Set([`${title} ${artist}`, `${plain} ${artist}`, plain, extra].filter(q => q && q.trim()))];
+  const seen = new Set(), out = [];
+  for (const q of queries) {
+    const r = await fetch(`https://lrclib.net/api/search?${new URLSearchParams({ q })}`);
+    const list = r.ok ? await r.json() : [];
+    for (const x of list) {
+      if (!x.syncedLyrics || seen.has(x.id)) continue;
+      seen.add(x.id);
+      out.push({ duration: x.duration, lrc: parseLrc(x.syncedLyrics) });
+    }
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+export async function fetchSynced(title, artist) {
+  return (await fetchSyncedAll(title, artist))[0]?.lrc || null;
+}
+
+// Empareja tus líneas con las de LRCLIB en orden (los coros repetidos caen bien).
+export function alignTimes(lines, lrc) {
+  const times = {};
+  let j = 0;
+  for (const ln of lines) {
+    let best = -1, bestS = 0.34;
+    for (let k = j; k < Math.min(lrc.length, j + 8); k++) {
+      const s = similarity(ln.lyric, lrc[k].text);
+      if (s > bestS) { bestS = s; best = k; }
+    }
+    if (best >= 0) { times[ln.idx] = lrc[best].t; j = best + 1; }
+  }
+  return times;
+}

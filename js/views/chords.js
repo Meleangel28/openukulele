@@ -1,0 +1,193 @@
+import { CHORDS, BOOKS, diagramSVG, findChord, noteNames, STRINGS } from '../chords.js';
+import { chordInfo, CHORD_STATUS_LABEL, recordDetection, state, songChords, unlockSuggestions } from '../store.js';
+import { playTone, midiToFreq } from '../audio.js';
+import { createListener, sensHTML, bindSens } from '../listen.js';
+import { esc, refresh } from '../ui.js';
+import { icon } from '../icons.js';
+
+let book = 1;
+
+export const ago = ms => {
+  const d = Math.floor((Date.now() - ms) / 86400000);
+  return d <= 0 ? 'hoy' : d === 1 ? 'ayer' : `hace ${d} d`;
+};
+const metaText = name => {
+  const r = state.chords[name];
+  if (!r) return '&nbsp;';
+  const n = r.detected || 0;
+  return `${n} ${n === 1 ? 'vez' : 'veces'} · ${ago(r.lastDetected || r.last)}`;
+};
+export function flash(node) {
+  if (!node) return;
+  node.classList.remove('flash'); void node.offsetWidth; node.classList.add('flash');
+  setTimeout(() => node.classList.remove('flash'), 1100);
+}
+
+// Libros de acordes: el micrófono escucha todo el tiempo; cada acorde que reconoce
+// se ilumina en verde y suma una detección. Tocar un acorde abre su práctica debajo.
+export function renderChordBooks(el, openName = null) {
+  const pre = openName ? findChord(openName) : null;
+  if (pre) book = pre.book;
+
+  el.innerHTML = `
+    <h2>Libros de acordes</h2>
+    <div class="listen-bar sticky">
+      <span class="last-heard" id="lastHeard" title="Último acorde que reconocí"></span>
+      <span class="mic-state" id="micState"><span class="dot"></span><span id="micLabel">Encendiendo micrófono…</span></span>
+      <span class="heard-now" id="heardNow"></span>
+      <span class="meter"><i id="lvl"></i></span>
+      <button class="btn" id="retry" hidden>${icon('mic')} Activar micrófono</button>
+      ${sensHTML()}
+    </div>
+    <div class="legend" id="legend"></div>
+    <div id="unlock"></div>
+    <div class="books">${BOOKS.map(b => `<button class="btn ${book === b.id ? 'on' : ''}" data-b="${b.id}">${b.title} · <span data-bc="${b.id}"></span></button>`).join('')}</div>
+    <p class="muted small">${BOOKS.find(b => b.id === book).desc} «Dominado» = el micrófono te lo reconoció en 3 días distintos.</p>
+    <div class="chord-grid" id="grid">
+      ${CHORDS.filter(c => c.book === book).map(c => `
+        <button class="chord-card" data-c="${esc(c.name)}" aria-expanded="false">
+          <div class="nm">${c.name}</div>${diagramSVG(c, 84)}
+          <span class="pill" data-pill></span>
+          <div class="meta" data-meta></div>
+        </button>`).join('')}
+    </div>`;
+
+  const $ = s => el.querySelector(s);
+  const grid = $('#grid');
+  bindSens(el);
+  let openChord = null, lastEvent = performance.now(); // para medir cuánto tardas en cambiar al acorde
+  const cardOf = name => grid.querySelector(`[data-c="${CSS.escape(name)}"]`);
+
+  // ---- pintar estados sin redibujar la página ----
+  const paintCard = name => {
+    const card = cardOf(name);
+    if (!card) return;
+    const st = chordInfo(name).status;
+    const pill = card.querySelector('[data-pill]');
+    pill.className = 'pill cs-' + st; pill.textContent = CHORD_STATUS_LABEL[st];
+    card.querySelector('[data-meta]').innerHTML = metaText(name);
+  };
+  const paintSummary = () => {
+    const sts = CHORDS.map(c => chordInfo(c.name).status);
+    $('#legend').innerHTML = ['mastered', 'learning', 'rusty', 'never'].map(k => `<span class="pill cs-${k}">${CHORD_STATUS_LABEL[k]}: ${sts.filter(s => s === k).length}</span>`).join('');
+    BOOKS.forEach(b => {
+      const inBook = CHORDS.filter(c => c.book === b.id);
+      el.querySelector(`[data-bc="${b.id}"]`).textContent = `${inBook.filter(c => chordInfo(c.name).status === 'mastered').length}/${inBook.length}`;
+    });
+    const unlock = unlockSuggestions().slice(0, 3);
+    $('#unlock').innerHTML = unlock.length ? `<div class="card small">${unlock.map(([c, songs]) => `Aprende <b>${c}</b> y desbloqueas ${songs.map(esc).join(', ')}`).join('<br>')}</div>` : '';
+  };
+  CHORDS.filter(c => c.book === book).forEach(c => paintCard(c.name));
+  paintSummary();
+
+  el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
+    book = +b.dataset.b; history.replaceState(null, '', '#/acordes'); refresh();
+  });
+
+  // ---- panel de práctica (acordeón) ----
+  const statsHTML = name => {
+    const i = chordInfo(name), r = i.rec;
+    const learning = !r || i.status === 'learning';
+    return `
+      <div><b>${r?.detected || 0}</b>veces reconocido</div>
+      <div><b>${r?.bestMs ? (r.bestMs / 1000).toFixed(1) + ' s' : '—'}</b>cambio más rápido</div>
+      <div><b>${r ? ago(r.lastDetected || r.last) : '—'}</b>última vez</div>
+      <div><b>${learning ? `${Math.max(1, 3 - (r?.good || 0))} ${3 - (r?.good || 0) === 1 ? 'día' : 'días'}` : `${r.interval} d`}</b>${learning ? 'para dominarlo' : 'próximo repaso'}</div>`;
+  };
+  function closePanel() {
+    grid.querySelector('.chord-panel')?.remove();
+    grid.querySelectorAll('.chord-card.open').forEach(c => { c.classList.remove('open'); c.setAttribute('aria-expanded', 'false'); });
+    openChord = null;
+  }
+  function openPanel(name, scroll = true) {
+    const chord = findChord(name);
+    const card = chord && cardOf(chord.name);
+    if (!card) return;
+    closePanel();
+    openChord = chord;
+    card.classList.add('open'); card.setAttribute('aria-expanded', 'true');
+    // el panel va después del último acorde de la misma fila
+    const cards = [...grid.querySelectorAll('.chord-card')];
+    let after = card;
+    for (const c of cards.slice(cards.indexOf(card) + 1)) { if (c.offsetTop === card.offsetTop) after = c; else break; }
+    const songs = state.songs.filter(s => songChords(s).includes(chord.name));
+    const st = chordInfo(chord.name).status;
+    after.insertAdjacentHTML('afterend', `
+      <div class="chord-panel" id="panel">
+        <div class="cp-diagram">${diagramSVG(chord, 150)}</div>
+        <div class="cp-info">
+          <div class="row"><h3 class="cp-title">${chord.name}</h3><span class="pill cs-${st}" id="cpPill">${CHORD_STATUS_LABEL[st]}</span><span class="spacer"></span>
+            <button class="btn ghost" id="cpClose" aria-label="Cerrar">${icon('cerrar')}</button></div>
+          <div class="cp-stats" id="cpStats">${statsHTML(chord.name)}</div>
+          <div class="small muted">Notas: ${noteNames(chord).join(' · ')} · Trastes (G C E A): ${chord.frets.join(' ')}</div>
+          <p class="cp-msg" id="cpMsg">Arma el acorde y rasguea: cuando lo reconozca se ilumina en verde.</p>
+          <div class="row">
+            <button class="btn" id="hear">${icon('parlante')} Escuchar cómo suena</button>
+            ${songs.map(s => `<a class="btn ghost" href="#/cancion/${s.id}">${icon('canciones')} ${esc(s.title)}</a>`).join('')}
+          </div>
+        </div>
+      </div>`);
+    const panel = grid.querySelector('#panel');
+    panel.querySelector('#cpClose').onclick = () => { closePanel(); history.replaceState(null, '', '#/acordes'); };
+    panel.querySelector('#hear').onclick = () => {
+      listener.mute(2600); // que no se escuche a sí mismo
+      chord.frets.forEach((f, i) => setTimeout(() => playTone(midiToFreq(STRINGS[i].midi + f), 1.8), i * 90));
+    };
+    history.replaceState(null, '', '#/acordes/' + encodeURIComponent(chord.name));
+    lastEvent = performance.now();
+    if (scroll) requestAnimationFrame(() => {
+      const r = panel.getBoundingClientRect();
+      if (r.bottom > innerHeight - 80 || r.top < 70) window.scrollBy({ top: card.getBoundingClientRect().top - 80, behavior: 'smooth' });
+    });
+  }
+  grid.addEventListener('click', e => {
+    if (e.target.closest('.chord-panel')) return;
+    const card = e.target.closest('.chord-card');
+    if (!card) return;
+    if (openChord?.name === card.dataset.c) { closePanel(); history.replaceState(null, '', '#/acordes'); }
+    else openPanel(card.dataset.c);
+  });
+  let rt = 0;
+  const onResize = () => { clearTimeout(rt); rt = setTimeout(() => openChord && openPanel(openChord.name, false), 150); };
+  addEventListener('resize', onResize);
+
+  // ---- micrófono siempre encendido ----
+  // solo escucha los acordes del libro abierto: así D y «D (alto)», que suenan igual, no se confunden
+  const listener = createListener({
+    candidates: CHORDS.filter(c => c.book === book),
+    onFrame: ({ level, chord, muted }) => {
+      $('#lvl').style.width = Math.min(100, level * 1500) + '%';
+      $('#heardNow').textContent = muted || !chord ? '' : chord.name;
+    },
+    onChord: (chord, now) => {
+      const isTarget = openChord?.name === chord.name;
+      const ms = now - lastEvent; lastEvent = now;
+      recordDetection(chord.name, isTarget ? ms : null);
+      paintCard(chord.name); paintSummary();
+      const card = cardOf(chord.name);
+      flash(card);
+      { const n = chordInfo(chord.name).rec?.detected || 1; $('#micLabel').textContent = `Escuché ${chord.name} · ${n} ${n === 1 ? 'vez' : 'veces'}`; }
+      const lh = $('#lastHeard');
+      lh.innerHTML = `${diagramSVG(chord, 54)}<b>${esc(chord.name)}</b>`;
+      lh.classList.remove('pop'); void lh.offsetWidth; lh.classList.add('pop');
+      const p = grid.querySelector('#panel');
+      if (openChord && p) {
+        p.querySelector('#cpStats').innerHTML = statsHTML(openChord.name);
+        const st = chordInfo(openChord.name).status;
+        p.querySelector('#cpPill').className = 'pill cs-' + st; p.querySelector('#cpPill').textContent = CHORD_STATUS_LABEL[st];
+        if (isTarget) { p.querySelector('#cpMsg').textContent = `¡${chord.name} reconocido!` + (ms < 15000 ? ` Cambio en ${(ms / 1000).toFixed(1)} s.` : '') + ' Cambia a otro acorde y vuelve a él para mejorar tu tiempo.'; flash(p); }
+        else p.querySelector('#cpMsg').textContent = `Escuché ${chord.name}. Para ${openChord.name}, revisa los dedos con el diagrama.`;
+      }
+    },
+  });
+  if (pre) openPanel(pre.name);
+  const micState = (txt, cls) => { $('#micLabel').textContent = txt; $('#micState').className = 'mic-state ' + cls; };
+  async function start() {
+    try { await listener.start(); micState(`Escuchando los acordes del Libro ${book}`, 'on'); $('#retry').hidden = true; }
+    catch { micState('Micrófono sin permiso: permítelo en el navegador (candado junto a la dirección)', 'off'); $('#retry').hidden = false; }
+  }
+  $('#retry').onclick = start;
+  start();
+
+  return () => { listener.stop(); removeEventListener('resize', onResize); };
+}

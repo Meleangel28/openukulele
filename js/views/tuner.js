@@ -1,0 +1,105 @@
+import { startMic, stopMic, readPitch, freqToNote, midiToFreq, playTone } from '../audio.js';
+import { STRINGS } from '../chords.js';
+import { markPracticed } from '../store.js';
+
+export function renderTuner(el) {
+  el.innerHTML = `
+    <h2>Afinador</h2>
+    <div class="card tuner">
+      <div class="row" style="justify-content:center">
+        <label class="row small" style="margin:0"><input type="checkbox" id="auto" checked> Detectar la cuerda sola</label>
+        <label class="row small" style="margin:0"><input type="checkbox" id="guided"> Modo guiado (G → C → E → A)</label>
+      </div>
+      <div class="pegs" id="pegs">
+        ${STRINGS.map((s, i) => `<div class="peg" data-i="${i}">${s.name}<small>${i + 1}ª cuerda</small></div>`).join('')}
+      </div>
+      <svg class="gauge" viewBox="0 0 300 170">
+        <path d="M30 150 A120 120 0 0 1 270 150" fill="none" class="track" stroke-width="14" stroke-linecap="round"/>
+        <path d="M137 32 A120 120 0 0 1 163 32" fill="none" class="zone" stroke-width="14"/>
+        ${[-50, -25, 0, 25, 50].map(c => { const a = (c / 50) * 75 * Math.PI / 180; return `<text x="${150 + 140 * Math.sin(a)}" y="${150 - 140 * Math.cos(a) + 4}" class="tick" font-size="10" text-anchor="middle">${c > 0 ? '+' + c : c}</text>`; }).join('')}
+        <line id="needle" x1="150" y1="150" x2="150" y2="40" class="needle" stroke-width="4" stroke-linecap="round" style="transition:transform .12s;transform-origin:150px 150px"/>
+        <circle cx="150" cy="150" r="8" class="hub"/>
+      </svg>
+      <div class="note" id="note">–</div>
+      <div class="freq" id="freq">Toca una cuerda</div>
+      <div class="hint" id="hint"></div>
+      <div class="row" style="justify-content:center;margin-top:14px">
+        <button class="btn primary big" id="go">Encender micrófono</button>
+      </div>
+      <p class="small muted" style="margin-top:14px">Toca un círculo para escuchar la nota de referencia. Verde = afinada (±5 cents).</p>
+    </div>`;
+
+  const pegs = [...el.querySelectorAll('.peg')];
+  const $ = id => el.querySelector('#' + id);
+  let running = false, raf = 0, target = 0, okSince = 0, smoothCents = 0;
+  const done = new Set();
+
+  pegs.forEach(p => p.onclick = () => {
+    target = +p.dataset.i;
+    $('auto').checked = false;
+    playTone(midiToFreq(STRINGS[target].midi));
+    paintPegs();
+  });
+  $('guided').onchange = e => {
+    if (e.target.checked) { $('auto').checked = false; target = 0; done.clear(); }
+    paintPegs();
+  };
+
+  function paintPegs() {
+    pegs.forEach((p, i) => {
+      p.classList.toggle('current', i === target && !$('auto').checked);
+      p.classList.toggle('ok', done.has(i));
+    });
+  }
+
+  $('go').onclick = async () => {
+    if (running) return stop();
+    try { await startMic(); } catch { $('freq').textContent = 'No pude usar el micrófono: revisa el permiso del navegador.'; return; }
+    running = true; $('go').textContent = 'Apagar micrófono'; loop();
+  };
+
+  function loop() {
+    raf = requestAnimationFrame(loop);
+    const p = readPitch();
+    if (!p || !p.freq) { $('hint').textContent = ''; return; }
+    const auto = $('auto').checked;
+    let i = target;
+    if (auto) {
+      // la cuerda más cercana a la nota que suena
+      const m = 69 + 12 * Math.log2(p.freq / 440);
+      i = STRINGS.reduce((b, s, k) => Math.abs(s.midi - m) < Math.abs(STRINGS[b].midi - m) ? k : b, 0);
+      target = i;
+    }
+    const s = STRINGS[i];
+    const cents = 1200 * Math.log2(p.freq / midiToFreq(s.midi));
+    if (Math.abs(cents) > 600) return; // muy lejos: probablemente otra cosa
+    smoothCents = smoothCents * 0.7 + cents * 0.3;
+    const c = Math.max(-50, Math.min(50, smoothCents));
+    $('needle').style.transform = `rotate(${(c / 50) * 75}deg)`;
+    const n = freqToNote(p.freq);
+    $('note').textContent = n.name.replace('#', '♯');
+    $('freq').textContent = `${p.freq.toFixed(1)} Hz · cuerda ${s.name} (${midiToFreq(s.midi).toFixed(1)} Hz)`;
+    const ok = Math.abs(smoothCents) <= 5;
+    $('note').style.color = ok ? 'var(--good)' : Math.abs(smoothCents) < 20 ? 'var(--warn)' : 'var(--bad)';
+    $('hint').textContent = ok ? '¡Afinada! ✓' : smoothCents < 0 ? '⬆ Aprieta (sube)' : '⬇ Afloja (baja)';
+    if (ok) {
+      okSince = okSince || performance.now();
+      if (performance.now() - okSince > 900 && !done.has(i)) {
+        done.add(i);
+        if ($('guided').checked && i < 3) target = i + 1;
+        if (done.size === 4) { $('hint').textContent = '¡Las 4 cuerdas afinadas!'; markPracticed(0, 'afinó'); }
+      }
+    } else okSince = 0;
+    paintPegs();
+  }
+
+  function stop() {
+    cancelAnimationFrame(raf);
+    if (running) stopMic();
+    running = false;
+    $('go').textContent = 'Encender micrófono';
+  }
+  paintPegs();
+  $('go').click(); // el micrófono se enciende solo al entrar
+  return stop; // se llama al salir de la vista
+}
