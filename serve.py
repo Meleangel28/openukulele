@@ -25,8 +25,14 @@ class Coded(Exception):
         self.code = code
 
 
+HOSTS = ('www.ukulele-tabs.com', 'ukulele-tabs.com', 'www.youtube.com')  # las únicas páginas que lee
+
+
 def get(url):
-    host = urllib.parse.urlparse(url).netloc.replace('www.', '')
+    p = urllib.parse.urlparse(url)
+    if p.scheme != 'https' or p.netloc not in HOSTS:
+        raise Coded('solo-ukulele-tabs', 'Solo páginas de ukulele-tabs.com')
+    host = p.netloc.replace('www.', '')
     pausa = Coded('pausa', f'{host} pidió una pausa por muchas búsquedas seguidas. Intenta en unos minutos.')
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:

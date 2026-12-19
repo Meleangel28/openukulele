@@ -96,6 +96,11 @@ if (location.hash.startsWith('#telefonos')) {
   const routes = location.hash.split(':').slice(1).filter(r => /^[\w/-]+$/.test(r)); // solo rutas de la app
   document.write(`<style>body{margin:0;height:100vh;display:flex;gap:56px;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#3a2a22,#140e0b 70%);font-family:sans-serif}
     .ph{width:390px;height:844px;border-radius:52px;padding:12px;background:#0b0807;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 2px #3b302a}
-    .ph iframe{width:100%;height:100%;border:0;border-radius:40px;background:#1d1612}</style>` + routes.map(r => `<div class="ph"><iframe src="index.html#/${r}"></iframe></div>`).join(''));
+    .ph iframe{width:100%;height:100%;border:0;border-radius:40px;background:#1d1612}</style><body></body>`);
+  for (const r of routes) { // los teléfonos se arman con nodos, sin meter la dirección en el HTML
+    const ph = document.createElement('div'); ph.className = 'ph';
+    const f = document.createElement('iframe'); f.src = 'index.html#/' + r;
+    ph.appendChild(f); document.body.appendChild(ph);
+  }
 } else location.replace('index.html' + (location.hash || '#/inicio'));
 </script>

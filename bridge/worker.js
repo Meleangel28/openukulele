@@ -115,7 +115,8 @@ export default {
         default: return send({ error: 'no existe' }, 404);
       }
     } catch (e) {
-      return send({ error: String(e.message || e), code: e.code || '' }, 502);
+      // los errores con código son mensajes nuestros; los demás no se muestran (pueden traer detalles internos)
+      return send(e.code ? { error: e.message, code: e.code } : { error: 'El puente no pudo responder' }, 502);
     }
   },
 };
