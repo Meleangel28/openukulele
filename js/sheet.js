@@ -96,6 +96,10 @@ function lineHTML(b) {
   const lyric = b.lyric.padEnd(Math.max(b.lyric.length, ...real.map(c => c.col + c.name.length)), ' ');
   const cuts = [0, ...real.map(c => c.col), lyric.length].filter((v, i, a) => a.indexOf(v) === i).sort((x, y) => x - y);
   let html = notes.has('start') ? `<span class="seg"><b class="ch note">${esc(notes.get('start').trim())}</b>&nbsp;</span>` : '';
+  // Cada palabra va entera (no se parte al bajar de renglón en el teléfono), aunque un acorde
+  // caiga a mitad de ella: «den|tists» se dibuja como una palabra con dos trozos.
+  const words = []; let cur = null;
+  const closeWord = () => { if (cur) words.push(cur); cur = null; };
   for (let k = 0; k < cuts.length - 1; k++) {
     const from = cuts[k], to = cuts[k + 1];
     const ch = real.find(c => c.col === from);
@@ -103,12 +107,34 @@ function lineHTML(b) {
     const label = ch ? ch.name.length + (ch.extra ? ch.extra.length * 0.8 : 0) : 0;
     // el acorde necesita espacio si el texto es más corto que su nombre
     const short = ch && piece.trimEnd().length < label + 1 && k < cuts.length - 2;
-    if (short) piece = piece.padEnd(Math.ceil(label) + 1, ' ');
-    // y en ese caso un ancho mínimo real (las letras del acorde son más anchas que las de la letra)
     const minW = short ? ` style="min-width:${(ch.name.length * 0.62 + (ch.extra ? ch.extra.length * 0.45 : 0) + 0.45).toFixed(2)}em"` : '';
-    const words = esc(piece).replace(/(\S+)/g, `<span class="w" data-l="${b.idx}">$1</span>`);
-    html += `<span class="seg"${minW}>${ch ? `<b class="ch" data-c="${esc(ch.name)}">${esc(ch.name)}${ch.extra ? `<i class="note-x">${esc(ch.extra)}</i>` : ''}</b>` : ''}${words}</span>`;
+    const chHTML = ch ? `<b class="ch" data-c="${esc(ch.name)}">${esc(ch.name)}${ch.extra ? `<i class="note-x">${esc(ch.extra)}</i>` : ''}</b>` : '';
+    const toks = piece.split(/(\s+)/).filter(t => t !== '');
+    if (!toks.length) continue;
+    toks.forEach((t, i) => {
+      const space = /^\s/.test(t);
+      const first = i === 0;
+      if (space) {
+        if (first && ch) {
+          // acorde sobre espacios (por ejemplo al final de la línea): va pegado a la palabra de antes
+          // ancho: el del acorde (con su nota) o el de los espacios que ocupaba, lo que sea más
+          const w = Math.max(ch.name.length * 0.62 + (ch.extra ? ch.extra.length * 0.45 : 0) + 0.45, t.length * 0.5);
+          const part = { ch: chHTML, text: '', minW: ` style="min-width:${w.toFixed(2)}em"` };
+          const prev = cur || [...words].reverse().find(w => w !== ' ');
+          if (prev) { prev.push(part); if (!cur) return; } else { words.push([part]); return; }
+        }
+        closeWord(); words.push(' ');
+        return;
+      }
+      const part = { ch: first ? chHTML : '', text: t, minW: first ? minW : '' };
+      // a mitad de palabra: el trozo se pega a la palabra anterior
+      if (first && cur && from > 0 && !/\s/.test(lyric[from - 1])) cur.push(part);
+      else { closeWord(); cur = [part]; }
+    });
   }
+  closeWord();
+  const wHTML = t => t ? `<span class="w" data-l="${b.idx}">${esc(t)}</span>` : '&nbsp;';
+  html += words.map(w => w === ' ' ? ' ' : `<span class="wd">${w.map(p => `<span class="seg"${p.minW}>${p.ch}${wHTML(p.text)}</span>`).join('')}</span>`).join('');
   return html;
 }
 

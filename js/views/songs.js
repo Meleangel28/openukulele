@@ -957,7 +957,7 @@ function setupStage(el, api) {
   const $ = s => st.querySelector(s);
   const LS = (k, d) => localStorage.getItem('mi-ukulele-escenario-' + k) ?? d;
   const SET = (k, v) => localStorage.setItem('mi-ukulele-escenario-' + k, v);
-  let want = LS('modo', 'fit'), mode = want, size = +LS('letra', 22), speed = +LS('velocidad', 22);
+  let want = LS('modo', 'fit'), mode = want, size = +LS('letra', matchMedia('(max-width: 600px)').matches ? 18 : 22), speed = +LS('velocidad', 22);
   let open = false, auto = false, raf = 0, lastT = 0, wake = null, playing = false, warned = false;
 
   const MIN = 13; // por debajo de esto ya no se lee tocando
@@ -980,7 +980,7 @@ function setupStage(el, api) {
       }
       // no cabe entera (pasa en teléfonos en vertical): se desplaza, y si giras el teléfono vuelve a "Toda"
       mode = 'scroll'; paint();
-      if (!warned) { warned = true; toast('La canción no cabe entera en esta pantalla: la voy desplazando. Gira el teléfono para verla toda.', 5000); }
+      if (!warned && !localStorage.getItem('mi-ukulele-aviso-girar')) { warned = true; localStorage.setItem('mi-ukulele-aviso-girar', '1'); toast('La canción no cabe entera en esta pantalla: la voy desplazando. Gira el teléfono para verla toda.', 5000); }
     }
     // tu tamaño elegido; las líneas largas bajan de renglón con su acorde (solo se achica si un trozo no cabe)
     let px = size; sh.style.fontSize = px + 'px';
@@ -1002,7 +1002,13 @@ function setupStage(el, api) {
   $('#sSpeed').value = speed;
   $('#sSpeed').oninput = e => { speed = +e.target.value; SET('velocidad', speed); };
   const togglePlay = () => {
-    if (api.player && api.hasTimes()) { playing ? api.player.pauseVideo() : api.player.playVideo(); return; }
+    if (api.player && api.hasTimes()) {
+      if (playing) return api.player.pauseVideo();
+      api.player.playVideo();
+      // los celulares no dejan que un botón de afuera arranque el video la primera vez
+      setTimeout(() => { if (open && ![1, 3].includes(api.player.getPlayerState?.())) toast('Toca el video una vez para que empiece (el celular lo pide). Después este botón lo controla.', 6000); }, 1200);
+      return;
+    }
     auto ? stopAuto() : startAuto();
   };
   $('#sPlay').onclick = togglePlay;
@@ -1032,7 +1038,9 @@ function setupStage(el, api) {
     follow(idx) {
       if (mode !== 'scroll') return;
       const n = sh.querySelector(`.ln[data-l="${idx}"]`);
-      if (n) sh.scrollTo({ top: n.offsetTop - sh.clientHeight * 0.28, behavior: 'smooth' });
+      // posición real dentro de la hoja (antes se contaba también la barra de arriba, y en el
+      // teléfono, donde la barra es alta, la línea de ahora quedaba escondida arriba)
+      if (n) sh.scrollTo({ top: sh.scrollTop + n.getBoundingClientRect().top - sh.getBoundingClientRect().top - sh.clientHeight * 0.28, behavior: 'smooth' });
     },
   };
 }
