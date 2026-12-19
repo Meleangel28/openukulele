@@ -76,8 +76,14 @@ function renderRush(el, { packId, memoria, daily }) {
       <div class="rush-setup">
         ${setupHTML}
         <div class="rush-opts">${daily ? '' : `<label class="small memo"><input type="checkbox" id="hide" ${hide ? 'checked' : ''}> Modo memoria (sin diagrama)</label>`}${sensHTML()}</div>
+        <div class="rush-foot">
         <div class="rush-best small muted" id="best"></div>
-        <button class="btn primary big rush-go" id="go">¡Jugar!</button>
+        <div class="rush-gos">
+          ${daily ? '<button class="btn big" id="practice" title="Los mismos acordes en otro orden. No cuenta para el reto.">🎯 Practicar primero</button>' : ''}
+          <button class="btn primary big rush-go" id="go">¡Jugar!</button>
+        </div>
+        ${daily ? '<p class="small muted practice-note">La práctica usa los mismos acordes en otro orden y no cuenta: el reto sigue esperándote.</p>' : ''}
+        </div>
       </div>
       <div class="rush-play">
         <div class="rush-hud">
@@ -104,7 +110,7 @@ function renderRush(el, { packId, memoria, daily }) {
         <div class="rush-slow small" id="slow"></div>
         <div class="row" style="justify-content:center;gap:10px">
           <button class="btn primary big" id="again">Otra vez</button>
-          ${daily ? '' : '<button class="btn" id="back">Cambiar acordes</button>'}
+          ${daily ? '<button class="btn" id="retoNow" hidden>📅 Ahora sí, jugar el reto</button>' : '<button class="btn" id="back">Cambiar acordes</button>'}
         </div>
       </div>
     </div>
@@ -119,6 +125,7 @@ function renderRush(el, { packId, memoria, daily }) {
       const d = done();
       $('#dailyRes').innerHTML = d ? `<div class="daily-done">✅ Ya jugaste el reto de hoy: <b>${fmtN(d.score)} puntos</b> · nivel ${d.level} · ${d.hits} acordes</div>` : '';
       $('#go').textContent = d ? 'Jugar de práctica' : '¡Jugar el reto!';
+      $('#practice').hidden = !!d; el.querySelector('.practice-note').hidden = !!d;
       $('#best').textContent = '';
       return;
     }
@@ -216,13 +223,15 @@ function renderRush(el, { packId, memoria, daily }) {
     cur = pick(); paintHud(); showCard();
   }
 
-  async function start() {
+  let practice = false;
+  async function start(asPractice = false) {
+    practice = !!(daily && asPractice);
     cands = pack.chords.map(n => findChord(n)).filter(Boolean);
     if (cands.length < 2) { toast('Ese grupo necesita al menos dos acordes.'); return; }
     try { await startMic(); usedMic = true; }
     catch { toast('Necesito el micrófono para oír tus acordes: permítelo en el navegador.'); return; }
-    counts = daily && !done();
-    rand = daily ? rng(seedOf('reto-' + day)) : Math.random; // reto: la misma secuencia para todos
+    counts = daily && !done() && !practice;
+    rand = daily && !practice ? rng(seedOf('reto-' + day)) : Math.random; // reto: la misma secuencia para todos
     stage('play');
     left = START; score = 0; combo = 0; bestCombo = 0; hits = 0; skips = 0; times = []; changes = []; cur = null; prev = null;
     paintHud(); paintClock(); $('#heard').textContent = '';
@@ -259,7 +268,7 @@ function renderRush(el, { packId, memoria, daily }) {
     let isRecord = false, title;
     if (daily) {
       if (counts) { state.daily[day] = { score, hits, level: L, pack: pack.name }; title = '📅 ¡Reto de hoy completado!'; }
-      else title = 'Partida de práctica (el reto de hoy ya contó)';
+      else title = practice && !done() ? '🎯 Práctica lista: cuando quieras, juega el reto' : 'Partida de práctica (el reto de hoy ya contó)';
     } else {
       const r = state.timeRecords[recKey()] || { best: 0, last: 0, tries: 0, chords: 0 };
       isRecord = score > r.best;
@@ -280,11 +289,13 @@ function renderRush(el, { packId, memoria, daily }) {
     const worst = changes.sort((a, b) => b.t - a.t)[0];
     $('#slow').innerHTML = worst && changes.length >= 3 ? `Tu cambio más lento esta vez: <b>${esc(worst.from)} → ${esc(worst.to)}</b> (${fmtS(worst.t)} s). Queda guardado en «Tus cambios difíciles».` : '';
     stage('end'); showBest(); showRecs(); paintBadges();
+    if (daily) { const p = practice && !done(); $('#retoNow').hidden = !p; $('#again').textContent = p ? 'Practicar otra vez' : 'Otra vez'; }
     checkAchievements();
   }
 
-  $('#go').onclick = start;
-  $('#again').onclick = start;
+  $('#go').onclick = () => start(false);
+  $('#again').onclick = () => start(practice);
+  if (daily) { $('#practice').onclick = () => start(true); $('#retoNow').onclick = () => start(false); }
   if ($('#back')) $('#back').onclick = () => stage('setup');
   $('#skip').onclick = skip;
   $('#quit').onclick = () => finish(true);

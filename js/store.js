@@ -199,24 +199,49 @@ export function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 |
 // ---------- Logros ----------
 const lvlOf = r => r ? (r.level || 1 + Math.floor((r.chords || 0) / 8)) : 0;
 const maxLevel = recs => Math.max(0, ...Object.values(recs || {}).map(lvlOf));
+const dominated = () => CHORDS.filter(c => chordInfo(c.name).status === 'mastered').length;
+const bookDone = b => CHORDS.filter(c => c.book === b).every(c => chordInfo(c.name).status === 'mastered');
+const totalDetected = s => Object.values(s.chords).reduce((a, r) => a + (r.detected || 0), 0);
+const hourIn = (s, test) => s.log.some(e => test(new Date(e.at).getHours()));
+// De más fácil a más difícil: así se ven en Hoy (los ganados van primero).
 export const ACHIEVEMENTS = [
   { id: 'primer-acorde', icon: '🎸', title: 'Primer acorde', text: 'El micrófono reconoció tu primer acorde', test: s => Object.values(s.chords).some(r => r.detected) },
-  { id: 'f-limpio', icon: '🧗', title: 'F limpio', text: 'Tocaste un F que el micrófono reconoció', test: s => !!s.chords.F?.detected },
-  { id: 'cinco-dominados', icon: '📗', title: 'Cinco dominados', text: '5 acordes dominados', test: () => CHORDS.filter(c => chordInfo(c.name).status === 'mastered').length >= 5 },
-  { id: 'libro-1', icon: '📚', title: 'Libro 1 completo', text: 'Todos los acordes del Libro 1 dominados', test: () => CHORDS.filter(c => c.book === 1).every(c => chordInfo(c.name).status === 'mastered') },
+  { id: 'reto-1', icon: '📅', title: 'Primer reto', text: 'Jugaste un reto del día', test: s => Object.keys(s.daily).length >= 1 },
   { id: 'racha-3', icon: '🔥', title: 'Tres seguidos', text: '3 días seguidos tocando', test: () => streak() >= 3 },
-  { id: 'racha-7', icon: '🔥', title: 'Semana completa', text: '7 días seguidos tocando', test: () => streak() >= 7 },
-  { id: 'racha-30', icon: '🌋', title: 'Un mes sin parar', text: '30 días seguidos tocando', test: () => streak() >= 30 },
-  { id: 'meta-semana', icon: '🛡️', title: 'Meta semanal', text: `Tocaste ${WEEK_GOAL} días en una semana`, test: s => s.freezeWeeks.length > 0 },
-  { id: 'salvado', icon: '🪂', title: 'Salvado', text: 'Un protector salvó tu racha', test: s => (s.freezeUsed || 0) > 0 },
+  { id: 'f-limpio', icon: '🧗', title: 'F limpio', text: 'Tocaste un F que el micrófono reconoció', test: s => !!s.chords.F?.detected },
+  { id: 'primera-cancion', icon: '🎵', title: 'Primera canción', text: 'Una canción con su primera estrella', test: s => s.songs.some(x => songStars(x).n >= 1) },
+  { id: 'cinco-dominados', icon: '📗', title: 'Cinco dominados', text: '5 acordes dominados', test: () => dominated() >= 5 },
   { id: 'reloj-5', icon: '⏱️', title: 'Nivel 5', text: 'Nivel 5 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 5 },
-  { id: 'reloj-10', icon: '🚀', title: 'Nivel 10', text: 'Nivel 10 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 10 },
+  { id: 'meta-semana', icon: '🛡️', title: 'Meta semanal', text: `Tocaste ${WEEK_GOAL} días en una semana`, test: s => s.freezeWeeks.length > 0 },
+  { id: 'cien-acordes', icon: '💯', title: 'Cien acordes', text: 'El micrófono te reconoció 100 acordes en total', test: s => totalDetected(s) >= 100 },
+  { id: 'madrugador', icon: '🌅', title: 'Madrugador', text: 'Practicaste antes de las 8 de la mañana', test: s => hourIn(s, h => h >= 4 && h < 8) },
+  { id: 'noctambulo', icon: '🦉', title: 'Noctámbulo', text: 'Practicaste después de las 11 de la noche', test: s => hourIn(s, h => h >= 23 || h < 4) },
+  { id: 'racha-7', icon: '🔥', title: 'Semana completa', text: '7 días seguidos tocando', test: () => streak() >= 7 },
   { id: 'rayo', icon: '⚡', title: 'Rayo', text: 'Un cambio de acorde en menos de 1 segundo', test: s => Object.values(s.changes).some(r => r.best < 1) },
   { id: 'oido-5', icon: '👂', title: 'Buen oído', text: 'Nivel 5 entrenando el oído', test: s => maxLevel(s.earRecords) >= 5 },
-  { id: 'reto-1', icon: '📅', title: 'Primer reto', text: 'Jugaste un reto del día', test: s => Object.keys(s.daily).length >= 1 },
+  { id: 'sin-mirar', icon: '🧠', title: 'Sin mirar', text: 'Nivel 3 en modo memoria (sin diagramas)', test: s => Object.entries(s.timeRecords).some(([k, r]) => k.endsWith(':memoria') && lvlOf(r) >= 3) },
+  { id: 'libro-1', icon: '📚', title: 'Libro 1 completo', text: 'Todos los acordes del Libro 1 dominados', test: () => bookDone(1) },
+  { id: 'diez-dominados', icon: '📘', title: 'Diez dominados', text: '10 acordes dominados', test: () => dominated() >= 10 },
+  { id: 'explorador', icon: '🗺️', title: 'Explorador', text: 'Tocaste 20 acordes distintos', test: s => Object.values(s.chords).filter(r => r.detected).length >= 20 },
+  { id: 'salvado', icon: '🪂', title: 'Salvado', text: 'Un protector salvó tu racha', test: s => (s.freezeUsed || 0) > 0 },
   { id: 'reto-7', icon: '🗓️', title: 'Siete retos', text: 'Jugaste 7 retos del día', test: s => Object.keys(s.daily).length >= 7 },
-  { id: 'primera-cancion', icon: '🎵', title: 'Primera canción', text: 'Una canción con su primera estrella', test: s => s.songs.some(x => songStars(x).n >= 1) },
+  { id: 'racha-14', icon: '🔥', title: 'Dos semanas', text: '14 días seguidos tocando', test: () => streak() >= 14 },
   { id: 'tres-estrellas', icon: '🌟', title: 'Tres estrellas', text: 'Una canción con las 3 estrellas', test: s => s.songs.some(x => songStars(x).n >= 3) },
+  { id: 'repertorio', icon: '🎶', title: 'Repertorio', text: '5 canciones aprendidas', test: s => s.songs.filter(x => x.status === 'aprendida').length >= 5 },
+  { id: 'cincuenta-seguidos', icon: '🎯', title: 'Imparable', text: '50 acordes en una sola partida de contrarreloj', test: s => Object.values(s.timeRecords).some(r => (r.chords || 0) >= 50) },
+  { id: 'reloj-10', icon: '🚀', title: 'Nivel 10', text: 'Nivel 10 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 10 },
+  { id: 'libro-2', icon: '📙', title: 'Libro 2 completo', text: 'Todos los acordes del Libro 2 dominados', test: () => bookDone(2) },
+  { id: 'oido-100', icon: '🎧', title: 'Cien aciertos', text: '100 acordes adivinados entrenando el oído', test: s => Object.values(s.earRecords).reduce((a, r) => a + (r.correct || 0), 0) >= 100 },
+  { id: 'racha-30', icon: '🌋', title: 'Un mes sin parar', text: '30 días seguidos tocando', test: () => streak() >= 30 },
+  { id: 'dias-50', icon: '📆', title: 'Cincuenta días', text: 'Tocaste en 50 días distintos', test: s => s.days.length >= 50 },
+  { id: 'veinte-dominados', icon: '🏅', title: 'Veinte dominados', text: '20 acordes dominados', test: () => dominated() >= 20 },
+  { id: 'reto-30', icon: '🏆', title: 'Treinta retos', text: 'Jugaste 30 retos del día', test: s => Object.keys(s.daily).length >= 30 },
+  { id: 'oido-10', icon: '🦻', title: 'Oído absoluto', text: 'Nivel 10 entrenando el oído', test: s => maxLevel(s.earRecords) >= 10 },
+  { id: 'libro-3', icon: '📕', title: 'Libro 3 completo', text: 'Todos los acordes del Libro 3 dominados', test: () => bookDone(3) },
+  { id: 'reloj-15', icon: '🛸', title: 'Nivel 15', text: 'Nivel 15 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 15 },
+  { id: 'mil-acordes', icon: '🏔️', title: 'Mil acordes', text: 'El micrófono te reconoció 1000 acordes en total', test: s => totalDetected(s) >= 1000 },
+  { id: 'libro-4', icon: '🎓', title: 'Maestro', text: 'Todos los acordes del Libro 4 dominados', test: () => bookDone(4) },
+  { id: 'racha-100', icon: '👑', title: 'Cien días', text: '100 días seguidos tocando', test: () => streak() >= 100 },
 ];
 let achTimer = 0;
 function checkAchievementsSoon() { clearTimeout(achTimer); achTimer = setTimeout(checkAchievements, 400); }

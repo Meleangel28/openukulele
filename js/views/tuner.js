@@ -1,6 +1,6 @@
 import { startMic, stopMic, readPitch, freqToNote, midiToFreq, playTone } from '../audio.js';
 import { STRINGS } from '../chords.js';
-import { markPracticed } from '../store.js';
+import { markPracticed, dailyPlan } from '../store.js';
 
 export function renderTuner(el) {
   el.innerHTML = `
@@ -17,16 +17,17 @@ export function renderTuner(el) {
         <path d="M30 150 A120 120 0 0 1 270 150" fill="none" class="track" stroke-width="14" stroke-linecap="round"/>
         <path d="M137 32 A120 120 0 0 1 163 32" fill="none" class="zone" stroke-width="14"/>
         ${[-50, -25, 0, 25, 50].map(c => { const a = (c / 50) * 75 * Math.PI / 180; return `<text x="${150 + 140 * Math.sin(a)}" y="${150 - 140 * Math.cos(a) + 4}" class="tick" font-size="10" text-anchor="middle">${c > 0 ? '+' + c : c}</text>`; }).join('')}
-        <line id="needle" x1="150" y1="150" x2="150" y2="40" class="needle" stroke-width="4" stroke-linecap="round" style="transition:transform .12s;transform-origin:150px 150px"/>
-        <circle cx="150" cy="150" r="8" class="hub"/>
+        <line id="needle" x1="150" y1="150" x2="150" y2="34" class="needle" stroke-width="7" stroke-linecap="round" style="transition:transform .12s;transform-origin:150px 150px"/>
+        <circle cx="150" cy="150" r="12" class="hub"/>
       </svg>
       <div class="note" id="note">–</div>
       <div class="freq" id="freq">Toca una cuerda</div>
       <div class="hint" id="hint"></div>
+      <div class="tuned-all" id="tunedAll" hidden></div>
       <div class="row" style="justify-content:center;margin-top:14px">
         <button class="btn primary big" id="go">Encender micrófono</button>
       </div>
-      <p class="small muted" style="margin-top:14px">Toca un círculo para escuchar la nota de referencia. Verde = afinada (±5 cents).</p>
+      <p class="small muted" style="margin-top:14px">Toca un círculo para escuchar la nota de referencia. Cada cuerda queda marcada con ✓ cuando suena afinada un segundo seguido.</p>
     </div>`;
 
   const pegs = [...el.querySelectorAll('.peg')];
@@ -80,20 +81,45 @@ export function renderTuner(el) {
     $('note').textContent = n.name.replace('#', '♯');
     $('freq').textContent = `${p.freq.toFixed(1)} Hz · cuerda ${s.name} (${midiToFreq(s.midi).toFixed(1)} Hz)`;
     const ok = Math.abs(smoothCents) <= 5;
+    el.querySelector('.gauge').classList.toggle('in', ok);
     $('note').style.color = ok ? 'var(--good)' : Math.abs(smoothCents) < 20 ? 'var(--warn)' : 'var(--bad)';
-    $('hint').textContent = ok ? '¡Afinada! ✓' : smoothCents < 0 ? '⬆ Aprieta (sube)' : '⬇ Afloja (baja)';
+    $('hint').innerHTML = ok ? '<span class="tuned-pill">✓ Afinada</span>' : smoothCents < 0 ? '⬆ Aprieta un poco (sube)' : '⬇ Afloja un poco (baja)';
     if (ok) {
       okSince = okSince || performance.now();
       if (performance.now() - okSince > 900 && !done.has(i)) {
         done.add(i);
+        chime(done.size === 4);
         if ($('guided').checked && i < 3) target = i + 1;
-        if (done.size === 4) { $('hint').textContent = '¡Las 4 cuerdas afinadas!'; markPracticed(0, 'afinó'); }
+        if (done.size === 4) allTuned();
       }
     } else okSince = 0;
     paintPegs();
   }
 
+  // un «ding» corto al afinar cada cuerda; un acorde que sube al terminar las 4
+  function chime(final) {
+    const notes = final ? [72, 76, 79, 84] : [84, 91];
+    notes.forEach((m, k) => setTimeout(() => playTone(midiToFreq(m), final ? 0.9 : 0.35, 0.12), k * (final ? 110 : 90)));
+  }
+  let goTimer = 0;
+  function allTuned() {
+    markPracticed(0, 'afinó');
+    const next = dailyPlan().find(x => x.href && x.href !== '#/afinador');
+    const box = $('tunedAll'); box.hidden = false;
+    box.innerHTML = `<b>🎉 ¡Las 4 cuerdas afinadas!</b>
+      ${next ? `<p>Lo siguiente de tu práctica: ${next.text}</p><div class="row" style="justify-content:center"><a class="btn primary" href="${next.href}">Seguir <span id="tunedCount">en 5</span> →</a><button class="btn" id="tunedStay">Quedarme aquí</button></div>` : ''}`;
+    if (!next) return;
+    let n = 5;
+    goTimer = setInterval(() => {
+      n--; const c = el.querySelector('#tunedCount');
+      if (!c) return clearInterval(goTimer);
+      if (n <= 0) { clearInterval(goTimer); location.hash = next.href; } else c.textContent = 'en ' + n;
+    }, 1000);
+    el.querySelector('#tunedStay').onclick = () => { clearInterval(goTimer); el.querySelector('#tunedCount').textContent = ''; el.querySelector('#tunedStay').remove(); };
+  }
+
   function stop() {
+    clearInterval(goTimer);
     cancelAnimationFrame(raf);
     if (running) stopMic();
     running = false;

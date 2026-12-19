@@ -23,6 +23,7 @@ const P = {
   mas: '<path d="M12 5v14M5 12h14"/>',
   pausa: '<path d="M8 5v14M16 5v14"/>',
   cerrar: '<path d="M6 6l12 12M18 6L6 18"/>',
+  ajustes: '<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>',
   pantalla: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 };
 export const icon = (n, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;

@@ -6,6 +6,7 @@ import { renderChordBooks } from './views/chords.js';
 import { renderGame } from './views/game.js';
 
 import { icon } from './icons.js';
+import { maybeWelcome } from './welcome.js';
 import { toggleMode } from './theme.js';
 
 const view = document.getElementById('view');
@@ -72,6 +73,7 @@ function nextAnnounce() {
 }
 window.addEventListener('anuncio', e => { queue.push(e.detail); nextAnnounce(); });
 route();
+maybeWelcome();
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { });

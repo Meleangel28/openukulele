@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elige el diseño de la canción</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&display=swap">
+  <style>
+    body { margin: 0; background: #ecebe6; color: #22201c; font: 16px/1.5 "Nunito", system-ui, sans-serif; }
+    header { padding: 20px max(16px, 3vw) 6px; }
+    h1 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); line-height: 1.05; margin: 0 0 6px; }
+    p { margin: 0; color: #5f5a52; max-width: 75ch; }
+    .bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    .bar button, .pick, select { border: 0; border-radius: 12px; padding: 9px 15px; min-height: 42px; font: 800 15px "Nunito", sans-serif; cursor: pointer; background: #fff; color: #22201c; }
+    .bar button.on { background: #22201c; color: #fff; }
+    .desc { margin: 10px 0 0; font-weight: 700; color: #22201c; }
+    main { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 24px; padding: 14px max(16px, 3vw) 40px; align-items: start; }
+    .lbl { font-weight: 800; color: #5f5a52; font-size: .85rem; margin-bottom: 6px; }
+    .pc { position: relative; width: 100%; aspect-ratio: 1440 / 900; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 6px #22201c, 0 20px 40px -20px rgba(0,0,0,.5); background: #fff; }
+    .pc iframe { position: absolute; left: 0; top: 0; width: 1440px; height: 900px; border: 0; transform-origin: 0 0; }
+    .phone iframe { width: 375px; height: 760px; border: 0; border-radius: 26px; background: #fff; box-shadow: 0 0 0 8px #22201c, 0 20px 40px -20px rgba(0,0,0,.5); }
+    .pick { margin-top: 16px; background: #22201c; color: #fff; }
+    .pick.done { background: #2f8a57; }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } .phone { justify-self: center; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>¿Cómo quieres ver cada canción?</h1>
+    <p>Son la app de verdad con tus canciones: puedes hacer clic, darle play al video y desplazarte. Arriba eliges el diseño; a la izquierda se ve en la computadora y a la derecha en el teléfono.</p>
+    <div class="bar" id="tabs"></div>
+    <div class="bar"><span class="lbl" style="margin:0">Canción de prueba</span><select id="song"></select></div>
+    <p class="desc" id="desc"></p>
+    <button class="pick" id="pick">Me quedo con este</button>
+  </header>
+  <main>
+    <div><div class="lbl">Computadora</div><div class="pc" id="pc"><iframe id="fpc" title="Vista en computadora"></iframe></div></div>
+    <div class="phone"><div class="lbl">Teléfono</div><iframe id="fph" title="Vista en teléfono"></iframe></div>
+  </main>
+  <script type="module">
+    import { DISENOS } from './js/theme.js';
+    const saved = localStorage.getItem('mi-ukulele-diseno') || 'actual';
+    let d = new URLSearchParams(location.search).get('d') || (saved === 'actual' ? 'estudio' : saved);
+    const st = JSON.parse(localStorage.getItem('mi-ukulele-v1') || '{}');
+    const songs = (st.songs || []).filter(s => s.sheet);
+    const sel = document.getElementById('song');
+    sel.innerHTML = songs.map(s => `<option value="${s.id}">${s.title}</option>`).join('') || '<option value="">(agrega una canción con cifrado)</option>';
+    sel.value = songs.find(s => s.youtube && Object.keys(s.times || {}).length)?.id || sel.value;
+    const tabs = document.getElementById('tabs');
+    const fit = () => { const pc = document.getElementById('pc'); document.getElementById('fpc').style.transform = `scale(${pc.clientWidth / 1440})`; };
+    const draw = () => {
+      tabs.innerHTML = Object.entries(DISENOS).map(([k, v]) => `<button data-d="${k}" class="${k === d ? 'on' : ''}">${v.nombre}${k === saved ? ' ✓' : ''}</button>`).join('');
+      tabs.querySelectorAll('button').forEach(b => b.onclick = () => { d = b.dataset.d; draw(); });
+      document.getElementById('desc').textContent = DISENOS[d].desc;
+      const pick = document.getElementById('pick');
+      pick.textContent = d === saved ? 'Este es el que tienes ahora' : `Me quedo con «${DISENOS[d].nombre}»`;
+      pick.classList.toggle('done', d === saved);
+      const src = `index.html?diseno=${d}#/cancion/${sel.value}`;
+      document.getElementById('fpc').src = src; document.getElementById('fph').src = src;
+      fit();
+    };
+    sel.onchange = draw;
+    document.getElementById('pick').onclick = () => { localStorage.setItem('mi-ukulele-diseno', d); location.search = '?d=' + d; };
+    addEventListener('resize', fit);
+    draw();
+  </script>
+</body>
+</html>

@@ -154,9 +154,31 @@ export function renderSong(el, id) {
       <div class="sd-actions">
         <button class="btn good" id="played" title="Registrar que la practicaste hoy">${icon('check')}<span> La toqué hoy</span></button>
         <a class="btn" href="#/editar/${song.id}" title="Editar">${icon('lapiz')}<span> Editar</span></a>
+        <details class="sd-settings" id="sdSettings"><summary class="btn" title="Ajustes de esta página">${icon('ajustes')}<span> Ajustes</span></summary>
+          <div class="sd-set-pop">
+            <div class="sd-set-head"><b>Ajustes</b><button type="button" class="btn ghost icon-btn" data-close-set aria-label="Cerrar">${icon('cerrar')}</button></div>
+            ${chords.length ? `<section><h5>Micrófono</h5>
+              ${vid ? `<label class="inline small"><input type="checkbox" id="phones" ${localStorage.getItem('mi-ukulele-audifonos') === '1' ? 'checked' : ''}> Uso audífonos (cuenta acordes aunque suene el video)</label>` : ''}
+              ${sensHTML()}</section>` : ''}
+            ${vid && song.sheet ? `<section id="syncFix"><h5>¿La letra no va a tiempo con el video?</h5>
+              <div class="fix-row"><span><b>Va un poquito corrida</b>: muévela medio segundo.</span>
+          <button class="btn" data-off="0.5">Va adelantada</button><button class="btn" data-off="-0.5">Va atrasada</button><b id="off" class="small muted">${(song.offset || 0).toFixed(1)} s</b></div>
+        <div class="fix-row"><span><b>Va muy corrida</b>: dale aquí y, cuando empiecen a cantar una línea, tócala.</span>
+          <button class="btn" id="align">${icon('diana')} Arreglar con un toque</button></div>
+        <div class="fix-row"><span><b>No se mueve nada</b>: marca tú cada línea mientras suena.</span>
+          <button class="btn" id="mark">${icon('reloj')} Marcar a mano</button><button class="btn ghost" id="lrc">${icon('buscar')} Buscar otra vez</button></div>
+            </section>` : ''}
+            ${song.sheet && voiceSupported() ? `<section><h5>Seguir mi voz</h5>
+              <label class="inline small">Reconocimiento <select id="voiceMotor">
+                <option value="">Automático</option>
+                <option value="whisper" ${localStorage.getItem('mi-ukulele-voz-motor') === 'whisper' ? 'selected' : ''}>Solo Whisper (en tu equipo)</option></select></label></section>` : ''}
+            <section><h5>Página</h5><div class="row">
+              ${vid ? '<button class="btn" id="vidChange">Cambiar video</button>' : ''}
+              <a class="btn" href="disenos.html">Cambiar diseño</a></div></section>
+          </div></details>
         ${song.sheet ? `<button class="btn primary" id="stageBtn">${icon('pantalla')}<span> Modo escenario</span></button>` : ''}
       </div>
-      <div class="sd-meta small muted">${song.playCount ? `La has tocado ${song.playCount} ${song.playCount === 1 ? 'vez' : 'veces'} · última: ${new Date(song.lastPlayed).toLocaleDateString('es')}` : 'Aún no la registras como practicada.'}${song.tabUrl ? ` · <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">Cifrado original</a>` : ''} · <a href="disenos.html">Cambiar diseño</a></div>
+      <div class="sd-meta small muted">${song.playCount ? `La has tocado ${song.playCount} ${song.playCount === 1 ? 'vez' : 'veces'} · última: ${new Date(song.lastPlayed).toLocaleDateString('es')}` : 'Aún no la registras como practicada.'}${song.tabUrl ? ` · <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">Cifrado original</a>` : ''}</div>
     </header>
 
     ${chords.length ? `<section class="sd-chords">
@@ -169,12 +191,6 @@ export function renderSong(el, id) {
         <span class="mic-state" id="micState"><span class="dot"></span><span id="micLabel">Encendiendo micrófono…</span></span>
         <span class="heard-now" id="heardNow"></span>
         <button class="btn" id="retry" hidden>${icon('mic')} Activar</button>
-        <details class="mic-opts"><summary title="Ajustes del micrófono">Ajustes</summary>
-          <div class="mic-opts-box">
-            ${vid ? `<label class="inline small"><input type="checkbox" id="phones" ${localStorage.getItem('mi-ukulele-audifonos') === '1' ? 'checked' : ''}> Uso audífonos (cuenta acordes aunque suene el video)</label>` : ''}
-            ${sensHTML()}
-          </div>
-        </details>
       </div>
     </section>` : ''}
 
@@ -203,17 +219,9 @@ export function renderSong(el, id) {
       <div class="sync-bar">
         <span class="sync-state" id="syncState"></span>
         <label class="inline small"><input type="checkbox" id="follow" checked> Seguir la letra</label>
-        <button class="btn ghost small" id="mini" title="Achicar o agrandar el video">${icon('canciones')}</button><button class="btn ghost small" id="vidChange">Cambiar video</button>
+        <button class="btn ghost small" id="mini" title="Achicar o agrandar el video">${icon('canciones')}</button>
       </div>
-      <details class="sync-fix" id="syncFix">
-        <summary>¿La letra no va a tiempo con el video?</summary>
-        <div class="fix-row"><span><b>Va un poquito corrida</b>: muévela medio segundo.</span>
-          <button class="btn" data-off="0.5">Va adelantada</button><button class="btn" data-off="-0.5">Va atrasada</button><b id="off" class="small muted">${(song.offset || 0).toFixed(1)} s</b></div>
-        <div class="fix-row"><span><b>Va muy corrida</b>: dale aquí y, cuando empiecen a cantar una línea, tócala.</span>
-          <button class="btn" id="align">${icon('diana')} Arreglar con un toque</button></div>
-        <div class="fix-row"><span><b>No se mueve nada</b>: marca tú cada línea mientras suena.</span>
-          <button class="btn" id="mark">${icon('reloj')} Marcar a mano</button><button class="btn ghost" id="lrc">${icon('buscar')} Buscar otra vez</button></div>
-      </details>` : `<div class="sync-bar"><button class="btn ghost small" id="mini" title="Achicar o agrandar el video">${icon('canciones')}</button><button class="btn ghost small" id="vidChange">Cambiar video</button></div>`}
+` : `<div class="sync-bar"><button class="btn ghost small" id="mini" title="Achicar o agrandar el video">${icon('canciones')}</button></div>`}
       <div id="markbar" class="sync-bar" hidden>
         <span>Reproduce y pulsa <b>Espacio</b> (o el botón) cuando empiece la línea marcada.</span>
         <button class="btn primary" id="stamp">Marcar línea</button>
@@ -233,6 +241,7 @@ export function renderSong(el, id) {
     <div class="stage" id="stage" hidden>
       <div class="stage-bar">
         <b class="stage-title">${esc(song.title)}</b>
+        ${chords.length ? `<div class="stage-now" id="stageNow" title="Acorde de ahora y el que sigue"><div class="sn-now"><span class="sn-k">Ahora</span><div class="sn-d"></div></div><div class="sn-next"><span class="sn-k">Luego</span><div class="sn-d"></div></div></div>` : ''}
         ${chords.length ? `<div class="stage-chords" title="Acordes de la canción">${chords.map(c => `<div class="sc">${diagramSVG(c, 40)}<b>${c.name}</b></div>`).join('')}</div>` : ''}
         <div class="stage-strum" title="Rasgueo">${stageStrumHTML(song.strum)}</div>
         <span class="heard-voice small stage-heard"></span>
@@ -250,6 +259,8 @@ export function renderSong(el, id) {
 
   const $ = s => el.querySelector(s);
   arrangeSong(el.querySelector('.sd'));
+  el.querySelector('[data-close-set]').onclick = () => $('#sdSettings').open = false;
+  $('#voiceMotor')?.addEventListener('change', e => { if (e.target.value) localStorage.setItem('mi-ukulele-voz-motor', e.target.value); else localStorage.removeItem('mi-ukulele-voz-motor'); toast('Listo: se usa la próxima vez que actives «Seguir mi voz».'); });
   bindSens(el);
   // ----- Cifrado automático desde ukulele-tabs -----
   async function loadSheet(pick) {
@@ -404,6 +415,24 @@ export function renderSong(el, id) {
   // ----- Sígueme: acordes + tiempo + (opcional) voz -----
   let voice = null, voiceOn = false;
   if (song.sheet && voiceSupported()) precheckVoice(guessLang(song.sheet)); // averigua ya si el idioma está instalado
+  // acorde de ahora y el siguiente, en grande en el modo escenario
+  const seq = lines.flatMap(l => l.chords.filter(c => !c.note && findChord(c.name)).map((c, k) => ({ line: l.idx, k, name: findChord(c.name).name })));
+  let lastNow = '';
+  const showNowNext = (lineIdx, ci = 0) => {
+    const box = el.querySelector('#stageNow');
+    if (!box || !seq.length) return;
+    let i = seq.findIndex(x => x.line === lineIdx && x.k === Math.max(0, ci));
+    if (i < 0) i = seq.findIndex(x => x.line >= lineIdx);
+    if (i < 0) return;
+    const now = seq[i], next = seq.slice(i + 1).find(x => x.name !== now.name);
+    const key = now.name + '>' + (next?.name || '');
+    if (key === lastNow) return;
+    lastNow = key;
+    const draw = (sel, name, size) => { box.querySelector(sel).innerHTML = name ? `${diagramSVG(findChord(name), size)}<b>${esc(name)}</b>` : '<b>—</b>'; };
+    draw('.sn-now .sn-d', now.name, 58); draw('.sn-next .sn-d', next?.name, 40);
+    const n = box.querySelector('.sn-now'); n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop');
+  };
+  if (lines.length) showNowNext(lines[0].idx, 0);
   const lineChordsLit = idx => {
     const names = new Set((lines.find(l => l.idx === idx)?.chords || []).map(c => c.name));
     el.querySelectorAll('.stage-chords .sc').forEach(n => n.classList.toggle('lit', names.has(n.querySelector('b').textContent)));
@@ -413,7 +442,7 @@ export function renderSong(el, id) {
       sh.querySelectorAll('.ln.playing').forEach(n => n.classList.remove('playing'));
       sh.querySelector(`.ln[data-l="${idx}"]`)?.classList.add('playing');
     }
-    lineChordsLit(idx);
+    lineChordsLit(idx); showNowNext(idx, 0);
     if (stage?.isOpen()) return stage.follow(idx, true);
     const n = $('#sheet').querySelector(`.ln[data-l="${idx}"]`);
     if (n) { const r = n.getBoundingClientRect(); if (r.top < innerHeight * 0.25 || r.bottom > innerHeight * 0.7) window.scrollBy({ top: r.top - innerHeight * 0.35, behavior: 'smooth' }); }
@@ -527,6 +556,7 @@ export function renderSong(el, id) {
       n.classList.add('playing');
       if (ci >= 0) n.querySelectorAll('.ch:not(.note)')[ci]?.classList.add('lit');
     }
+    showNowNext(cur, ci);
     if (stage?.isOpen()) { stage.follow(cur); return; }
     const node = sheet.querySelector(`.ln[data-l="${cur}"]`);
     if (node && $('#follow').checked && !marking) {
@@ -571,7 +601,7 @@ export function renderSong(el, id) {
       if (!n) {
         song.timesTried = true; save(); syncState();
         $('#syncState').textContent = 'No encontré la letra sincronizada de esta canción.';
-        $('#syncFix').open = manual || $('#syncFix').open;
+        if (manual) $('#sdSettings').open = true;
         return;
       }
       song.times = { ...song.times, ...times }; save();

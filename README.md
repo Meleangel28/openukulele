@@ -19,7 +19,8 @@ no hay cuentas ni servidores.
   - *Contrarreloj*: empiezas con 30 s, cada acorde bien tocado suma segundos y cada nivel es más difícil.
   - *Entrena el oído*: la app toca un acorde y tú adivinas cuál es.
   - *Reto del día*: los mismos acordes para todos, una sola partida cuenta.
-- **Hoy**: racha de días, meta semanal con protectores de racha, logros y un plan de práctica.
+- **Hoy**: racha de días, meta semanal con protectores de racha, 37 logros y un plan de práctica.
+- Una guía corta la primera vez: permiso del micrófono, afinar y agregar tu primera canción.
 
 La app **empieza vacía**: tú agregas tus canciones desde *Canciones → Nueva*.
 

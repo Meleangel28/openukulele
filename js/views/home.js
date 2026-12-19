@@ -19,6 +19,10 @@ export function renderHome(el) {
   const got = ACHIEVEMENTS.filter(a => state.achievements[a.id]).length;
   const shields = Array.from({ length: MAX_FREEZES }, (_, i) => `<i class="${i < state.freezes ? 'on' : ''}">🛡️</i>`).join('');
 
+  // los ganados primero (el más nuevo antes), luego los que faltan de más fácil a más difícil
+  const achList = [...ACHIEVEMENTS.filter(a => state.achievements[a.id]).sort((a, b) => state.achievements[b.id] - state.achievements[a.id]),
+    ...ACHIEVEMENTS.filter(a => !state.achievements[a.id])];
+  const ACH_SHOWN = 8;
   el.innerHTML = `
     <section class="hero">
       <div>
@@ -55,7 +59,14 @@ export function renderHome(el) {
     </div>
     <div class="card">
       <h3 style="margin-top:0">Logros <span class="muted small">${got} de ${ACHIEVEMENTS.length}</span></h3>
-      <div class="achs">${ACHIEVEMENTS.map(a => { const at = state.achievements[a.id]; return `<div class="ach ${at ? 'got' : ''}" title="${esc(a.text)}${at ? ' · ' + new Date(at).toLocaleDateString('es') : ''}"><span>${at ? a.icon : '🔒'}</span><b>${esc(a.title)}</b><small>${esc(a.text)}</small></div>`; }).join('')}</div>
+      <div class="achs">${achList.map((a, i) => { const at = state.achievements[a.id]; return `<div class="ach ${at ? 'got' : ''} ${i >= ACH_SHOWN ? 'extra' : ''}" title="${esc(a.text)}${at ? ' · ' + new Date(at).toLocaleDateString('es') : ''}"><span>${at ? a.icon : '🔒'}</span><b>${esc(a.title)}</b><small>${esc(a.text)}</small></div>`; }).join('')}</div>
+      <button class="ach-more" id="achMore" aria-expanded="false">Ver todos los logros (${achList.length}) <i>▾</i></button>
     </div>
     ${recent.length ? `<div class="card"><h3 style="margin-top:0">Tocaste hace poco</h3>${recent.map(s => `<a class="btn" style="margin:3px" href="#/cancion/${s.id}">${esc(s.title)}</a>`).join('')}</div>` : ''}`;
+  const more = el.querySelector('#achMore');
+  more.onclick = () => {
+    const open = el.querySelector('.achs').classList.toggle('all');
+    more.setAttribute('aria-expanded', open);
+    more.innerHTML = open ? 'Ver menos <i>▾</i>' : `Ver todos los logros (${achList.length}) <i>▾</i>`;
+  };
 }

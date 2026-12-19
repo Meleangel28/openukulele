@@ -12,8 +12,9 @@ const SENS_HELP = {
 };
 export const sensHTML = () => `<span class="sens-ctl"><details class="sens-info"><summary title="¿Qué es la exigencia?">Exigencia <i>?</i></summary>
   <div class="sens-pop"><b>¿Qué tan limpio debe sonar un acorde para que el micrófono lo cuente?</b>
-  ${Object.entries(SENS).map(([k, v]) => `<p><b>${v.label}:</b> ${SENS_HELP[k] || ''}</p>`).join('')}</div></details>${Object.entries(SENS).map(([k, v]) => `<button class="btn ${getSens() === k ? 'on' : ''}" data-sens="${k}" title="${SENS_HELP[k] || ''}">${v.label}</button>`).join('')}</span>`;
+  ${Object.entries(SENS).map(([k, v]) => `<p><b>${v.label}:</b> ${SENS_HELP[k] || ''}</p>`).join('')}<button type="button" class="btn sens-close">Entendido</button></div></details>${Object.entries(SENS).map(([k, v]) => `<button class="btn ${getSens() === k ? 'on' : ''}" data-sens="${k}" title="${SENS_HELP[k] || ''}">${v.label}</button>`).join('')}</span>`;
 export function bindSens(root) {
+  root.querySelectorAll('.sens-info').forEach(d => d.querySelector('.sens-close').onclick = () => d.open = false);
   root.querySelectorAll('[data-sens]').forEach(b => b.onclick = () => {
     setSens(b.dataset.sens);
     root.querySelectorAll('[data-sens]').forEach(x => x.classList.toggle('on', x === b));

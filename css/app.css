@@ -1,7 +1,7 @@
 /* ============ Estilos (4 propuestas) · claro por defecto, oscuro opcional ============ */
 :root, [data-estilo="koa"] {
   --bg: #f5ebe1; --surface: #fffaf4; --surface2: #f0e2d5; --line: #e4d2c2;
-  --ink: #33261f; --muted: #7d6a5e; --accent: #c9572f; --accent-ink: #fff8f2;
+  --ink: #33261f; --muted: #6b594e; --accent: #bd502a; --accent-ink: #fff8f2;
   --support: #3f7f73; --chord: #c9572f; --hl: #f6d9c4;
   --good: #3f8f5f; --bad: #c4475b; --warn: #c98a1d; --info: #3e72b8;
   --font-title: "Baloo 2", "Trebuchet MS", system-ui, sans-serif;
@@ -715,12 +715,10 @@ body.staging .sd-dock { display: none; }
   border-radius: 14px; padding: 12px 14px; box-shadow: 0 12px 30px color-mix(in srgb, var(--ink) 20%, transparent); font-size: .85rem; color: var(--ink); }
 .sens-pop p { margin: 6px 0 0; color: var(--muted); }
 .sens-pop p b { color: var(--ink); }
-@media (max-width: 600px) { .sens-pop { right: auto; left: -8px; } }
 
 /* juego: memoria + exigencia centrados en una fila */
 .rush-opts { display: flex; justify-content: center; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
 .rush-opts .sens-ctl { margin: 0; }
-.rush-opts .sens-pop { right: auto; left: 50%; transform: translateX(-50%); }
 /* lista de canciones: ordenar y filtrar */
 .list-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
 .sort-pick { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: .9rem; color: var(--muted); }
@@ -731,3 +729,83 @@ body.staging .sd-dock { display: none; }
 .list-tools #nshown { margin-left: auto; }
 .empty-songs { padding: 28px 20px; text-align: center; }
 .empty-songs p { max-width: 420px; margin: 8px auto 16px; }
+/* reto del día: practicar primero */
+.rush-gos { display: flex; justify-content: center; align-items: center; gap: 12px; flex-wrap: wrap; }
+.practice-note { margin: 8px 0 0; }
+/* logros: 8 visibles y «Ver más» */
+.achs:not(.all) .ach.extra { display: none; }
+.ach-more { all: unset; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px; padding: 10px; border-radius: 12px; font-weight: 800; color: var(--accent); box-sizing: border-box; }
+.ach-more:hover { background: var(--surface2); }
+.ach-more i { font-style: normal; transition: transform .2s; }
+.ach-more[aria-expanded="true"] i { transform: rotate(180deg); }
+/* 8 logos = 2 filas de 4 (o 4 filas de 2 en celular), sin filas a medias */
+.achs { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 560px) { .achs { grid-template-columns: repeat(2, 1fr); } }
+/* el globo de exigencia: una tarjeta centrada en la pantalla, nunca se corta */
+.sens-pop { position: fixed; top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 32px)); z-index: 60; padding: 16px 18px; }
+.sens-info[open] summary::before { content: ''; position: fixed; inset: 0; z-index: 55; background: color-mix(in srgb, #000 35%, transparent); cursor: default; }
+.sens-pop .sens-close { display: block; margin: 12px auto 0; }
+/* escenario: acorde de ahora y el siguiente, en grande */
+.stage-now { display: flex; align-items: flex-end; gap: 10px; padding: 4px 12px 4px 4px; margin-right: 4px; border-right: 1px solid var(--line); }
+.stage-now .sn-k { display: block; font-size: .62rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); text-align: center; }
+.stage-now .sn-d { display: flex; align-items: center; gap: 6px; }
+.stage-now .sn-now b { font: var(--title-w) 2.1rem/1 var(--font-title); color: var(--accent); min-width: 1.4em; }
+.stage-now .sn-next { opacity: .7; }
+.stage-now .sn-next b { font: var(--title-w) 1.25rem/1 var(--font-title); }
+.stage-now .sn-now.pop { animation: rush-in .3s cubic-bezier(.2, 1.4, .5, 1); }
+@media (max-width: 600px) { .stage-now .sn-now svg { width: 44px; height: auto; } .stage-now .sn-next svg { display: none; } }
+/* canción: un solo panel de ajustes */
+.sd-settings { position: relative; display: inline-block; }
+.sd-settings > summary { list-style: none; }
+.sd-settings > summary::-webkit-details-marker { display: none; }
+.sd-set-pop { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; width: min(420px, 90vw); max-height: min(70vh, 560px); overflow-y: auto; text-align: left;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 12px 16px 16px; box-shadow: 0 16px 40px color-mix(in srgb, #000 30%, transparent); }
+.sd-set-head { display: flex; align-items: center; justify-content: space-between; }
+.sd-set-pop section { border-top: 1px solid var(--line); padding: 10px 0 4px; display: grid; gap: 8px; }
+.sd-set-pop h5 { margin: 0; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.sd-set-pop .fix-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .88rem; }
+.sd-set-pop .fix-row > span { flex-basis: 100%; }
+.sd-set-pop .sens-ctl { margin: 0; justify-self: start; flex-wrap: wrap; }
+@media (max-width: 600px) {
+  .sd-set-pop { position: fixed; left: 8px; right: 8px; top: auto; bottom: calc(var(--tabbar-h) + 8px); width: auto; max-height: 70vh; }
+}
+/* logros cerrados: una sola fila compacta */
+.achs:not(.all) { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.achs:not(.all) .ach { flex: 0 0 auto; flex-direction: row; gap: 8px; padding: 7px 12px 7px 8px; border-radius: 99px; text-align: left; }
+.achs:not(.all) .ach span { font-size: 1.2rem; }
+.achs:not(.all) .ach b { margin: 0; white-space: nowrap; }
+.achs:not(.all) .ach small { display: none; }
+/* afinador: aguja más grande y aviso claro */
+.tuner .gauge { max-width: 560px; }
+.gauge .needle, .gauge .hub { transition: stroke .2s, fill .2s; }
+.gauge.in .needle { stroke: var(--good); } .gauge.in .hub { fill: var(--good); }
+.gauge.in .zone { filter: drop-shadow(0 0 8px var(--good)); }
+.tuned-pill { display: inline-block; background: var(--good); color: var(--bg); padding: 4px 18px; border-radius: 99px; font-size: 1.3rem; animation: rush-in .3s cubic-bezier(.2, 1.4, .5, 1); }
+.tuned-all { margin: 14px auto 0; max-width: 460px; padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--good) 16%, var(--surface)); }
+.tuned-all b { font-size: 1.2rem; } .tuned-all p { margin: 8px 0 12px; }
+/* juego: «¡Jugar!» y el récord siempre a la vista abajo */
+.rush[data-stage="setup"] { overflow: visible; }
+.rush-foot { position: sticky; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom) + 8px); z-index: 10; margin: 14px -8px 0; padding: 10px 12px 12px;
+  border-radius: 18px; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(8px); box-shadow: 0 -6px 24px color-mix(in srgb, #000 22%, transparent); }
+.rush-foot .rush-best { margin: 0 0 8px; }
+.rush-foot .rush-go { padding: 10px 40px; font-size: 1.2rem; }
+/* guía de bienvenida */
+.welcome { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: color-mix(in srgb, #000 55%, transparent); backdrop-filter: blur(3px); }
+.welcome-card { position: relative; width: min(420px, 100%); background: var(--surface); border-radius: 24px; padding: 30px 24px 20px; text-align: center; display: grid; gap: 10px; justify-items: center;
+  box-shadow: 0 24px 60px color-mix(in srgb, #000 40%, transparent); animation: rush-in .35s cubic-bezier(.2, 1.4, .5, 1); }
+.welcome-card h3 { margin: 0; font-size: 1.45rem; }
+.welcome-card p { margin: 0; color: var(--muted); }
+.welcome-icon { font-size: 3rem; line-height: 1; }
+.welcome-skip { position: absolute; top: 14px; right: 16px; }
+.welcome-msg { color: var(--bad); min-height: 0; }
+.welcome-dots { display: flex; gap: 6px; margin-top: 6px; }
+.welcome-dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--surface2); }
+.welcome-dots i.on { background: var(--accent); width: 22px; border-radius: 99px; }
+/* mientras afinas, la guía se hace chiquita abajo para no tapar el afinador */
+.welcome.mini { inset: auto 12px calc(var(--tabbar-h) + 12px) 12px; place-items: end center; background: none; backdrop-filter: none; padding: 0; }
+.welcome.mini .welcome-card { padding: 16px 18px 12px; gap: 6px; }
+.welcome.mini .welcome-icon { font-size: 1.8rem; }
+.welcome.mini .welcome-card p { font-size: .88rem; }
+/* modo claro: estrellas con más contraste sobre el crema */
+[data-modo="claro"] .stars i { opacity: .7; }
+[data-modo="claro"] .stars i.on { color: #a86c0a; opacity: 1; text-shadow: none; }
