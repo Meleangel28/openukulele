@@ -70,7 +70,8 @@ async function push(force = false) {
       const r = await api('PUT', { code: cfg.code, data: hooks.get(), base: cfg.base ?? null, force });
       if (r.status === 200) { cfg.base = r.updated; cfg.dirty = false; cfg.last = Date.now(); write(); return true; }
       if (r.status === 409) return conflict(r);
-      emit({ error: r.code === 'grande' ? t('sync.tooBig') : t('sync.failed') });
+      if (r.status === 429) { clearTimeout(timer); timer = setTimeout(() => push(), 65000); return emit({ error: t('sync.slow') }), false; }
+      emit({ error: r.code === 'grande' ? t('sync.tooBig') : r.code === 'lleno' ? t('sync.full') : t('sync.failed') });
     } catch { emit({ error: t('sync.offline') }); }
     return false;
   })();

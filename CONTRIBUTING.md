@@ -1,80 +1,92 @@
-# Cómo colaborar con Ukulele Coach
+**English** · [Español](CONTRIBUTING.es.md)
 
-¡Gracias por querer ayudar! Toda ayuda cuenta: arreglar un error, sumar un acorde, mejorar
-un texto o contar qué te costó entender.
+# Contributing to Ukulele Coach
 
-## Antes de empezar
+Thanks for wanting to help! Every bit counts: fixing a bug, adding a chord, improving a text
+or telling us what was hard to understand.
 
-- **¿Encontraste un error o tienes una idea?** Abre un [issue](../../issues/new/choose).
-  Si es un error, cuenta qué hiciste, qué esperabas y qué pasó, y en qué celular o navegador.
-- **¿Quieres programar algo?** Mira los issues con la etiqueta
+## Before you start
+
+- **Found a bug or have an idea?** Open an [issue](../../issues/new/choose).
+  For a bug, tell us what you did, what you expected, what happened, and on which phone or browser.
+- **Want to code something?** Look at the issues labeled
   [`good first issue`](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):
-  son tareas chicas pensadas para empezar. Comenta en el issue que lo tomas, así no lo hacen dos
-  personas a la vez.
+  small tasks meant for getting started. Comment on the issue that you're taking it, so two people
+  don't do it at once.
 
-## Levantar la app en tu equipo
+## Run the app on your computer
 
-No hay que instalar nada ni compilar: es HTML, CSS y JavaScript.
+Nothing to install or build: it's HTML, CSS and JavaScript.
 
 ```bash
-git clone https://github.com/<tu-usuario>/ukulele-coach.git
+git clone https://github.com/<your-user>/ukulele-coach.git
 cd ukulele-coach
-python serve.py        # abre http://localhost:8790
+python serve.py        # open http://localhost:8790
 ```
 
-El micrófono funciona en `localhost`. Si cambias un archivo y no ves el cambio, recarga con
-**Ctrl+Shift+R** (la app guarda una copia para funcionar sin internet).
+The microphone works on `localhost`. If you change a file and don't see it, reload with
+**Ctrl+Shift+R** (the app keeps a copy to work offline).
 
-## Cómo está ordenado
+## How it's organized
 
-| Dónde | Qué hay |
+| Where | What's there |
 | --- | --- |
-| `js/views/` | una pantalla por archivo: `songs.js` (canciones y modo escenario), `tuner.js`, `chords.js`, `game.js`, `ear.js`, `home.js` |
-| `js/chords.js` | los acordes y sus diagramas (`frets` en orden G, C, E, A) |
-| `js/audio.js`, `js/listen.js` | micrófono, afinador y reconocimiento de acordes |
-| `js/sheet.js`, `js/cleanup.js` | leer, ordenar y dibujar los cifrados |
-| `js/store.js` | lo que se guarda en el navegador, estrellas, logros y racha |
-| `css/app.css` | todos los estilos |
-| `bridge/worker.js` | el puente en Cloudflare para buscar videos y cifrados |
-| `sw.js` | la copia sin internet: si agregas un archivo `.js`, súmalo a `SHELL` |
+| `js/views/` | one screen per file: `songs.js` (songs and stage mode), `tuner.js`, `chords.js`, `game.js`, `ear.js`, `home.js` |
+| `js/chords.js` | the chords and their diagrams (`frets` in G, C, E, A order) |
+| `js/audio.js`, `js/listen.js` | microphone, tuner and chord recognition |
+| `js/sheet.js`, `js/cleanup.js` | reading, tidying and drawing chord sheets |
+| `js/store.js` | what's saved in the browser, stars, achievements and streak |
+| `js/sync.js` | sync with a code (the bridge side is `bridge/sync.js`) |
+| `css/app.css` | all the styles |
+| `bridge/worker.js` | the Cloudflare bridge that looks up videos and chord sheets |
+| `sw.js` | the offline copy: if you add a `.js` file, add it to `SHELL` |
 
-## Textos e idiomas
+Code comments are in Spanish; new ones can be in English or Spanish.
 
-La app está en español e inglés con el mismo código.
+## Texts and languages
 
-- **Todo texto que ve la persona pasa por `t('clave')`** de `js/i18n.js`. Para plurales usa `tn`,
-  y para números y fechas, `num` y `date`. Nada de textos escritos directo en el código.
-- **Un texto nuevo va en los dos diccionarios**, `js/lang/es.js` y `js/lang/en.js`, con la misma clave.
-- Antes de enviar, corre `node test/i18n.test.mjs`. Revisa que los dos diccionarios tengan las mismas
-  claves y las mismas `{variables}`, y que cada clave usada en el código exista.
-- **No se traducen** los nombres de los acordes ni los títulos de las canciones.
-- Las reglas de `js/cleanup.js` se quedan en español: ordenan cifrados que vienen en español.
+The app is in Spanish and English from the same code.
 
-## Al enviar tu cambio (pull request)
+- **Every text the user sees goes through `t('key')`** from `js/i18n.js`. For plurals use `tn`,
+  and for numbers and dates, `num` and `date`. No texts written directly in the code.
+- **A new text goes in both dictionaries**, `js/lang/es.js` and `js/lang/en.js`, with the same key.
+- Before sending, run `node test/i18n.test.mjs`. It checks both dictionaries have the same keys and the
+  same `{variables}`, and that every key used in the code exists.
+- **Don't translate** chord names or song titles.
+- The rules in `js/cleanup.js` stay in Spanish: they tidy chord sheets that come in Spanish.
 
-1. Haz un *fork*, crea una rama (`git checkout -b acorde-bb7`) y haz tu cambio.
-2. **Pruébalo en tamaño de celular** (en Chrome: F12 → ícono del teléfono). La mayoría de la
-   gente usa la app en el teléfono.
-3. Revisa que la consola no muestre errores.
-4. Si agregaste o cambiaste textos, ponlos en los dos idiomas y corre `node test/i18n.test.mjs`.
-5. Abre el *pull request* contando qué cambiaste y por qué. Si cambia algo que se ve, suma una captura.
+## Sending your change (pull request)
 
-## Reglas de la casa
+1. Fork, create a branch (`git checkout -b chord-bb7`) and make your change.
+2. **Test it at phone size** (in Chrome: F12 → the phone icon). Most people use the app on their phone.
+3. Check the console shows no errors.
+4. If you added or changed texts, put them in both languages and run `node test/i18n.test.mjs`.
+5. Open the *pull request* saying what you changed and why. If it changes something visible, add a screenshot.
 
-- **Nada de letras ni cifrados con derechos de autor** en el repositorio, ni en ejemplos ni en
-  pruebas. Usa canciones inventadas.
-- **Sin cuentas ni servidores propios:** los datos de cada persona se quedan en su navegador.
-- **Textos simples y en tono cercano.** Quien usa la app está aprendiendo ukulele, no programación.
-- Botones con su nombre, no solo íconos, y de al menos 44 px para tocarlos con el dedo.
+## House rules
 
-## Versiones
+- **No copyrighted lyrics or chord sheets** in the repository, not even in examples or tests. Use made-up songs.
+- **No accounts:** each person's data lives in their browser. Syncing with a code is optional.
+- **Simple, friendly texts.** The person using the app is learning ukulele, not programming.
+- Buttons with their name, not just icons, and at least 44 px so they're easy to tap.
 
-La app usa tres números, **MAYOR.MENOR.ARREGLO** (por ejemplo 1.2.3), y se ve junto al logo.
+## Versions
 
-- Un arreglo suma el último número (1.2.3 → 1.2.4); algo nuevo, el del medio (1.2.4 → 1.3.0).
-- Cambia `VERSION` en `js/version.js` **y** en `sw.js` (`node test/version.test.mjs` revisa que coincidan):
-  así los teléfonos bajan la app nueva.
-- Anota lo nuevo en `CHANGELOG.md` y en las claves `version.news.*` de los dos diccionarios.
-- Cada versión publicada se marca en GitHub como *release* (`v1.2.3`).
+The app uses three numbers, **MAJOR.MINOR.PATCH** (for example 1.2.3), shown in the settings gear.
 
-Al colaborar aceptas que tu aporte se publique con la [licencia MIT](LICENSE) del proyecto.
+- A fix bumps the last number (1.2.3 → 1.2.4); something new, the middle one (1.2.4 → 1.3.0).
+- Change `VERSION` in `js/version.js` **and** in `sw.js` (`node test/version.test.mjs` checks they match):
+  that's how phones pick up the new app.
+- Write what's new in `CHANGELOG.md` and `CHANGELOG.es.md`, and in the `version.news.*` keys of both dictionaries.
+- Each published version gets a GitHub *release* (`v1.2.3`).
+
+## Keep the README up to date
+
+After every change, check **both READMEs** (`README.md` in English and `README.es.md`) and the guides
+(`SELF-HOSTING*.md`, `CONTRIBUTING*.md`):
+
+- they describe what the app does today, in both languages, with the same content;
+- the pictures show the app as it looks now. To retake them with sample data:
+  `python serve.py 8792`, then `node docs/capture.mjs` (writes `docs/en/` and `docs/es/`).
+
+By contributing you agree that your work is published under the project's [MIT license](LICENSE).

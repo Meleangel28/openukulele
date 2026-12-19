@@ -9,6 +9,7 @@ const FIRST_SONG = 'https://www.youtube.com/watch?v=V1bFr2SWP1I';
 const STEPS = [
   { icon: '🎵', title: t('welcome.mic.title'), text: t('welcome.mic.text'), btn: t('welcome.mic.btn'), act: 'mic' },
   { icon: '🎚️', title: t('welcome.tune.title'), text: t('welcome.tune.text'), btn: t('welcome.tune.btn'), act: '#/afinador' },
+  { icon: '💾', title: t('welcome.data.title'), text: t('welcome.data.text'), btn: t('welcome.data.btn'), act: 'next' },
   { icon: '🌈', title: t('welcome.song.title'), text: t('welcome.song.text'), btn: t('welcome.song.btn'), act: 'song', other: t('welcome.song.other') },
 ];
 
@@ -37,7 +38,7 @@ export function showWelcome() {
       <div class="welcome-msg small" id="wMsg"></div>
       <button class="btn primary big" data-act>${s.btn}</button>
       ${s.other ? `<button class="btn ghost" data-other>${s.other}</button>` : ''}
-      ${i < STEPS.length - 1 ? `<button class="btn ghost" data-next>${t('welcome.later')}</button>` : ''}
+      ${i < STEPS.length - 1 && s.act !== 'next' ? `<button class="btn ghost" data-next>${t('welcome.later')}</button>` : ''}
       <div class="welcome-dots">${STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     </div>`;
     box.querySelector('[data-skip]').onclick = close;
@@ -55,6 +56,7 @@ export function showWelcome() {
         return;
       }
       if (s.act === 'song') return guideFirstSong(box, close);
+      if (s.act === 'next') { i++; return draw(); }
       if (i < STEPS.length - 1) { location.hash = s.act; i++; draw(); box.classList.add('mini'); }
       else { close(); location.hash = s.act; }
     };

@@ -7,3 +7,20 @@ compatibility_date = "2026-12-01"
 binding = "DB"
 database_name = "ukulele-sync"
 database_id = "1abc28f2-b451-41d5-807f-602f72ccdf3f"
+
+# Límites por persona (por IP), para que nadie solo gaste la cuota gratis del día (ver worker.js).
+# namespace_id es un número cualquiera, distinto para cada límite de la cuenta.
+[[ratelimits]]
+name = "LIMIT_ALL"      # cualquier pedido: 60 por minuto
+namespace_id = "1801"
+simple = { limit = 60, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_WRITE"    # guardar progreso: 8 por minuto (la app guarda como mucho cada 15 s)
+namespace_id = "1802"
+simple = { limit = 8, period = 60 }
+
+[[ratelimits]]
+name = "LIMIT_NEW"      # códigos nuevos: 3 por minuto
+namespace_id = "1803"
+simple = { limit = 3, period = 60 }

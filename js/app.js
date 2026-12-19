@@ -13,7 +13,7 @@ const V = {
 import { icon } from './icons.js';
 import { maybeWelcome } from './welcome.js';
 import { playFanfare } from './audio.js';
-import { toggleMode } from './theme.js';
+import { setMode, getMode } from './theme.js';
 import { t, tn, lang, setLang, translateDom } from './i18n.js';
 
 const view = document.getElementById('view');
@@ -23,42 +23,61 @@ setTopbarH(); addEventListener('resize', setTopbarH);
 let cleanup = null;
 
 translateDom();
-// versión junto al logo; al tocarla, lo nuevo de esta versión
-{
-  const vb = document.getElementById('ver');
-  vb.textContent = 'v' + VERSION; vb.title = t('version.title'); vb.setAttribute('aria-label', t('version.aria', { v: VERSION }));
-  const seen = localStorage.getItem('mi-ukulele-version');
-  if (seen && seen !== VERSION) vb.classList.add('new'); // se actualizó: puntito hasta que la mires
-  if (!seen) localStorage.setItem('mi-ukulele-version', VERSION);
-  vb.onclick = () => {
-    localStorage.setItem('mi-ukulele-version', VERSION); vb.classList.remove('new');
-    const box = document.createElement('div'); box.className = 'welcome'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    box.innerHTML = `<div class="welcome-card news-card">
-      <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
-      <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
-      <ul>${[t('version.news.sync'), t('version.news.english'), t('version.news.stars'), t('version.news.phone'), t('version.news.newSong')].map(x => `<li>${x}</li>`).join('')}</ul>
-      <a class="small" href="https://github.com/Meleangel28/ukulele-coach/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
-    const close = () => box.remove();
-    box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) close(); };
-    document.body.appendChild(box); box.querySelector('[data-close]').focus();
-  };
+// Tuerca de ajustes (arriba a la derecha): idioma, claro/oscuro/automático y versión
+function showNews() {
+  localStorage.setItem('mi-ukulele-version', VERSION); gear.classList.remove('new');
+  const box = document.createElement('div'); box.className = 'welcome'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  box.innerHTML = `<div class="welcome-card news-card">
+    <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
+    <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
+    <ul>${[t('version.news.settings'), t('version.news.limits'), t('version.news.guideData'), t('version.news.statusTabs')].map(x => `<li>${x}</li>`).join('')}</ul>
+    <a class="small" href="https://github.com/Meleangel28/ukulele-coach/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
+  box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); };
+  document.body.appendChild(box); box.querySelector('[data-close]').focus();
 }
+const gear = document.getElementById('gear');
+gear.innerHTML = icon('tuerca');
+gear.title = t('settings.open');
+{
+  const seen = localStorage.getItem('mi-ukulele-version');
+  if (seen && seen !== VERSION) gear.classList.add('new'); // se actualizó: puntito hasta que mires lo nuevo
+  if (!seen) localStorage.setItem('mi-ukulele-version', VERSION);
+}
+function openSettings() {
+  if (document.getElementById('settingsPop')) return closeSettings();
+  const seg = (name, opts, cur) => `<div class="seg" role="radiogroup" aria-label="${name === 'lang' ? t('settings.lang') : t('settings.mode')}">${opts.map(([v, l, ln]) =>
+    `<button type="button" role="radio" data-${name}="${v}" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}"${ln ? ` lang="${ln}"` : ''}>${l}</button>`).join('')}</div>`;
+  const pop = document.createElement('div');
+  pop.id = 'settingsPop'; pop.className = 'settings-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', t('settings.title'));
+  pop.innerHTML = `
+    <h4>${t('settings.lang')}</h4>${seg('lang', [['es', 'Español', 'es'], ['en', 'English', 'en']], lang)}
+    <h4>${t('settings.mode')}</h4>${seg('mode', [['claro', `${icon('sol')} ${t('settings.light')}`], ['oscuro', `${icon('luna')} ${t('settings.dark')}`], ['auto', t('settings.auto')]], getMode())}
+    <p class="small muted settings-hint">${t('settings.autoHint')}</p>
+    <button type="button" class="settings-ver" data-news><span>${t('settings.version')} <b>${VERSION}</b></span><span class="linkish">${t('version.title')}${gear.classList.contains('new') ? ' <i class="dotnew-inline"></i>' : ''}</span></button>`;
+  pop.onclick = e => {
+    const l = e.target.closest('[data-lang]'), m = e.target.closest('[data-mode]');
+    if (l) setLang(l.dataset.lang);
+    if (m) { setMode(m.dataset.mode); pop.querySelectorAll('[data-mode]').forEach(b => { const on = b === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
+    if (e.target.closest('[data-news]')) { closeSettings(); showNews(); }
+  };
+  document.body.appendChild(pop);
+  gear.setAttribute('aria-expanded', 'true');
+  setTimeout(() => { document.addEventListener('pointerdown', outside); document.addEventListener('keydown', esc); });
+  pop.querySelector('[aria-checked="true"]')?.focus();
+}
+const outside = e => { if (!e.target.closest?.('#settingsPop, #gear')) closeSettings(); };
+const esc = e => { if (e.key === 'Escape') { closeSettings(); gear.focus(); } };
+function closeSettings() {
+  document.getElementById('settingsPop')?.remove(); gear.setAttribute('aria-expanded', 'false');
+  document.removeEventListener('pointerdown', outside); document.removeEventListener('keydown', esc);
+}
+gear.onclick = openSettings;
+addEventListener('hashchange', closeSettings);
 initSync({ get: () => JSON.stringify(state), apply: text => importJSON(text) });
 // textos que pone el CSS (content: var(--t-…))
 document.documentElement.style.setProperty('--t-paused', JSON.stringify(t('app.css.paused')));
 const TABS = [['inicio', 'hoy', t('app.tab.home')], ['afinador', 'afinador', t('app.tab.tuner')], ['canciones', 'canciones', t('app.tab.songs')], ['acordes', 'acordes', t('app.tab.chords')], ['juego', 'juego', t('app.tab.game')]];
 document.getElementById('tabbar').innerHTML = TABS.map(([t, i, l]) => `<a href="#/${t}" data-tab="${t}">${icon(i)}${l}</a>`).join('');
-const modeBtn = document.getElementById('mode');
-const paintMode = () => { modeBtn.innerHTML = icon(document.documentElement.dataset.modo === 'oscuro' ? 'sol' : 'luna'); };
-modeBtn.onclick = () => { toggleMode(); paintMode(); };
-paintMode();
-// Idioma: un toque cambia entre español e inglés (la página se vuelve a cargar en el otro idioma)
-const langBtn = document.getElementById('lang');
-const other = lang === 'es' ? 'en' : 'es';
-langBtn.textContent = t('app.lang.other'); // el nombre del otro idioma, escrito en ese idioma
-langBtn.lang = other;
-langBtn.title = t('app.lang.switch');
-langBtn.onclick = () => setLang(other);
 
 const routes = [
   [/^inicio$/, 'home', (v, m) => v.renderHome(view), 'inicio'],

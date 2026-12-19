@@ -1,17 +1,17 @@
 ---
-name: Algo no funciona
-about: Cuéntanos un error para arreglarlo
+name: Something doesn't work · Algo no funciona
+about: Tell us about a bug so we can fix it · Cuéntanos un error
 labels: bug
 ---
 
-**Qué hiciste**
-<!-- Ej.: abrí una canción, toqué «Tocar la canción» y luego ▶ -->
+**What you did** · *Qué hiciste*
+<!-- E.g.: opened a song, tapped "Play the song" and then ▶ -->
 
-**Qué esperabas que pasara**
+**What you expected** · *Qué esperabas*
 
-**Qué pasó**
+**What happened** · *Qué pasó*
 
-**Dónde**
-<!-- Celular o computador, modelo y navegador. Ej.: Pixel 8, Chrome -->
+**Where** · *Dónde*
+<!-- Phone or computer, model and browser. E.g.: Pixel 8, Chrome -->
 
-**Captura** (si puedes)
+**Screenshot** (if you can) · *Captura* (si puedes)

@@ -89,7 +89,7 @@ async function ytInfo(id) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env = {}) {
     const origin = req.headers.get('Origin') || '';
     const ok = ALLOWED.some(re => re.test(origin));
     const cors = ok ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};
@@ -97,6 +97,10 @@ export default {
     const send = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': status === 200 ? 'public, max-age=3600' : 'no-store' } }); // un error no se guarda
     if (!ok) return send({ error: 'Origen no permitido' }, 403);
     const u = new URL(req.url), q = k => u.searchParams.get(k) || '';
+    // Límite por persona: una sola IP no puede gastar la cuota gratis del día (100 000 pedidos)
+    // ni llenar la base. Si se pasa, espera un minuto; a los demás no les pasa nada.
+    const ip = req.headers.get('CF-Connecting-IP') || 'sin-ip';
+    if (env.LIMIT_ALL && !(await env.LIMIT_ALL.limit({ key: ip })).success) return send({ error: 'Muchos pedidos seguidos: espera un minuto', code: 'pausa' }, 429);
     try {
       if (u.pathname === '/api/sync') { // nunca en caché: es el progreso de cada persona
         const [data, status] = await handleSync(req, env, u);

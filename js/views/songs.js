@@ -49,7 +49,7 @@ export function renderSongList(el) {
     <div class="card">
       <h3 style="margin-top:0">${t('songs.backup.title')}</h3>
       <p class="small muted">${t('songs.backup.text')}</p>
-      <div class="row">
+      <div class="row sync-btns">
         <button class="btn" id="exp">${icon('bajar')} ${t('songs.backup.download')}</button>
         <label class="btn" style="margin:0">${icon('subir')} ${t('songs.backup.restore')}<input type="file" id="imp" accept=".json" hidden></label>
       </div>
@@ -154,10 +154,10 @@ function renderSyncCard(box) {
       <div class="row"><button class="btn" data-now>${t('sync.now')}</button><span class="spacer"></span><button class="linkish small" data-forget>${t('sync.forget')}</button></div>`
     : `
       <h3 style="margin-top:0">${t('sync.title')}</h3>
-      <p class="small muted">${t('sync.textOff')}</p>
+      <p class="small muted sync-short">${t('sync.textOff')}</p>
       ${joining ? `<div class="tab-link"><input type="text" id="syncIn" placeholder="UKE-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary" data-join>${t('sync.join')}</button></div>
         <p class="small muted" id="syncMsg"></p>`
-      : `<div class="row"><button class="btn primary" data-create>${t('sync.create')}</button><button class="btn" data-have>${t('sync.have')}</button></div>`}`;
+      : `<div class="row sync-btns"><button class="btn primary" data-create>${t('sync.create')}</button><button class="btn" data-have>${t('sync.have')}</button></div>`}`;
     const $ = s => box.querySelector(s);
     $('[data-create]')?.addEventListener('click', async e => {
       e.currentTarget.disabled = true;

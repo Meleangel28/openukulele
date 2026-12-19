@@ -1,11 +1,11 @@
 ---
-name: Tengo una idea
-about: Propón algo nuevo o una mejora
+name: I have an idea · Tengo una idea
+about: Suggest something new or an improvement · Propón algo nuevo o una mejora
 labels: enhancement
 ---
 
-**Qué te gustaría poder hacer**
+**What you'd like to be able to do** · *Qué te gustaría poder hacer*
 
-**Por qué te ayudaría a aprender o practicar**
+**Why it would help you learn or practice** · *Por qué te ayudaría*
 
-**Cómo te lo imaginas** (opcional)
+**How you picture it** (optional) · *Cómo te lo imaginas* (opcional)

@@ -9,7 +9,8 @@
 // código, sino su huella SHA-256, así que ni mirando la base se puede usar.
 
 const CODE = /^[A-HJ-NP-Z2-9]{12}$/; // sin I, O, 0 ni 1, que se confunden al copiarlos
-const MAX = 1_900_000;               // D1 admite filas de hasta 2 MB
+const MAX = 300_000;   // el progreso normal pesa 20–60 KB; así nadie llena la base con basura
+const MAX_ROWS = 1500; // la base gratis es de 500 MB: 1500 × 300 KB = 450 MB como mucho
 
 async function idOf(code) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('ukulele-coach:' + code));
@@ -37,6 +38,16 @@ export async function handleSync(req, env, url) {
   catch (e) { if (!/no such table/i.test(String(e))) throw e; await schema(db); row = null; }
 
   if (req.method === 'GET') return row ? [{ data: row.data, updated: row.updated }, 200] : [{ error: 'Ese código no tiene nada guardado', code: 'vacio' }, 404];
+
+  // límites por persona (wrangler.toml): pocas escrituras por minuto y pocos códigos nuevos
+  const ip = req.headers.get('CF-Connecting-IP') || 'sin-ip';
+  const slow = [{ error: 'Muchos cambios seguidos: guardo en un minuto', code: 'pausa' }, 429];
+  if (env.LIMIT_WRITE && !(await env.LIMIT_WRITE.limit({ key: ip })).success) return slow;
+  if (!row && env.LIMIT_NEW && !(await env.LIMIT_NEW.limit({ key: ip })).success) return slow;
+  if (!row) {
+    const n = await db.prepare('SELECT COUNT(*) AS n FROM sync').first('n');
+    if (n >= MAX_ROWS) return [{ error: 'No hay espacio para más códigos por ahora', code: 'lleno' }, 507];
+  }
 
   const data = body.data;
   if (typeof data !== 'string' || !data.length) return [{ error: 'No llegó nada para guardar' }, 400];

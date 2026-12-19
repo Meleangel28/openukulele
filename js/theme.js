@@ -20,9 +20,15 @@ const KE = 'mi-ukulele-estilo', KM = 'mi-ukulele-modo';
 const q = new URLSearchParams(location.search);
 const preview = q.has('estilo') || q.has('modo');
 
+// Modo guardado: 'claro', 'oscuro' o 'auto' (el del teléfono o computador). Sin guardar: auto.
+const dark = matchMedia('(prefers-color-scheme: dark)');
+export const getMode = () => q.get('modo') || localStorage.getItem(KM) || 'auto';
+const resolve = m => m === 'auto' ? (dark.matches ? 'oscuro' : 'claro') : m;
+dark.addEventListener?.('change', () => { if (getMode() === 'auto') { document.documentElement.dataset.modo = resolve('auto'); applyMetaColor(); } });
+
 export function applyTheme() {
   const estilo = ESTILOS[q.get('estilo')] ? q.get('estilo') : (localStorage.getItem(KE) || 'koa');
-  const modo = q.get('modo') || localStorage.getItem(KM) || 'claro';
+  const modo = resolve(getMode());
   const root = document.documentElement;
   root.dataset.estilo = ESTILOS[estilo] ? estilo : 'koa';
   root.dataset.modo = modo;
@@ -34,13 +40,10 @@ export function applyTheme() {
   document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
 }
 
-export function toggleMode() {
-  const root = document.documentElement;
-  const next = root.dataset.modo === 'oscuro' ? 'claro' : 'oscuro';
-  if (!preview) localStorage.setItem(KM, next);
-  root.dataset.modo = next;
+export function setMode(m) {
+  if (!preview) localStorage.setItem(KM, m);
+  document.documentElement.dataset.modo = resolve(m);
   applyMetaColor();
-  return next;
 }
 export function setEstilo(e) { localStorage.setItem(KE, e); }
 function applyMetaColor() {

@@ -1,27 +1,41 @@
-# Cambios
+**English** · [Español](CHANGELOG.es.md)
 
-Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
-(ver [CONTRIBUTING.md](CONTRIBUTING.md#versiones)).
+# Changelog
 
-## 1.0.0 · 19 de diciembre de 2026
+Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
+(see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
-- **Tus datos en todos tus equipos**: en *Canciones*, «Crear mi código» guarda una copia de tu
-  progreso y «Ya tengo un código» la trae a otro teléfono o computador. Se sincroniza solo.
-- **La app en inglés**, desde el mismo código, con el botón de idioma arriba.
-- **5 estrellas por canción**: la tocaste completa, acordes limpios, cambios rápidos, de memoria
-  y dominada (otra vez una semana después). El estado de la canción sube con ellas.
-- **Guía para empezar**: propone «Somewhere Over the Rainbow» y acompaña hasta dejarla guardada.
-- **Nueva canción**: botón *Guardar* junto al aviso de listo; las otras versiones del cifrado
-  siguen a la vista para cambiar con un toque; botones ↗ para abrir YouTube y ukulele-tabs.
-- **Nombre y artista bien** aunque el video diga «Canción - Artista», y sin «Official» ni «Original».
-- **Teléfono**: página de la canción con botones con su nombre, la letra justo debajo del video y
-  una barra fija abajo; modo escenario con palabras enteras y la línea que suena siempre a la vista.
-- **Voz más rápida en Android**: el reconocedor tiene el micrófono para él solo.
-- **Juegos**: las tres pestañas con la misma estructura.
-- La versión se ve junto al logo; al tocarla, lo nuevo.
+## 1.1.0 · December 19, 2026
 
-## 0.9.0 · 19 de diciembre de 2026
+- **Settings gear** at the top right: language, light, dark or **automatic** mode (your device's, now
+  the default) and the version with what's new. It replaces the language and mode buttons.
+- **Better-protected bridge**: a per-person limit on requests per minute, each copy up to 300 KB and
+  the database up to 1,500 codes, so no one alone can use up the free daily quota.
+- **The welcome guide tells you where your progress is stored** and how to take it to another device.
+- **Songs**: all 4 status tabs fit on the phone; the sync card is shorter and the backup card has a
+  new tone ("Rather keep it yourself?").
+- **Games**: the tabs span the full width.
+- **GitHub in English** by default (with everything in Spanish alongside), new pictures in both
+  languages and a guide to host the app yourself: [SELF-HOSTING.md](SELF-HOSTING.md).
 
-Primera versión numerada: afinador, libros de acordes que se marcan solos con el micrófono,
-canciones con la letra sincronizada al video, modo escenario, rasgueo, juegos (contrarreloj,
-oído y reto del día), racha, logros, funciona sin internet y se instala en el teléfono.
+## 1.0.0 · December 19, 2026
+
+- **Your data on all your devices**: in *Songs*, "Create my code" stores a copy of your progress and
+  "I already have a code" brings it to another phone or computer. It syncs on its own.
+- **The app in English**, from the same code.
+- **5 stars per song**: you played it all the way through, clean chords, fast changes, from memory and
+  mastered (again a week later). The song's status moves up with them.
+- **Welcome guide**: suggests "Somewhere Over the Rainbow" and walks you through until it's saved.
+- **New song**: *Save* right next to the "ready" message; the other chord sheet versions stay in view
+  to switch with one tap; ↗ buttons to open YouTube and ukulele-tabs.
+- **Right title and artist** even when the video says "Song - Artist", without "Official" or "Original".
+- **Phone**: song page with labeled buttons, the lyrics right under the video and a fixed bar at the
+  bottom; stage mode with whole words and the current line always in view.
+- **Faster voice following on Android**: the recognizer gets the microphone to itself.
+- **Games**: the three tabs share the same layout.
+
+## 0.9.0 · December 19, 2026
+
+First numbered version: tuner, chord books that check themselves off with the microphone, songs with
+lyrics synced to the video, stage mode, strum patterns, games (time trial, ear training and daily
+challenge), streak, achievements; works offline and installs on your phone.
