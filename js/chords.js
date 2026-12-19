@@ -1,6 +1,7 @@
 // Acordes de ukulele en afinación estándar G-C-E-A (G aguda, "reentrante").
 // frets: traste de cada cuerda en orden G, C, E, A (0 = al aire).
 
+import { t } from './i18n.js';
 export const STRINGS = [
   { name: 'G', octave: 4, midi: 67 },
   { name: 'C', octave: 4, midi: 60 },
@@ -9,10 +10,10 @@ export const STRINGS = [
 ];
 
 export const BOOKS = [
-  { id: 1, title: 'Libro 1 · Básicos', desc: 'Los acordes con los que se tocan cientos de canciones.' },
-  { id: 2, title: 'Libro 2 · Intermedio I', desc: 'Séptimas, menores y tu primera cejilla (B♭).' },
-  { id: 3, title: 'Libro 3 · Intermedio II', desc: 'Colores nuevos: maj7, sus, disminuidos y aumentados.' },
-  { id: 4, title: 'Libro 4 · Avanzado', desc: 'Posiciones altas y acordes con cejilla.' },
+  { id: 1, title: t('books.1.title'), desc: t('books.1.desc') },
+  { id: 2, title: t('books.2.title'), desc: t('books.2.desc') },
+  { id: 3, title: t('books.3.title'), desc: t('books.3.desc') },
+  { id: 4, title: t('books.4.title'), desc: t('books.4.desc') },
 ];
 
 const C = (name, frets, book, alias = []) => ({ name, frets, book, alias });

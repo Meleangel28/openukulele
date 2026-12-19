@@ -38,13 +38,26 @@ El micrófono funciona en `localhost`. Si cambias un archivo y no ves el cambio,
 | `bridge/worker.js` | el puente en Cloudflare para buscar videos y cifrados |
 | `sw.js` | la copia sin internet: si agregas un archivo `.js`, súmalo a `SHELL` |
 
+## Textos e idiomas
+
+La app está en español e inglés con el mismo código.
+
+- **Todo texto que ve la persona pasa por `t('clave')`** de `js/i18n.js`. Para plurales usa `tn`,
+  y para números y fechas, `num` y `date`. Nada de textos escritos directo en el código.
+- **Un texto nuevo va en los dos diccionarios**, `js/lang/es.js` y `js/lang/en.js`, con la misma clave.
+- Antes de enviar, corre `node test/i18n.test.mjs`. Revisa que los dos diccionarios tengan las mismas
+  claves y las mismas `{variables}`, y que cada clave usada en el código exista.
+- **No se traducen** los nombres de los acordes ni los títulos de las canciones.
+- Las reglas de `js/cleanup.js` se quedan en español: ordenan cifrados que vienen en español.
+
 ## Al enviar tu cambio (pull request)
 
 1. Haz un *fork*, crea una rama (`git checkout -b acorde-bb7`) y haz tu cambio.
 2. **Pruébalo en tamaño de celular** (en Chrome: F12 → ícono del teléfono). La mayoría de la
    gente usa la app en el teléfono.
 3. Revisa que la consola no muestre errores.
-4. Abre el *pull request* contando qué cambiaste y por qué. Si cambia algo que se ve, suma una captura.
+4. Si agregaste o cambiaste textos, ponlos en los dos idiomas y corre `node test/i18n.test.mjs`.
+5. Abre el *pull request* contando qué cambiaste y por qué. Si cambia algo que se ve, suma una captura.
 
 ## Reglas de la casa
 

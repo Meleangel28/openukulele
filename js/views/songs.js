@@ -12,20 +12,21 @@ import { findSheet, searchVideos, songFromVideo, searchTabs } from '../tabs.js';
 import { tidySheet } from '../cleanup.js';
 import { findTempo } from '../tempo.js';
 import { createVoiceFollower, guessLang, voiceSupported, releaseVoice } from '../voice.js';
+import { t, tn, date } from '../i18n.js';
 
 let filter = 'todas', query = '';
 let sortBy = localStorage.getItem('mi-ukulele-orden') || 'estado';
 let only = { sheet: false, video: false };
-const TAB_LABEL = { 'en-proceso': 'En proceso', puliendo: 'Puliendo', 'por-comenzar': 'Por comenzar', aprendida: 'Aprendidas' };
-const SORTS = [['estado', 'Por estado'], ['az', 'Nombre (A–Z)'], ['artista', 'Artista (A–Z)'], ['reciente', 'Tocadas hace poco'], ['estrellas', 'Más estrellas'], ['nuevas', 'Agregadas al final']];
+const TAB_LABEL = { 'en-proceso': t('songs.tab.inProgress'), puliendo: t('songs.tab.polishing'), 'por-comenzar': t('songs.tab.notStarted'), aprendida: t('songs.tab.learned') };
+const SORTS = [['estado', t('songs.sort.status')], ['az', t('songs.sort.az')], ['artista', t('songs.sort.artist')], ['reciente', t('songs.sort.recent')], ['estrellas', t('songs.sort.stars')], ['nuevas', t('songs.sort.newest')]];
 
 // ================= Lista =================
 export function renderSongList(el) {
   const counts = Object.fromEntries(STATUSES.map(s => [s.id, state.songs.filter(x => x.status === s.id).length]));
   el.innerHTML = `
-    <div class="row"><h2>Mis canciones</h2><span class="spacer"></span><a class="btn primary" href="#/editar/nueva">${icon('mas')} Nueva</a></div>
-    <input type="search" id="q" placeholder="Buscar por canción o artista…" value="${esc(query)}">
-    <nav class="stabs" id="stabs" aria-label="Filtrar por estado">
+    <div class="row"><h2>${t('songs.list.title')}</h2><span class="spacer"></span><a class="btn primary" href="#/editar/nueva">${icon('mas')} ${t('songs.list.new')}</a></div>
+    <input type="search" id="q" placeholder="${t('songs.list.search')}" value="${esc(query)}">
+    <nav class="stabs" id="stabs" aria-label="${t('songs.list.filterAria')}">
       ${['en-proceso', 'puliendo', 'por-comenzar', 'aprendida'].map(id => STATUSES.find(x => x.id === id)).filter(Boolean).map(s => `<button data-f="${s.id}" class="${filter === s.id ? 'on' : ''}" aria-pressed="${filter === s.id}">${TAB_LABEL[s.id] || s.label}<small>${counts[s.id]}</small></button>`).join('')}
       <i class="stabs-bar" id="stabsBar"></i>
     </nav>
@@ -34,21 +35,21 @@ export function renderSongList(el) {
       <div class="sort-menu">
         <button class="sort-btn" id="sortBtn" aria-haspopup="true" aria-expanded="false"></button>
         <div class="sort-pop" id="sortPop" hidden>
-          <h5>Ordenar por</h5>
+          <h5>${t('songs.sort.by')}</h5>
           ${SORTS.map(([k, l]) => `<button class="it ${k === sortBy ? 'on' : ''}" data-sort="${k}">${l}</button>`).join('')}
-          <hr><h5>Mostrar solo</h5>
-          <label><input type="checkbox" data-only="sheet" ${only.sheet ? 'checked' : ''}> Con cifrado</label>
-          <label><input type="checkbox" data-only="video" ${only.video ? 'checked' : ''}> Con video</label>
+          <hr><h5>${t('songs.filter.only')}</h5>
+          <label><input type="checkbox" data-only="sheet" ${only.sheet ? 'checked' : ''}> ${t('songs.filter.withSheet')}</label>
+          <label><input type="checkbox" data-only="video" ${only.video ? 'checked' : ''}> ${t('songs.filter.withVideo')}</label>
         </div>
       </div>
     </div>
     <div class="card" style="padding:0" id="list"></div>
     <div class="card">
-      <h3 style="margin-top:0">Respaldo</h3>
-      <p class="small muted">Tus datos viven en este navegador. Descarga un respaldo de vez en cuando.</p>
+      <h3 style="margin-top:0">${t('songs.backup.title')}</h3>
+      <p class="small muted">${t('songs.backup.text')}</p>
       <div class="row">
-        <button class="btn" id="exp">${icon('bajar')} Descargar respaldo</button>
-        <label class="btn" style="margin:0">${icon('subir')} Restaurar respaldo<input type="file" id="imp" accept=".json" hidden></label>
+        <button class="btn" id="exp">${icon('bajar')} ${t('songs.backup.download')}</button>
+        <label class="btn" style="margin:0">${icon('subir')} ${t('songs.backup.restore')}<input type="file" id="imp" accept=".json" hidden></label>
       </div>
     </div>`;
 
@@ -70,17 +71,17 @@ export function renderSongList(el) {
     }[sortBy] || byTitle;
     list.sort(cmp);
     if (sortBy === 'nuevas') list.reverse();
-    el.querySelector('#nshown').textContent = `${list.length} ${list.length === 1 ? 'canción' : 'canciones'}`;
+    el.querySelector('#nshown').textContent = tn('songs.list.count', list.length);
     el.querySelector('#list').innerHTML = list.map(s => {
       const chords = songChords(s);
       return `<div class="song-row" data-id="${s.id}">
         <div class="ta"><span class="t">${esc(s.title)}</span> <span class="a">${esc(s.artists.join(', ') || '—')}${chords.length ? ' · ' + chords.join(' ') : ''}</span></div>
         <div class="badges">
-          ${s.youtube ? '<span title="Tiene video">' + icon('play') + '</span>' : ''}${s.sheet ? '<span title="Tiene cifrado">' + icon('doc') + '</span>' : ''}
+          ${s.youtube ? '<span title="' + t('songs.list.hasVideo') + '">' + icon('play') + '</span>' : ''}${s.sheet ? '<span title="' + t('songs.list.hasSheet') + '">' + icon('doc') + '</span>' : ''}
           ${starsHTML(songStars(s).n)}<span class="pill st-${s.status}">${statusLabel(s.status)}</span>
         </div></div>`;
-    }).join('') || (state.songs.length ? '<p class="muted" style="padding:14px">No hay canciones con ese filtro.</p>'
-      : `<div class="empty-songs"><b>Todavía no tienes canciones.</b><p class="muted small">Agrega las que estás aprendiendo: con su video de YouTube y su cifrado, la app te las sigue, te arma juegos con sus acordes y te da estrellas.</p><a class="btn primary" href="#/editar/nueva">${icon('mas')} Agregar mi primera canción</a></div>`);
+    }).join('') || (state.songs.length ? `<p class="muted" style="padding:14px">${t('songs.list.noMatch')}</p>`
+      : `<div class="empty-songs"><b>${t('songs.list.emptyTitle')}</b><p class="muted small">${t('songs.list.emptyText')}</p><a class="btn primary" href="#/editar/nueva">${icon('mas')} ${t('songs.list.addFirst')}</a></div>`);
     el.querySelectorAll('.song-row').forEach(r => r.onclick = () => location.hash = '#/cancion/' + r.dataset.id);
   };
   draw();
@@ -109,7 +110,7 @@ export function renderSongList(el) {
   const sortBtn = el.querySelector('#sortBtn'), pop = el.querySelector('#sortPop');
   const paintSort = () => {
     const n = (only.sheet ? 1 : 0) + (only.video ? 1 : 0);
-    sortBtn.innerHTML = `⇅ ${SORTS.find(x => x[0] === sortBy)?.[1] || 'Ordenar'}${n ? ` <span class="sort-n">+${n}</span>` : ''} <i>▾</i>`;
+    sortBtn.innerHTML = `⇅ ${SORTS.find(x => x[0] === sortBy)?.[1] || t('songs.sort.label')}${n ? ` <span class="sort-n">+${n}</span>` : ''} <i>▾</i>`;
   };
   paintSort();
   const closePop = () => { pop.hidden = true; sortBtn.setAttribute('aria-expanded', 'false'); };
@@ -130,8 +131,8 @@ export function renderSongList(el) {
     a.click();
   };
   el.querySelector('#imp').onchange = async e => {
-    try { importJSON(await e.target.files[0].text()); toast('Respaldo restaurado'); refresh(); }
-    catch (err) { toast('No pude leerlo: ' + err.message); }
+    try { importJSON(await e.target.files[0].text()); toast(t('songs.backup.restored')); refresh(); }
+    catch (err) { toast(t('songs.backup.readError', { msg: err.message })); }
   };
   return () => { removeEventListener('resize', onResize); document.removeEventListener('click', outside); };
 }
@@ -150,7 +151,7 @@ const LAYOUTS = {
 // teléfono: la letra justo debajo del video; acordes, micrófono y rasgueo en una barra fija abajo
 const NARROW = [['col', ['head', 'video', 'sheet', 'notes']], ['dock phone', ['chords', 'strum']]];
 const stageStrumHTML = strum => strumHTML(strum) ||
-  `<select class="stage-strum-pick" aria-label="Elegir rasgueo"><option value="">Rasgueo…</option>${PRESETS.map(p => `<option value="${p.p}">${p.name}</option>`).join('')}</select>`;
+  `<select class="stage-strum-pick" aria-label="${t('songs.stage.pickStrumAria')}"><option value="">${t('songs.stage.pickStrum')}</option>${PRESETS.map(p => `<option value="${p.p}">${p.name}</option>`).join('')}</select>`;
 
 function arrangeSong(sd) {
   const d = document.documentElement.dataset.diseno || 'actual';
@@ -173,15 +174,15 @@ function arrangeSong(sd) {
   sd.classList.toggle('wide', matchMedia(WIDE).matches);
 }
 
-const starsBoxHTML = stars => `<summary title="Cómo ganar las estrellas">${starsHTML(stars.n)}</summary>
-  <div class="stars-pop"><b>Estrellas de esta canción · ${stars.n} de ${STAR_MAX}</b>
-    ${stars.steps.map(x => `<div class="star-step ${x.done ? 'done' : ''}"><span>${x.done ? '★' : '☆'}</span><div><b>${x.title}</b> · ${x.text}<small>${x.done ? '¡Lograda!' : x.have}${!x.done && x.href ? ` · <a href="${x.href}">Ir al juego</a>` : ''}</small></div></div>`).join('')}
+const starsBoxHTML = stars => `<summary title="${t('songs.stars.howTitle')}">${starsHTML(stars.n)}</summary>
+  <div class="stars-pop"><b>${t('songs.stars.heading', { n: stars.n, max: STAR_MAX })}</b>
+    ${stars.steps.map(x => `<div class="star-step ${x.done ? 'done' : ''}"><span>${x.done ? '★' : '☆'}</span><div><b>${x.title}</b> · ${x.text}<small>${x.done ? t('songs.stars.done') : x.have}${!x.done && x.href ? ` · <a href="${x.href}">${t('songs.stars.goGame')}</a>` : ''}</small></div></div>`).join('')}
   </div>`;
 
 // ================= Detalle =================
 export function renderSong(el, id) {
   const song = getSong(id);
-  if (!song) { el.innerHTML = '<p>No encontré esa canción.</p>'; return; }
+  if (!song) { el.innerHTML = `<p>${t('songs.notFound')}</p>`; return; }
   if (!song.tablOk) { // una vez: los tiempos viejos contaban la tablatura como letra
     const m = migrateTimes(song.sheet || '', song.times || {});
     if (m) song.times = m;
@@ -198,48 +199,48 @@ export function renderSong(el, id) {
   el.innerHTML = `
   <div class="sd">
     <header class="sd-head">
-      <a href="#/canciones" class="small sd-back">${icon('volver')} Canciones</a>
+      <a href="#/canciones" class="small sd-back">${icon('volver')} ${t('songs.detail.back')}</a>
       <div class="sd-title">
         <h2>${esc(song.title)}</h2>
         <span class="sd-artist">${esc(song.artists.join(', '))}</span>
-        <label class="status-pill st-${song.status}" title="Estado de la canción">${esc(stLabel)}
-          <select id="status" aria-label="Estado">${STATUSES.map(x => `<option value="${x.id}" ${x.id === song.status ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
+        <label class="status-pill st-${song.status}" title="${t('songs.detail.statusTitle')}">${esc(stLabel)}
+          <select id="status" aria-label="${t('songs.status')}">${STATUSES.map(x => `<option value="${x.id}" ${x.id === song.status ? 'selected' : ''}>${x.label}</option>`).join('')}</select></label>
         <details class="stars-box">${starsBoxHTML(stars)}</details>
       </div>
       <div class="sd-actions">
-        <button class="btn good" id="played" title="Registrar que la practicaste hoy">${icon('check')}<span> La toqué hoy</span></button>
-        <a class="btn" href="#/editar/${song.id}" title="Editar">${icon('lapiz')}<span> Editar</span></a>
-        <details class="sd-settings" id="sdSettings"><summary class="btn" title="Ajustes de esta página">${icon('ajustes')}<span> Ajustes</span></summary>
+        <button class="btn good" id="played" title="${t('songs.detail.playedTitle')}">${icon('check')}<span> ${t('songs.detail.played')}</span></button>
+        <a class="btn" href="#/editar/${song.id}" title="${t('songs.detail.edit')}">${icon('lapiz')}<span> ${t('songs.detail.edit')}</span></a>
+        <details class="sd-settings" id="sdSettings"><summary class="btn" title="${t('songs.settings.title')}">${icon('ajustes')}<span> ${t('songs.settings.label')}</span></summary>
           <div class="sd-set-pop">
-            <div class="sd-set-head"><b>Ajustes</b><button type="button" class="btn ghost icon-btn" data-close-set aria-label="Cerrar">${icon('cerrar')}</button></div>
-            ${chords.length ? `<section><h5>Micrófono</h5>
-              ${vid ? `<label class="inline small"><input type="checkbox" id="phones" ${localStorage.getItem('mi-ukulele-audifonos') === '1' ? 'checked' : ''}> Uso audífonos (cuenta acordes aunque suene el video)</label>` : ''}
+            <div class="sd-set-head"><b>${t('songs.settings.label')}</b><button type="button" class="btn ghost icon-btn" data-close-set aria-label="${t('songs.close')}">${icon('cerrar')}</button></div>
+            ${chords.length ? `<section><h5>${t('songs.settings.mic')}</h5>
+              ${vid ? `<label class="inline small"><input type="checkbox" id="phones" ${localStorage.getItem('mi-ukulele-audifonos') === '1' ? 'checked' : ''}> ${t('songs.settings.phones')}</label>` : ''}
               ${sensHTML()}</section>` : ''}
-            ${vid && song.sheet ? `<section id="syncFix"><h5>¿La letra no va a tiempo con el video?</h5>
-              <div class="fix-row"><span><b>Va un poquito corrida</b>: muévela medio segundo.</span>
-          <button class="btn" data-off="0.5">Va adelantada</button><button class="btn" data-off="-0.5">Va atrasada</button><b id="off" class="small muted">${(song.offset || 0).toFixed(1)} s</b></div>
-        <div class="fix-row"><span><b>Va muy corrida</b>: dale aquí y, cuando empiecen a cantar una línea, tócala.</span>
-          <button class="btn" id="align">${icon('diana')} Arreglar con un toque</button></div>
-        <div class="fix-row"><span><b>No se mueve nada</b>: marca tú cada línea mientras suena.</span>
-          <button class="btn" id="mark">${icon('reloj')} Marcar a mano</button><button class="btn ghost" id="lrc">${icon('buscar')} Buscar otra vez</button></div>
+            ${vid && song.sheet ? `<section id="syncFix"><h5>${t('songs.sync.fixTitle')}</h5>
+              <div class="fix-row"><span>${t('songs.sync.slightly')}</span>
+          <button class="btn" data-off="0.5">${t('songs.sync.ahead')}</button><button class="btn" data-off="-0.5">${t('songs.sync.behind')}</button><b id="off" class="small muted">${(song.offset || 0).toFixed(1)} s</b></div>
+        <div class="fix-row"><span>${t('songs.sync.veryOff')}</span>
+          <button class="btn" id="align">${icon('diana')} ${t('songs.sync.alignBtn')}</button></div>
+        <div class="fix-row"><span>${t('songs.sync.noMove')}</span>
+          <button class="btn" id="mark">${icon('reloj')} ${t('songs.sync.markBtn')}</button><button class="btn ghost" id="lrc">${icon('buscar')} ${t('songs.sync.searchAgain')}</button></div>
             </section>` : ''}
-            ${song.sheet && voiceSupported() ? `<section><h5>Seguir mi voz</h5>
-              <label class="inline small">Reconocimiento <select id="voiceMotor">
-                <option value="">Automático</option>
-                <option value="whisper" ${localStorage.getItem('mi-ukulele-voz-motor') === 'whisper' ? 'selected' : ''}>Solo Whisper (en tu equipo)</option></select></label></section>` : ''}
-            <section id="tabSet"><h5>Cifrado</h5>
-              <p class="small muted" style="margin:0 0 8px">${song.tabUrl ? `De <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">ukulele-tabs</a>${song.sheetCheck ? ` · ${song.sheetCheck.ok ? '✓ completo' : '⚠️ ' + esc(song.sheetCheck.reasons[0])}` : ''}` : song.sheet ? 'Lo pegaste tú.' : 'Todavía no tiene cifrado.'}</p>
+            ${song.sheet && voiceSupported() ? `<section><h5>${t('songs.voice.follow')}</h5>
+              <label class="inline small">${t('songs.voice.engine')} <select id="voiceMotor">
+                <option value="">${t('songs.voice.engineAuto')}</option>
+                <option value="whisper" ${localStorage.getItem('mi-ukulele-voz-motor') === 'whisper' ? 'selected' : ''}>${t('songs.voice.engineWhisper')}</option></select></label></section>` : ''}
+            <section id="tabSet"><h5>${t('songs.settings.sheet')}</h5>
+              <p class="small muted" style="margin:0 0 8px">${song.tabUrl ? `${t('songs.settings.fromTabs', { url: esc(song.tabUrl) })}${song.sheetCheck ? ` · ${song.sheetCheck.ok ? t('songs.settings.complete') : '⚠️ ' + esc(song.sheetCheck.reasons[0])}` : ''}` : song.sheet ? t('songs.settings.pasted') : t('songs.settings.noSheet')}</p>
               <div class="tab-alts" id="tabAlts"></div>
-              <div class="tab-link"><input type="url" id="tabLink" placeholder="Pega otro enlace de ukulele-tabs.com"><button class="btn" id="tabLinkGo">Usar</button></div>
+              <div class="tab-link"><input type="url" id="tabLink" placeholder="${t('songs.settings.linkPlaceholder')}"><button class="btn" id="tabLinkGo">${t('songs.settings.use')}</button></div>
               <p class="small muted" id="tabSetMsg" style="margin:6px 0 0"></p>
             </section>
-            <section><h5>Página</h5><div class="row">
-              ${vid ? '<button class="btn" id="vidChange">Cambiar video</button>' : ''}
-              <a class="btn" href="disenos.html">Cambiar diseño</a></div></section>
+            <section><h5>${t('songs.settings.page')}</h5><div class="row">
+              ${vid ? `<button class="btn" id="vidChange">${t('songs.video.change')}</button>` : ''}
+              <a class="btn" href="disenos.html">${t('songs.settings.design')}</a></div></section>
           </div></details>
-        ${song.sheet ? `<button class="btn primary" id="stageBtn">${icon('pantalla')}<span class="big-lbl"> Modo escenario</span><span class="phone-lbl"> Tocar la canción</span></button>` : ''}
+        ${song.sheet ? `<button class="btn primary" id="stageBtn">${icon('pantalla')}<span class="big-lbl"> ${t('songs.stage.btnBig')}</span><span class="phone-lbl"> ${t('songs.stage.btnPhone')}</span></button>` : ''}
       </div>
-      <div class="sd-meta small muted">${song.playCount ? `La has tocado ${song.playCount} ${song.playCount === 1 ? 'vez' : 'veces'} · última: ${new Date(song.lastPlayed).toLocaleDateString('es')}` : 'Aún no la registras como practicada.'}${song.tabUrl ? ` · <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">Cifrado original</a>` : ''}</div>
+      <div class="sd-meta small muted">${song.playCount ? tn('songs.detail.playCount', song.playCount, { date: date(song.lastPlayed) }) : t('songs.detail.neverPlayed')}${song.tabUrl ? ` · <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">${t('songs.detail.originalSheet')}</a>` : ''}</div>
     </header>
 
     ${chords.length ? `<section class="sd-chords">
@@ -249,26 +250,26 @@ export function renderSong(el, id) {
       return `<a class="mini" data-c="${esc(c.name)}" href="#/acordes/${encodeURIComponent(c.name)}" title="${CHORD_STATUS_LABEL[st]}">${diagramSVG(c, 62)}<div class="pill cs-${st}" style="margin:2px 0 2px">${c.name}</div><div class="mini-n">${n}×</div></a>`;
     }).join('')}</div>
       <div class="listen-bar compact">
-        <span class="mic-state" id="micState"><span class="dot"></span><span id="micLabel">Encendiendo micrófono…</span></span>
+        <span class="mic-state" id="micState"><span class="dot"></span><span id="micLabel">${t('songs.mic.starting')}</span></span>
         <span class="heard-now" id="heardNow"></span>
-        <button class="btn" id="retry" hidden>${icon('mic')}<span class="big-lbl"> Activar</span><span class="phone-lbl"> Contar acordes</span></button>
-        <button class="btn dock-strum-btn" id="dockStrum" aria-expanded="false">${icon('play')} Rasgueo</button>
+        <button class="btn" id="retry" hidden>${icon('mic')}<span class="big-lbl"> ${t('songs.mic.activate')}</span><span class="phone-lbl"> ${t('songs.mic.countChords')}</span></button>
+        <button class="btn dock-strum-btn" id="dockStrum" aria-expanded="false">${icon('play')} ${t('songs.strum.label')}</button>
       </div>
     </section>` : ''}
 
     <section class="sd-strum">
       <div class="strum-line">
-        <b class="lbl">Rasgueo</b>
-        <div id="strumView" class="strum-inline">${strumHTML(song.strum) || '<button class="linkish small" data-open-strum>Elegir uno</button>'}</div>
-        <button class="btn primary icon-btn" id="strumPlay" title="Escuchar el rasgueo" aria-label="Escuchar el rasgueo" ${parseStrum(song.strum).length ? '' : 'disabled'}>${icon('play')}</button>
-        <button class="btn ghost icon-btn" id="strumEditBtn" title="Cambiar el rasgueo" aria-label="Cambiar el rasgueo">${icon('lapiz')}</button>
+        <b class="lbl">${t('songs.strum.label')}</b>
+        <div id="strumView" class="strum-inline">${strumHTML(song.strum) || `<button class="linkish small" data-open-strum>${t('songs.strum.pickOne')}</button>`}</div>
+        <button class="btn primary icon-btn" id="strumPlay" title="${t('songs.strum.listen')}" aria-label="${t('songs.strum.listen')}" ${parseStrum(song.strum).length ? '' : 'disabled'}>${icon('play')}</button>
+        <button class="btn ghost icon-btn" id="strumEditBtn" title="${t('songs.strum.change')}" aria-label="${t('songs.strum.change')}">${icon('lapiz')}</button>
       </div>
       <div class="strum-edit" id="strumEdit" hidden>
-        <input type="text" id="strumIn" value="${esc(song.strum || '')}" placeholder="Ej.: D-DU-UDU" autocomplete="off">
-        <select id="strumPre"><option value="">Elegir uno…</option>${PRESETS.map(p => `<option value="${p.p}">${p.name} · ${p.p}</option>`).join('')}</select>
-        <label class="inline">Tempo <input type="number" id="bpm" min="40" max="220" value="${song.bpm || 90}"></label><span class="small muted" id="bpmFrom">${song.bpmFrom === 'deezer' ? 'el de la canción (Deezer)' : ''}</span>
-        ${chords.length ? `<label class="inline">Con <select id="strumChord">${chords.map(c => `<option>${c.name}</option>`).join('')}</select></label>` : ''}
-        <p class="small muted">D abajo · U arriba · X golpe · - silencio. Cada letra es una corchea.</p>
+        <input type="text" id="strumIn" value="${esc(song.strum || '')}" placeholder="${t('songs.strum.placeholder')}" autocomplete="off">
+        <select id="strumPre"><option value="">${t('songs.strum.pickOneDots')}</option>${PRESETS.map(p => `<option value="${p.p}">${p.name} · ${p.p}</option>`).join('')}</select>
+        <label class="inline">${t('songs.strum.tempo')} <input type="number" id="bpm" min="40" max="220" value="${song.bpm || 90}"></label><span class="small muted" id="bpmFrom">${song.bpmFrom === 'deezer' ? t('songs.strum.fromDeezer') : ''}</span>
+        ${chords.length ? `<label class="inline">${t('songs.strum.withChord')} <select id="strumChord">${chords.map(c => `<option>${c.name}</option>`).join('')}</select></label>` : ''}
+        <p class="small muted">${t('songs.strum.legend')}</p>
       </div>
     </section>
 
@@ -280,43 +281,43 @@ export function renderSong(el, id) {
       ${song.sheet ? `
       <div class="sync-bar">
         <span class="sync-state" id="syncState"></span>
-        <label class="inline small"><input type="checkbox" id="follow" checked> Seguir la letra</label>
-        <button class="btn ghost small" id="mini" title="Achicar o agrandar el video" aria-label="Achicar o agrandar el video">${icon('canciones')}</button>
+        <label class="inline small"><input type="checkbox" id="follow" checked> ${t('songs.video.followLyrics')}</label>
+        <button class="btn ghost small" id="mini" title="${t('songs.video.resize')}" aria-label="${t('songs.video.resize')}">${icon('canciones')}</button>
       </div>
-` : `<div class="sync-bar"><button class="btn ghost small" id="mini" title="Achicar o agrandar el video" aria-label="Achicar o agrandar el video">${icon('canciones')}</button></div>`}
+` : `<div class="sync-bar"><button class="btn ghost small" id="mini" title="${t('songs.video.resize')}" aria-label="${t('songs.video.resize')}">${icon('canciones')}</button></div>`}
       <div id="markbar" class="sync-bar" hidden>
-        <span>Reproduce y pulsa <b>Espacio</b> (o el botón) cuando empiece la línea marcada.</span>
-        <button class="btn primary" id="stamp">Marcar línea</button>
-        <button class="btn" id="undo">Deshacer</button>
-        <button class="btn" id="endmark">Listo</button>
+        <span>${t('songs.mark.help')}</span>
+        <button class="btn primary" id="stamp">${t('songs.mark.stamp')}</button>
+        <button class="btn" id="undo">${t('songs.mark.undo')}</button>
+        <button class="btn" id="endmark">${t('songs.mark.done')}</button>
       </div>
-    </div>` : `<div class="card small" id="vidMsg">${icon('buscar')} Buscando el video en YouTube…</div>`}
+    </div>` : `<div class="card small" id="vidMsg">${icon('buscar')} ${t('songs.video.searching')}</div>`}
     </section>
 
     <section class="sd-sheet">
-    ${song.sheet && voiceSupported() ? `<div class="voice-bar"><button class="btn" id="voiceBtn">${icon('mic')} Seguir mi voz</button><span class="vu" title="Volumen de tu micrófono" hidden><i></i></span><span class="small muted" id="voiceSpeed" title="Cuánto tarda en entender cada trozo"></span><button class="linkish small" id="voiceReplay" title="Oír los últimos segundos que le llegaron al reconocedor" hidden>▶ Oír lo que me llegó</button>
-      <span class="heard-voice small"></span><span class="small muted" id="voiceState">Canta y la letra te sigue. Si se pierde, toca la línea donde vas.</span></div>` : ''}
-    ${song.sheet && song.sheetCheck && !song.sheetCheck.ok ? `<div class="sheet-warn" id="sheetWarn">⚠️ <span>Este cifrado parece incompleto: ${esc(song.sheetCheck.reasons.join(', '))}.</span>
-      <button class="btn small" data-open-tabs>Cambiar cifrado</button><button class="btn ghost small" id="warnOk" title="No volver a avisar">Está bien así</button></div>` : ''}
-    <div class="card sheet" id="sheet">${song.sheet ? renderSheet(blocks, song.times) : `<p class="muted" id="tabMsg">${icon('buscar')} Buscando el cifrado en ukulele-tabs…</p><div id="tabPick"></div>`}</div>
+    ${song.sheet && voiceSupported() ? `<div class="voice-bar"><button class="btn" id="voiceBtn">${icon('mic')} ${t('songs.voice.follow')}</button><span class="vu" title="${t('songs.voice.volume')}" hidden><i></i></span><span class="small muted" id="voiceSpeed" title="${t('songs.voice.speedTitle')}"></span><button class="linkish small" id="voiceReplay" title="${t('songs.voice.replayTitle')}" hidden>${t('songs.voice.replay')}</button>
+      <span class="heard-voice small"></span><span class="small muted" id="voiceState">${t('songs.voice.idle')}</span></div>` : ''}
+    ${song.sheet && song.sheetCheck && !song.sheetCheck.ok ? `<div class="sheet-warn" id="sheetWarn">⚠️ <span>${t('songs.sheet.warn', { reasons: esc(song.sheetCheck.reasons.join(', ')) })}</span>
+      <button class="btn small" data-open-tabs>${t('songs.sheet.change')}</button><button class="btn ghost small" id="warnOk" title="${t('songs.sheet.warnOkTitle')}">${t('songs.sheet.warnOk')}</button></div>` : ''}
+    <div class="card sheet" id="sheet">${song.sheet ? renderSheet(blocks, song.times) : `<p class="muted" id="tabMsg">${icon('buscar')} ${t('songs.sheet.searching')}</p><div id="tabPick"></div>`}</div>
     </section>
-    ${song.notes ? `<section class="sd-notes card"><h3>Notas</h3>${esc(song.notes).replace(/\n/g, '<br>')}</section>` : ''}
+    ${song.notes ? `<section class="sd-notes card"><h3>${t('songs.detail.notes')}</h3>${esc(song.notes).replace(/\n/g, '<br>')}</section>` : ''}
   </div>
     <div class="stage" id="stage" hidden>
       <div class="stage-bar">
         <b class="stage-title">${esc(song.title)}</b>
-        ${chords.length ? `<div class="stage-now ${vid ? 'paused' : ''}" id="stageNow" title="Acorde de ahora y el que sigue. Toca una línea de la letra para ver sus acordes."><div class="sn-now"><span class="sn-k">Ahora</span><div class="sn-d"></div></div><div class="sn-next"><span class="sn-k">Luego</span><div class="sn-d"></div></div></div>` : ''}
-        ${chords.length ? `<div class="stage-chords" title="Acordes de la canción">${chords.map(c => `<div class="sc">${diagramSVG(c, 40)}<b>${c.name}</b></div>`).join('')}</div>` : ''}
-        <div class="stage-strum" title="Rasgueo">${stageStrumHTML(song.strum)}</div>
+        ${chords.length ? `<div class="stage-now ${vid ? 'paused' : ''}" id="stageNow" title="${t('songs.stage.nowTitle')}"><div class="sn-now"><span class="sn-k">${t('songs.stage.now')}</span><div class="sn-d"></div></div><div class="sn-next"><span class="sn-k">${t('songs.stage.next')}</span><div class="sn-d"></div></div></div>` : ''}
+        ${chords.length ? `<div class="stage-chords" title="${t('songs.stage.chordsTitle')}">${chords.map(c => `<div class="sc">${diagramSVG(c, 40)}<b>${c.name}</b></div>`).join('')}</div>` : ''}
+        <div class="stage-strum" title="${t('songs.strum.label')}">${stageStrumHTML(song.strum)}</div>
         <span class="heard-voice small stage-heard"></span>
         <span class="spacer"></span>
-        <div class="seg-ctl"><button class="btn" data-sm="fit">Toda</button><button class="btn" data-sm="scroll">Desplazar</button></div>
-        <button class="btn" id="sMinus" aria-label="Letra más pequeña">A−</button><button class="btn" id="sPlus" aria-label="Letra más grande">A+</button>
-        <label class="inline" id="sSpeedBox">Velocidad <input type="range" id="sSpeed" min="4" max="90"></label>
-        ${song.sheet && voiceSupported() ? `<span class="vu" title="Volumen de tu micrófono" hidden><i></i></span><button class="btn" id="sVoice" title="Seguir mi voz" aria-label="Seguir mi voz">${icon('mic')}</button>` : ''}
+        <div class="seg-ctl"><button class="btn" data-sm="fit">${t('songs.stage.fit')}</button><button class="btn" data-sm="scroll">${t('songs.stage.scroll')}</button></div>
+        <button class="btn" id="sMinus" aria-label="${t('songs.stage.smaller')}">A−</button><button class="btn" id="sPlus" aria-label="${t('songs.stage.bigger')}">A+</button>
+        <label class="inline" id="sSpeedBox">${t('songs.stage.speed')} <input type="range" id="sSpeed" min="4" max="90"></label>
+        ${song.sheet && voiceSupported() ? `<span class="vu" title="${t('songs.voice.volume')}" hidden><i></i></span><button class="btn" id="sVoice" title="${t('songs.voice.follow')}" aria-label="${t('songs.voice.follow')}">${icon('mic')}</button>` : ''}
         <button class="btn primary" id="sPlay">${icon('play')}</button>
-        ${vid ? `<button class="btn" id="sVid" title="Mostrar u ocultar el video" aria-label="Mostrar u ocultar el video">${icon('canciones')}</button>` : ''}
-        <button class="btn" id="sClose" aria-label="Salir">${icon('cerrar')}</button>
+        ${vid ? `<button class="btn" id="sVid" title="${t('songs.stage.toggleVideo')}" aria-label="${t('songs.stage.toggleVideo')}">${icon('canciones')}</button>` : ''}
+        <button class="btn" id="sClose" aria-label="${t('songs.stage.exit')}">${icon('cerrar')}</button>
       </div>
       <div class="stage-sheet sheet" id="stageSheet">${renderSheet(blocks, song.times)}</div>
     </div>`;
@@ -329,7 +330,7 @@ export function renderSong(el, id) {
   const awake = keepAwake({ idleMs: 10 * 60 * 1000 }); // la pantalla no se apaga mientras practicas
   arrangeSong(el.querySelector('.sd'));
   el.querySelector('[data-close-set]').onclick = () => $('#sdSettings').open = false;
-  $('#voiceMotor')?.addEventListener('change', e => { if (e.target.value) localStorage.setItem('mi-ukulele-voz-motor', e.target.value); else localStorage.removeItem('mi-ukulele-voz-motor'); toast('Listo: se usa la próxima vez que actives «Seguir mi voz».'); });
+  $('#voiceMotor')?.addEventListener('change', e => { if (e.target.value) localStorage.setItem('mi-ukulele-voz-motor', e.target.value); else localStorage.removeItem('mi-ukulele-voz-motor'); toast(t('songs.voice.engineSaved')); });
   bindSens(el);
   // ----- Cifrado automático desde ukulele-tabs -----
   const useSheet = r => {
@@ -338,54 +339,54 @@ export function renderSong(el, id) {
     song.times = {}; song.timesTried = false; // la letra cambió: hay que sincronizarla otra vez
     save();
   };
-  const qualityLine = q => q.ok ? `✓ Completo (${q.lines} líneas, ${q.chords} acordes)` : `⚠️ Incompleto: ${q.reasons.join(', ')}`;
+  const qualityLine = q => q.ok ? t('songs.sheet.qualityOk', { lines: q.lines, chords: q.chords }) : t('songs.sheet.qualityBad', { reasons: q.reasons.join(', ') });
   async function loadSheet(pick) {
     const msg = $('#tabMsg'), box = $('#tabPick');
     try {
-      const r = pick ? await findSheet({ ...song, tabUrl: pick }) : await findSheet(song, { onStep: n => { if (n) msg.textContent = `El primer cifrado estaba incompleto. Revisando otro (${n + 1})…`; } });
+      const r = pick ? await findSheet({ ...song, tabUrl: pick }) : await findSheet(song, { onStep: n => { if (n) msg.textContent = t('songs.sheet.tryingOther', { n: n + 1 }); } });
       if (!alive) { if (r.text && (r.quality.ok || pick) && !song.sheet) useSheet(r); return; }
       if (r.text) {
         if (r.quality.ok || pick) {
           useSheet(r);
-          toast(r.quality.ok ? 'Cifrado traído, ordenado y revisado.' : 'Cifrado agregado. Ojo: ' + r.quality.reasons.join(', ') + '.');
+          toast(r.quality.ok ? t('songs.sheet.fetchedOk') : t('songs.sheet.addedWarn', { reasons: r.quality.reasons.join(', ') }));
           return redraw();
         }
         // el mejor que hay está incompleto: no lo agrega sin preguntar
-        msg.innerHTML = `Encontré un cifrado, pero está incompleto: <b>${esc(r.quality.reasons.join(', '))}</b>.`;
+        msg.innerHTML = t('songs.sheet.foundIncomplete', { reasons: esc(r.quality.reasons.join(', ')) });
         box.innerHTML = `<pre class="tab-peek">${esc(r.text.split('\n').slice(0, 8).join('\n'))}${r.text.split('\n').length > 8 ? '\n…' : ''}</pre>
-          <button class="btn" id="useAnyway">Usarlo igual</button>
+          <button class="btn" id="useAnyway">${t('songs.sheet.useAnyway')}</button>
           ${(r.alts || []).filter(a => a.url !== r.url).slice(0, 5).map(c => `<button class="btn" data-pick="${esc(c.url)}">${esc(c.title)} <span class="muted">· ${esc(c.artist)}</span></button>`).join('')}
-          <a class="btn ghost" href="#/editar/${song.id}">${icon('lapiz')} Pegarlo yo</a>`;
+          <a class="btn ghost" href="#/editar/${song.id}">${icon('lapiz')} ${t('songs.sheet.pasteMyself')}</a>`;
         $('#useAnyway').onclick = () => { useSheet(r); redraw(); };
       } else {
-        msg.textContent = r.candidates.length ? 'No estoy segura de cuál es. ¿Es alguna de estas?' : 'No la encontré en ukulele-tabs.';
+        msg.textContent = r.candidates.length ? t('songs.sheet.whichOne') : t('songs.sheet.notFound');
         box.innerHTML = r.candidates.map(c => `<button class="btn" data-pick="${esc(c.url)}">${esc(c.title)} <span class="muted">· ${esc(c.artist)}</span></button>`).join('')
-          + ` <a class="btn ghost" href="#/editar/${song.id}">${icon('lapiz')} Pegarlo yo</a>`;
+          + ` <a class="btn ghost" href="#/editar/${song.id}">${icon('lapiz')} ${t('songs.sheet.pasteMyself')}</a>`;
       }
-      box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { msg.textContent = 'Trayendo y revisando el cifrado…'; box.innerHTML = ''; loadSheet(b.dataset.pick); });
+      box.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => { msg.textContent = t('songs.sheet.fetching'); box.innerHTML = ''; loadSheet(b.dataset.pick); });
     } catch (e) {
       if (!alive) return;
       msg.innerHTML = e.message === 'sin-servidor'
-        ? `Aquí no puedo buscar cifrados solo. Cópialo de la página donde lo tengas y <a href="#/editar/${song.id}">pégalo aquí</a>.`
-        : `No pude traer el cifrado (${esc(e.message)}). <a href="#/editar/${song.id}">Pégalo aquí</a>${song.tabUrl ? ` desde <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">ukulele-tabs</a>` : ''}.`;
+        ? t('songs.sheet.noServer', { id: song.id })
+        : t('songs.sheet.fetchError', { msg: esc(e.message), id: song.id, from: song.tabUrl ? t('songs.sheet.fromTabs', { url: esc(song.tabUrl) }) : '' });
     }
   }
   // ----- Cambiar cifrado (Ajustes) -----
   async function tryTab(url, btn) {
     const m = $('#tabSetMsg');
-    if (!/^https:\/\/(www\.)?ukulele-tabs\.com\//.test(url)) { m.textContent = 'Ese enlace no es de ukulele-tabs.com'; return; }
-    m.textContent = 'Trayendo y revisando el cifrado…'; if (btn) btn.disabled = true;
+    if (!/^https:\/\/(www\.)?ukulele-tabs\.com\//.test(url)) { m.textContent = t('songs.sheet.badLink'); return; }
+    m.textContent = t('songs.sheet.fetching'); if (btn) btn.disabled = true;
     try {
       const r = await findSheet({ ...song, tabUrl: url });
       const old = song.sheet;
       useSheet(r);
       if (!alive) return;
-      toast(`Cifrado cambiado. ${qualityLine(r.quality)}`, 5000);
+      toast(t('songs.sheet.changed', { quality: qualityLine(r.quality) }), 5000);
       redraw();
-      if (old) setTimeout(() => toast('Si el anterior era mejor, vuelve a elegirlo en Ajustes → Cifrado.', 4000), 5200);
+      if (old) setTimeout(() => toast(t('songs.sheet.changedHint'), 4000), 5200);
     } catch (e) {
       if (!alive) return;
-      m.textContent = e.message === 'sin-servidor' ? 'Aquí no puedo traer cifrados solo: pégalo en Editar.' : 'No pude traerlo: ' + e.message;
+      m.textContent = e.message === 'sin-servidor' ? t('songs.sheet.noServerShort') : t('songs.sheet.fetchErrorShort', { msg: e.message });
       if (btn) btn.disabled = false;
     }
   }
@@ -393,12 +394,12 @@ export function renderSong(el, id) {
     const box = $('#tabAlts'); if (!box) return;
     let alts = song.tabAlts;
     if (!alts?.length) {
-      box.innerHTML = '<span class="small muted">Buscando otros cifrados…</span>';
+      box.innerHTML = `<span class="small muted">${t('songs.alts.searching')}</span>`;
       try { alts = (await searchTabs(song.title, (song.artists || [])[0] || '')).filter(r => r.score > 0.5).slice(0, 8).map(({ url, title, artist }) => ({ url, title, artist })); song.tabAlts = alts; save(); if (!alive) return; }
-      catch { if (!alive) return; box.innerHTML = '<span class="small muted">No pude buscar otros (pega un enlace abajo).</span>'; return; }
+      catch { if (!alive) return; box.innerHTML = `<span class="small muted">${t('songs.alts.error')}</span>`; return; }
     }
-    box.innerHTML = alts.length ? alts.map((a, n) => `<button class="tab-alt ${a.url === song.tabUrl ? 'on' : ''}" data-alt="${esc(a.url)}"><b>${esc(a.title)}</b><span>${esc(a.artist)} · versión ${n + 1}${a.url === song.tabUrl ? ' · la que usas' : ''}</span></button>`).join('')
-      : '<span class="small muted">No encontré otras versiones.</span>';
+    box.innerHTML = alts.length ? alts.map((a, n) => `<button class="tab-alt ${a.url === song.tabUrl ? 'on' : ''}" data-alt="${esc(a.url)}"><b>${esc(a.title)}</b><span>${esc(a.artist)} · ${t('songs.alts.version', { n: n + 1 })}${a.url === song.tabUrl ? ' · ' + t('songs.alts.current') : ''}</span></button>`).join('')
+      : `<span class="small muted">${t('songs.alts.none')}</span>`;
     box.querySelectorAll('[data-alt]').forEach(b => b.onclick = () => b.classList.contains('on') ? null : tryTab(b.dataset.alt, b));
   }
   $('#sdSettings').addEventListener('toggle', e => { if (e.target.open && !$('#tabAlts').childElementCount) showTabAlts(); });
@@ -408,7 +409,7 @@ export function renderSong(el, id) {
   if (!song.sheet) loadSheet();
   if (!song.bpm && !song.bpmTried) findTempo(song.title, (song.artists || [])[0] || '').then(r => {
     song.bpmTried = true;
-    if (r && !song.bpm) { song.bpm = r.bpm; song.bpmFrom = 'deezer'; if ($('#bpm')) $('#bpm').value = r.bpm; if ($('#bpmFrom')) $('#bpmFrom').textContent = 'el de la canción (Deezer)'; }
+    if (r && !song.bpm) { song.bpm = r.bpm; song.bpmFrom = 'deezer'; if ($('#bpm')) $('#bpm').value = r.bpm; if ($('#bpmFrom')) $('#bpmFrom').textContent = t('songs.strum.fromDeezer'); }
     save();
   }).catch(() => { });
 
@@ -425,48 +426,48 @@ export function renderSong(el, id) {
       if (!list.length) throw new Error('nada');
       if (show) return alive && showPicker(list);
       useVideo(list[0], list);
-      if (alive) toast(`Puse «${list[0].title}». Si no es el que quieres, toca «Cambiar video».`, 5000);
+      if (alive) toast(t('songs.video.picked', { title: list[0].title }), 5000);
     } catch (e) {
       const m = $('#vidMsg');
       // solo se da por perdida si YouTube no devolvió nada; si falló el servidor, lo vuelve a intentar la próxima vez
       if (e.message === 'nada') { song.ytNone = true; save(); }
       if (m) m.innerHTML = e.message === 'nada'
-        ? `No encontré el video. Pega el enlace de YouTube en <a href="#/editar/${song.id}">Editar</a>.`
-        : `${e.message === 'sin-servidor' ? 'Aquí no puedo buscar videos solo' : 'No pude buscar el video'}. Pega el enlace de YouTube en <a href="#/editar/${song.id}">Editar</a>.`;
+        ? t('songs.video.notFound', { id: song.id })
+        : t(e.message === 'sin-servidor' ? 'songs.video.noServer' : 'songs.video.searchError', { id: song.id });
     }
   }
   function showPicker(list) {
     const box = $('#vidPick');
     box.hidden = false;
-    box.innerHTML = `<div class="row"><b>Elige el video</b><span class="spacer"></span><button class="btn ghost" id="vidPickClose">${icon('cerrar')}</button></div>`
+    box.innerHTML = `<div class="row"><b>${t('songs.video.pick')}</b><span class="spacer"></span><button class="btn ghost" id="vidPickClose">${icon('cerrar')}</button></div>`
       + list.slice(0, 6).map(v => `<button class="vid-opt ${song.youtube?.includes(v.id) ? 'on' : ''}" data-v="${v.id}"><img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy"><span><b>${esc(v.title)}</b><span class="muted small">${esc(v.channel)} · ${esc(v.length)}</span></span></button>`).join('')
-      + `<p class="small muted">¿No está? Pega el enlace en <a href="#/editar/${song.id}">Editar</a>.</p>`;
+      + `<p class="small muted">${t('songs.video.notThere', { id: song.id })}</p>`;
     box.querySelector('#vidPickClose').onclick = () => { box.hidden = true; };
     box.querySelectorAll('[data-v]').forEach(b => b.onclick = () => useVideo(list.find(v => v.id === b.dataset.v), list));
     window.scrollTo({ top: box.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' });
   }
   $('#vidChange')?.addEventListener('click', () => song.videoAlts?.length ? showPicker(song.videoAlts) : findVideo(true));
   if (!vid && !song.ytNone) findVideo(false);
-  else if (!vid) $('#vidMsg').innerHTML = `Agrega el enlace de YouTube en <a href="#/editar/${song.id}">Editar</a> y podrás tocar cualquier palabra para escuchar desde esa línea.`;
+  else if (!vid) $('#vidMsg').innerHTML = t('songs.video.addLink', { id: song.id });
   // si el dueño no deja ver el video fuera de YouTube, pasa al siguiente de la lista
   const onVideoError = () => {
     const alts = (song.videoAlts || []).filter(v => !song.youtube.includes(v.id) && !(song.videoBad || []).includes(v.id));
     song.videoBad = [...(song.videoBad || []), vid];
-    if (alts.length) { toast('Ese video no se puede ver aquí; pongo otro.'); useVideo(alts[0]); }
-    else toast('Este video no se puede ver fuera de YouTube. Toca «Cambiar video».', 6000);
+    if (alts.length) { toast(t('songs.video.blockedNext')); useVideo(alts[0]); }
+    else toast(t('songs.video.blocked'), 6000);
   };
 
   $('#status').onchange = e => {
     song.status = e.target.value; save();
     const pill = $('.status-pill'); pill.className = 'status-pill st-' + song.status; pill.firstChild.textContent = statusLabel(song.status);
-    toast('Estado: ' + statusLabel(song.status));
+    toast(t('songs.detail.statusToast', { status: statusLabel(song.status) }));
   };
   $('#played').onclick = () => {
     const before = songStars(song).n;
     songPlayed(song); save();
     const after = songStars(song).n;
     if (after > before) starUp(after);
-    else toast('¡Registrado en tu racha! Para las estrellas, tócala completa en «Tocar la canción».', 5000);
+    else toast(t('songs.detail.playedToast'), 5000);
     redraw();
   };
 
@@ -478,7 +479,7 @@ export function renderSong(el, id) {
     const nb = Math.min(220, Math.max(40, +$('#bpm').value || 90));
     if (nb !== song.bpm) { song.bpmFrom = 'tuyo'; if ($('#bpmFrom')) $('#bpmFrom').textContent = ''; }
     song.strum = $('#strumIn').value.trim(); song.bpm = nb; save();
-    $('#strumView').innerHTML = strumHTML(song.strum) || '<button class="linkish small" data-open-strum>Elegir uno</button>';
+    $('#strumView').innerHTML = strumHTML(song.strum) || `<button class="linkish small" data-open-strum>${t('songs.strum.pickOne')}</button>`;
     $('.stage-strum').innerHTML = stageStrumHTML(song.strum);
     $('#strumPlay').disabled = !parseStrum(song.strum).length;
     if (stopStrum) { endStrum(); $('#strumPlay').click(); }
@@ -512,7 +513,7 @@ export function renderSong(el, id) {
   // ----- Estrellas -----
   const starUp = n => {
     syncStatus(song); save();
-    announce({ icon: '⭐', title: `¡Estrella ${n} de ${STAR_MAX} en ${song.title}!`, text: n >= STAR_MAX ? '¡Las 5 estrellas! La canción queda como aprendida.' : 'Abre las estrellas junto al título para ver cómo ganar la siguiente.' });
+    announce({ icon: '⭐', title: t('songs.stars.upTitle', { n, max: STAR_MAX, title: song.title }), text: n >= STAR_MAX ? t('songs.stars.upAll') : t('songs.stars.upNext') });
   };
   // se repintan solo las estrellas y el estado: recargar la página cortaría el video y el micrófono
   const paintStars = () => {
@@ -529,7 +530,7 @@ export function renderSong(el, id) {
     if (!run || run.done) return; run.done = true;
     const before = songStars(song).n;
     songCompleted(song); save();
-    toast('¡La tocaste completa! Cuenta para tus estrellas.', 4000);
+    toast(t('songs.stars.fullDone'), 4000);
     starCheck(before);
   };
   api.onOpen = () => { run = { t: Date.now(), seen: new Set(), done: false }; };
@@ -552,9 +553,9 @@ export function renderSong(el, id) {
     const phones = $('#phones')?.checked;
     const p = !!stopStrum || (videoPlaying && !phones);
     listener.pause(p);
-    if (listener.running) micState(p ? (stopStrum ? 'En pausa mientras suena el rasgueo' : 'En pausa mientras suena el video (marca «Uso audífonos» si los tienes)') : 'Contando los acordes que tocas', p ? '' : 'on');
+    if (listener.running) micState(p ? (stopStrum ? t('songs.mic.pausedStrum') : t('songs.mic.pausedVideo')) : t('songs.mic.counting'), p ? '' : 'on');
   }
-  const micState = (t, c) => { $('#micLabel').textContent = t; $('#micState').className = 'mic-state ' + c; };
+  const micState = (txt, c) => { $('#micLabel').textContent = txt; $('#micState').className = 'mic-state ' + c; };
   const listener = chords.length ? createListener({
     candidates: chords, // solo los acordes de esta canción
     onFrame: ({ chord, muted }) => { $('#heardNow').textContent = muted || !chord ? '' : chord.name; },
@@ -569,20 +570,20 @@ export function renderSong(el, id) {
         mini.querySelector('.pill').className = 'pill cs-' + st;
         flash(mini);
       }
-      $('#micLabel').textContent = `Escuché ${chord.name}`;
+      $('#micLabel').textContent = t('songs.mic.heard', { chord: chord.name });
       awake.poke();
     },
   }) : null;
   if (listener) {
     const startMicNow = async () => {
       try { await listener.start(); $('#retry').hidden = true; syncPause(); }
-      catch { micState('Micrófono sin permiso: permítelo en el navegador', 'off'); $('#retry').hidden = false; }
+      catch { micState(t('songs.mic.denied'), 'off'); $('#retry').hidden = false; }
     };
     $('#retry').onclick = startMicNow;
     $('#phones')?.addEventListener('change', e => { localStorage.setItem('mi-ukulele-audifonos', e.target.checked ? '1' : '0'); syncPause(); });
     // Solo se enciende solo si ya diste permiso antes; si no, espera a que toques «Activar»
     // (así el navegador no te pregunta apenas abres una canción).
-    const ask = () => { micState('Toca «Activar» para que cuente los acordes que tocas', 'off'); $('#retry').hidden = false; };
+    const ask = () => { micState(t('songs.mic.ask'), 'off'); $('#retry').hidden = false; };
     (navigator.permissions?.query({ name: 'microphone' }) || Promise.reject())
       .then(p => { if (!alive) return; p.state === 'granted' ? startMicNow() : ask(); })
       .catch(() => { if (alive) ask(); });
@@ -647,10 +648,10 @@ export function renderSong(el, id) {
     bringIntoView(n);
   };
   const paintVoice = () => {
-    $('#voiceBtn') && ($('#voiceBtn').className = 'btn' + (voiceOn ? ' primary' : ''), $('#voiceBtn').innerHTML = icon(voiceOn ? 'pausa' : 'mic') + (voiceOn ? ' Dejar de seguir' : ' Seguir mi voz'));
+    $('#voiceBtn') && ($('#voiceBtn').className = 'btn' + (voiceOn ? ' primary' : ''), $('#voiceBtn').innerHTML = icon(voiceOn ? 'pausa' : 'mic') + ' ' + (voiceOn ? t('songs.voice.stop') : t('songs.voice.follow')));
     $('#sVoice')?.classList.toggle('primary', voiceOn);
   };
-  const setVoiceState = t => { if ($('#voiceState')) $('#voiceState').textContent = t || 'Canta y la letra te sigue. Si se pierde, toca la línea donde vas.'; };
+  const setVoiceState = txt => { if ($('#voiceState')) $('#voiceState').textContent = txt || t('songs.voice.idle'); };
   let listenerWas = false;
   const toggleVoice = async () => {
     if (!voice) voice = createVoiceFollower({
@@ -661,8 +662,8 @@ export function renderSong(el, id) {
         for (const n of el.querySelectorAll('.vu i')) n.style.width = pct + '%';
       },
       onSpeed: ms => { if ($('#voiceSpeed')) $('#voiceSpeed').textContent = (ms / 1000).toFixed(1) + ' s'; },
-      onHeard: t => { for (const n of el.querySelectorAll('.heard-voice')) n.textContent = t ? `«${t}»` : ''; },
-      onState: (t, c) => { setVoiceState(t); if (c === 'off') { voiceOn = false; paintVoice(); } },
+      onHeard: txt => { for (const n of el.querySelectorAll('.heard-voice')) n.textContent = txt ? t('songs.voice.heard', { text: txt }) : ''; },
+      onState: (txt, c) => { setVoiceState(txt); if (c === 'off') { voiceOn = false; paintVoice(); } },
     });
     voiceOn = !voiceOn; paintVoice();
     for (const n of el.querySelectorAll('.vu')) { n.hidden = !voiceOn; n.querySelector('i').style.width = '0%'; }
@@ -672,7 +673,7 @@ export function renderSong(el, id) {
     const android = /Android/i.test(navigator.userAgent);
     if (voiceOn) {
       api.player?.pauseVideo?.();
-      if (android && listener?.running) { listenerWas = true; listener.stop(); micState('En pausa mientras te sigue la voz', ''); }
+      if (android && listener?.running) { listenerWas = true; listener.stop(); micState(t('songs.mic.pausedVoice'), ''); }
       await voice.start();
     } else {
       voice.stop(); setVoiceState(); for (const n of el.querySelectorAll('.heard-voice')) n.textContent = '';
@@ -682,7 +683,7 @@ export function renderSong(el, id) {
   $('#voiceBtn')?.addEventListener('click', toggleVoice);
   $('#voiceReplay')?.addEventListener('click', () => {
     const a = voice?.lastAudio?.();
-    if (!a) { setVoiceState('Todavía no le he mandado nada al reconocedor: habla o canta unos segundos.'); return; }
+    if (!a) { setVoiceState(t('songs.voice.nothingYet')); return; }
     const ac = new AudioContext(), b = ac.createBuffer(1, a.length, 16000);
     b.copyToChannel(a, 0); const s = ac.createBufferSource(); s.buffer = b; s.connect(ac.destination); s.start();
     s.onended = () => ac.close();
@@ -726,16 +727,16 @@ export function renderSong(el, id) {
     if (!w || !player || voiceOn) return;
     const idx = +w.dataset.l;
     if (marking) { markIdx = idx; paintMark(); return; }
-    const t = timeOf(idx);
+    const tm = timeOf(idx);
     if (aligning) {
       aligning = false; $('#align').classList.remove('primary');
-      if (t == null) return toast('Elige una línea que ya tenga tiempo.');
-      song.offset = +(player.getCurrentTime() - t).toFixed(1); save();
+      if (tm == null) return toast(t('songs.sync.pickTimed'));
+      song.offset = +(player.getCurrentTime() - tm).toFixed(1); save();
       $('#off').textContent = song.offset.toFixed(1) + ' s';
-      return toast(`Cuadrado: desfase ${song.offset.toFixed(1)} s`);
+      return toast(t('songs.sync.aligned', { s: song.offset.toFixed(1) }));
     }
-    if (t == null) { toast('Esta línea aún no está sincronizada. Abre Ajustes → «¿La letra no va a tiempo?».'); return; }
-    player.seekTo(Math.max(0, t + off() - 0.6), true);
+    if (tm == null) { toast(t('songs.sync.lineNotSynced')); return; }
+    player.seekTo(Math.max(0, tm + off() - 0.6), true);
     player.playVideo();
   };
   sheet.addEventListener('click', onSheetClick);
@@ -751,7 +752,7 @@ export function renderSong(el, id) {
     let cur = -1;
     // la línea con el tiempo más reciente (el cifrado puede tener otro orden que la canción)
     let curT = -Infinity;
-    for (const ln of lines) { const t = song.times[ln.idx]; if (t != null && t <= now && t >= curT) { cur = ln.idx; curT = t; } }
+    for (const ln of lines) { const tm = song.times[ln.idx]; if (tm != null && tm <= now && tm >= curT) { cur = ln.idx; curT = tm; } }
     const sheets = stage ? [sheet, stage.sheet] : [sheet];
     const playing = player.getPlayerState() === 1;
     if (playing) awake.poke();
@@ -804,18 +805,18 @@ export function renderSong(el, id) {
   const syncState = () => {
     const n = Object.keys(song.times).length;
     $('#syncState').innerHTML = n
-      ? `${icon('check')} La letra sigue al video. Toca cualquier palabra para escuchar desde ahí.`
-      : `Esta letra todavía no está sincronizada con el video.`;
+      ? `${icon('check')} ${t('songs.sync.following')}`
+      : t('songs.sync.notSynced');
   };
   syncState();
   $('#align').onclick = () => {
     aligning = !aligning; $('#align').classList.toggle('primary', aligning);
-    if (aligning) { player?.playVideo(); toast('Cuando empiece a cantar una línea, tócala.', 5000); }
+    if (aligning) { player?.playVideo(); toast(t('songs.sync.alignHint'), 5000); }
   };
 
   // Busca solo los tiempos de cada línea (en LRCLIB, una base libre de letras sincronizadas).
   async function autoTimes(manual) {
-    $('#syncState').textContent = 'Sincronizando la letra con el video…';
+    $('#syncState').textContent = t('songs.sync.syncing');
     try {
       if (!player) await new Promise(r => { const w = setInterval(() => { if (player || !alive) { clearInterval(w); r(); } }, 200); setTimeout(() => { clearInterval(w); r(); }, 6000); });
       const ytTitle = player?.getVideoData?.().title || '', ytDur = player?.getDuration?.() || 0;
@@ -823,15 +824,15 @@ export function renderSong(el, id) {
       // la versión que más líneas empareja; si empatan, la de duración más parecida al video
       let times = {}, bestN = 0, bestD = Infinity;
       for (const f of found) {
-        const t = alignTimes(lines, f.lrc), n = Object.keys(t).length, d = ytDur ? Math.abs(f.duration - ytDur) : 0;
-        if (n > bestN * 1.1 || (n >= bestN * 0.9 && d < bestD)) { times = t; bestN = n; bestD = d; }
+        const tt = alignTimes(lines, f.lrc), n = Object.keys(tt).length, d = ytDur ? Math.abs(f.duration - ytDur) : 0;
+        if (n > bestN * 1.1 || (n >= bestN * 0.9 && d < bestD)) { times = tt; bestN = n; bestD = d; }
       }
       const n = Object.keys(times).length;
       if (!n) {
         song.timesTried = true; save();
         if (!alive) return;
         syncState();
-        $('#syncState').textContent = 'No encontré la letra sincronizada de esta canción.';
+        $('#syncState').textContent = t('songs.sync.notFound');
         if (manual) $('#sdSettings').open = true;
         return;
       }
@@ -840,8 +841,8 @@ export function renderSong(el, id) {
       const html = renderSheet(blocks, song.times);
       sheet.innerHTML = html; if (stage) stage.sheet.innerHTML = html;
       syncState();
-      if (manual) toast(`Listo: ${n} de ${lines.length} líneas sincronizadas.`);
-    } catch { if (alive) $('#syncState').textContent = 'Sin internet: no pude sincronizar la letra.'; }
+      if (manual) toast(t('songs.sync.done', { n, total: lines.length }));
+    } catch { if (alive) $('#syncState').textContent = t('songs.sync.offline'); }
   }
   $('#lrc').onclick = () => autoTimes(true);
   if (!Object.keys(song.times).length && !song.timesTried) autoTimes(false);
@@ -860,7 +861,7 @@ export function renderSong(el, id) {
     const n = sheet.querySelector(`.ln[data-l="${markIdx}"]`);
     if (n) { n.classList.add('timed'); n.querySelector('.tm').textContent = fmt(song.times[markIdx]); }
     markIdx++; save(); paintMark();
-    if (markIdx >= lines.length) toast('¡Todas las líneas marcadas!');
+    if (markIdx >= lines.length) toast(t('songs.mark.allDone'));
   };
   const onKey = e => { if (marking && e.code === 'Space') { e.preventDefault(); stamp(); } };
   document.addEventListener('keydown', onKey);
@@ -884,43 +885,43 @@ export function renderSong(el, id) {
 export function renderEditor(el, id) {
   const isNew = id === 'nueva';
   const song = isNew ? { id: '', title: '', artists: [], status: 'por-comenzar', youtube: '', tabUrl: '', sheet: '', times: {}, offset: 0, notes: '', lastPlayed: null, playCount: 0 } : structuredClone(getSong(id));
-  if (!song) { el.innerHTML = '<p>No encontré esa canción.</p>'; return; }
+  if (!song) { el.innerHTML = `<p>${t('songs.notFound')}</p>`; return; }
 
   el.innerHTML = `
-    <a href="${isNew ? '#/canciones' : '#/cancion/' + song.id}" class="small">${icon('volver')} Volver</a>
-    <h2>${isNew ? 'Nueva canción' : 'Editar · ' + esc(song.title)}</h2>
+    <a href="${isNew ? '#/canciones' : '#/cancion/' + song.id}" class="small">${icon('volver')} ${t('songs.editor.back')}</a>
+    <h2>${isNew ? t('songs.editor.newTitle') : t('songs.editor.editTitle', { title: esc(song.title) })}</h2>
     <div class="yt-first ${isNew ? 'card' : ''}">
-      <label for="yt">${isNew ? 'Pega el enlace de YouTube y lleno lo demás yo' : 'Enlace de YouTube'}</label>
+      <label for="yt">${isNew ? t('songs.editor.ytNew') : t('songs.editor.yt')}</label>
       <input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=…" value="${esc(song.youtube)}">
       <div class="small muted" id="ytMsg"></div>
     </div>
     <div class="grid two">
-      <div><label>Nombre</label><input type="text" id="title" value="${esc(song.title)}"></div>
-      <div><label>Artista(s), separados por coma</label><input type="text" id="artists" value="${esc(song.artists.join(', '))}"></div>
-      <div><label>Estado</label><select id="status">${STATUSES.map(s => `<option value="${s.id}" ${s.id === song.status ? 'selected' : ''}>${s.label}</option>`).join('')}</select></div>
-      <div><label>Enlace del cifrado original (opcional)</label><input type="url" id="tab" placeholder="https://www.ukulele-tabs.com/…" value="${esc(song.tabUrl || '')}"></div>
+      <div><label>${t('songs.editor.name')}</label><input type="text" id="title" value="${esc(song.title)}"></div>
+      <div><label>${t('songs.editor.artists')}</label><input type="text" id="artists" value="${esc(song.artists.join(', '))}"></div>
+      <div><label>${t('songs.status')}</label><select id="status">${STATUSES.map(s => `<option value="${s.id}" ${s.id === song.status ? 'selected' : ''}>${s.label}</option>`).join('')}</select></div>
+      <div><label>${t('songs.editor.tabLink')}</label><input type="url" id="tab" placeholder="https://www.ukulele-tabs.com/…" value="${esc(song.tabUrl || '')}"></div>
     </div>
-    <div class="sheet-head"><label for="sheet">Cifrado: pega los acordes encima de la letra, tal como vienen. Usa [Coro], [Verso]… para las secciones.</label>
-      <button class="btn small" id="tidy" type="button" title="Arregla tildes, secciones, nombres de acordes y la letra (la compara con LRCLIB)">✨ Ordenar</button></div>
+    <div class="sheet-head"><label for="sheet">${t('songs.editor.sheetLabel')}</label>
+      <button class="btn small" id="tidy" type="button" title="${t('songs.editor.tidyTitle')}">${t('songs.editor.tidy')}</button></div>
     <p class="muted small" id="tidyMsg" hidden></p>
     <div class="grid two">
-      <textarea id="sheet" spellcheck="false" placeholder="F                    C&#10;Quédate un poquito más">${esc(song.sheet)}</textarea>
+      <textarea id="sheet" spellcheck="false" placeholder="${t('songs.editor.sheetPlaceholder')}">${esc(song.sheet)}</textarea>
       <div class="card sheet" id="preview" style="margin:0;max-height:520px;overflow:auto"></div>
     </div>
     <div class="grid two">
-      <div><label>Rasgueo (D abajo · U arriba · X golpe · - silencio)</label><input type="text" id="strum" placeholder="D-DU-UDU" value="${esc(song.strum || '')}"></div>
-      <div><label>Tempo (pulsos por minuto)</label><div class="tab-link"><input type="text" inputmode="numeric" id="bpmE" value="${song.bpm || 90}"><button class="btn" type="button" id="bpmFind" title="Buscar el tempo de la canción en Deezer">Calcular</button></div><p class="small muted" id="bpmMsg" style="margin:4px 0 0">${song.bpmFrom === 'deezer' ? 'El de la canción (Deezer).' : ''}</p></div>
+      <div><label>${t('songs.editor.strum')}</label><input type="text" id="strum" placeholder="D-DU-UDU" value="${esc(song.strum || '')}"></div>
+      <div><label>${t('songs.editor.tempo')}</label><div class="tab-link"><input type="text" inputmode="numeric" id="bpmE" value="${song.bpm || 90}"><button class="btn" type="button" id="bpmFind" title="${t('songs.editor.bpmFindTitle')}">${t('songs.editor.bpmFind')}</button></div><p class="small muted" id="bpmMsg" style="margin:4px 0 0">${song.bpmFrom === 'deezer' ? t('songs.editor.bpmFromDeezer') : ''}</p></div>
     </div>
-    <label>Notas (capo, partes difíciles…)</label>
+    <label>${t('songs.editor.notes')}</label>
     <textarea id="notes" style="min-height:80px;font-family:inherit">${esc(song.notes)}</textarea>
     <div class="row" style="margin-top:14px">
-      <button class="btn primary" id="save">Guardar</button>
-      ${isNew ? '' : '<span class="spacer"></span><button class="btn" id="del" style="color:var(--bad)">Borrar canción</button>'}
+      <button class="btn primary" id="save">${t('songs.editor.save')}</button>
+      ${isNew ? '' : `<span class="spacer"></span><button class="btn" id="del" style="color:var(--bad)">${t('songs.editor.delete')}</button>`}
     </div>
-    ${!isNew && Object.keys(song.times).length ? '<p class="small muted">Si cambias las líneas de la letra, los tiempos marcados pueden quedar corridos: vuelve a buscarlos o marcarlos.</p>' : ''}`;
+    ${!isNew && Object.keys(song.times).length ? `<p class="small muted">${t('songs.editor.timesWarn')}</p>` : ''}`;
 
   const $ = s => el.querySelector(s);
-  const prev = () => { $('#preview').innerHTML = renderSheet(parseSheet($('#sheet').value)) || '<p class="muted">Vista previa</p>'; };
+  const prev = () => { $('#preview').innerHTML = renderSheet(parseSheet($('#sheet').value)) || `<p class="muted">${t('songs.editor.preview')}</p>`; };
   $('#sheet').oninput = prev; prev();
 
   // Con el enlace de YouTube: nombre, artista y cifrado automáticos
@@ -930,59 +931,59 @@ export function renderEditor(el, id) {
     if (!id || id === lastId) return;
     lastId = id;
     const msg = $('#ytMsg');
-    msg.innerHTML = `${icon('buscar')} Buscando el nombre de la canción…`;
+    msg.innerHTML = `${icon('buscar')} ${t('songs.editor.ytSearching')}`;
     try {
       const info = await songFromVideo(id);
       if (!$('#title').value.trim() || isNew) $('#title').value = info.title;
       if (!$('#artists').value.trim() || isNew) $('#artists').value = info.artists.join(', ');
       if (!song.bpm || song.bpmFrom !== 'tuyo') getTempo(true);
-      if ($('#sheet').value.trim() && !isNew) { msg.textContent = `Es «${info.title}» de ${info.artists.join(', ')}.`; return; }
-      msg.innerHTML = `Es <b>${esc(info.title)}</b> de ${esc(info.artists.join(', '))}. Buscando el cifrado en ukulele-tabs…`;
-      const r = await findSheet({ title: info.title, artists: info.artists, tabUrl: $('#tab').value.trim() }, { onStep: n => { if (n) msg.innerHTML = `Es <b>${esc(info.title)}</b>. El primer cifrado estaba incompleto; reviso otro…`; } });
+      if ($('#sheet').value.trim() && !isNew) { msg.textContent = t('songs.editor.ytIs', { title: info.title, artists: info.artists.join(', ') }); return; }
+      msg.innerHTML = t('songs.editor.ytIsSearching', { title: esc(info.title), artists: esc(info.artists.join(', ')) });
+      const r = await findSheet({ title: info.title, artists: info.artists, tabUrl: $('#tab').value.trim() }, { onStep: n => { if (n) msg.innerHTML = t('songs.editor.ytTryingOther', { title: esc(info.title) }); } });
       if (r.text) {
         $('#sheet').value = r.text; $('#tab').value = r.url; prev();
         fetched = { text: r.text, check: { ok: r.quality.ok, reasons: r.quality.reasons }, alts: r.alts };
         msg.innerHTML = r.quality.ok
-          ? `${icon('check')} Listo: <b>${esc(info.title)}</b> de ${esc(info.artists.join(', '))}, con su cifrado ordenado y revisado. Dale a <b>Guardar</b>.`
-          : `Es <b>${esc(info.title)}</b>. ⚠️ El mejor cifrado que encontré está incompleto: ${esc(r.quality.reasons.join(', '))}. Puedes guardarlo y cambiarlo después en Ajustes → Cifrado, o pegar otro abajo.`;
+          ? `${icon('check')} ${t('songs.editor.ytReady', { title: esc(info.title), artists: esc(info.artists.join(', ')) })}`
+          : t('songs.editor.ytIncomplete', { title: esc(info.title), reasons: esc(r.quality.reasons.join(', ')) });
       } else if (r.candidates.length) {
-        msg.innerHTML = `Es <b>${esc(info.title)}</b>. No estoy segura de cuál cifrado es; elige uno: ` + r.candidates.map(c => `<button class="btn small" data-pick="${esc(c.url)}">${esc(c.title)} · ${esc(c.artist)}</button>`).join(' ');
+        msg.innerHTML = t('songs.editor.ytWhich', { title: esc(info.title) }) + r.candidates.map(c => `<button class="btn small" data-pick="${esc(c.url)}">${esc(c.title)} · ${esc(c.artist)}</button>`).join(' ');
         msg.querySelectorAll('[data-pick]').forEach(b => b.onclick = async () => {
-          msg.textContent = 'Trayendo el cifrado…';
-          const t = await findSheet({ title: info.title, artists: info.artists, tabUrl: b.dataset.pick }); $('#sheet').value = t.text; $('#tab').value = b.dataset.pick; prev();
-          fetched = { text: t.text, check: { ok: t.quality.ok, reasons: t.quality.reasons } };
-          msg.innerHTML = t.quality.ok ? `${icon('check')} Listo, ordenado y revisado. Dale a <b>Guardar</b>.` : `⚠️ Este cifrado está incompleto: ${esc(t.quality.reasons.join(', '))}.`;
+          msg.textContent = t('songs.editor.fetching');
+          const tt = await findSheet({ title: info.title, artists: info.artists, tabUrl: b.dataset.pick }); $('#sheet').value = tt.text; $('#tab').value = b.dataset.pick; prev();
+          fetched = { text: tt.text, check: { ok: tt.quality.ok, reasons: tt.quality.reasons } };
+          msg.innerHTML = tt.quality.ok ? `${icon('check')} ${t('songs.editor.pickedOk')}` : t('songs.editor.pickedBad', { reasons: esc(tt.quality.reasons.join(', ')) });
         });
-      } else msg.innerHTML = `Es <b>${esc(info.title)}</b>. No encontré su cifrado en ukulele-tabs: pégalo abajo si lo tienes.`;
+      } else msg.innerHTML = t('songs.editor.ytNoSheet', { title: esc(info.title) });
     } catch (e) {
       lastId = null;
-      if (e.message === 'sin-servidor' && $('#title').value.trim()) msg.innerHTML = `Es <b>${esc($('#title').value)}</b>. Aquí no puedo buscar el cifrado solo: cópialo de la página donde lo tengas y pégalo abajo.`;
-      else msg.textContent = 'No pude leer ese video. Revisa el enlace o llena los datos a mano.';
+      if (e.message === 'sin-servidor' && $('#title').value.trim()) msg.innerHTML = t('songs.editor.ytNoServer', { title: esc($('#title').value) });
+      else msg.textContent = t('songs.editor.ytError');
     }
   }
   let beforeTidy = null, fetched = null, bpmFound = null;
   async function getTempo(quiet) {
-    const t = $('#title').value.trim(); if (!t) return quiet || toast('Primero ponle nombre a la canción');
-    $('#bpmMsg').textContent = 'Buscando el tempo…';
+    const title = $('#title').value.trim(); if (!title) return quiet || toast(t('songs.editor.bpmNeedName'));
+    $('#bpmMsg').textContent = t('songs.editor.bpmSearching');
     try {
-      const r = await findTempo(t, $('#artists').value.split(',')[0].trim());
-      if (!r) { $('#bpmMsg').textContent = 'No encontré su tempo: ponlo tú.'; return; }
+      const r = await findTempo(title, $('#artists').value.split(',')[0].trim());
+      if (!r) { $('#bpmMsg').textContent = t('songs.editor.bpmNotFound'); return; }
       bpmFound = r.bpm; $('#bpmE').value = r.bpm;
-      $('#bpmMsg').textContent = r.raw !== r.bpm ? `${r.bpm} pulsos (Deezer da ${Math.round(r.raw)}, a doble tiempo: uso la mitad, más fácil para tocar).` : `${r.bpm} pulsos, el de la canción (Deezer).`;
-    } catch { $('#bpmMsg').textContent = 'No pude buscar el tempo (¿sin internet?).'; }
+      $('#bpmMsg').textContent = r.raw !== r.bpm ? t('songs.editor.bpmHalf', { bpm: r.bpm, raw: Math.round(r.raw) }) : t('songs.editor.bpmFound', { bpm: r.bpm });
+    } catch { $('#bpmMsg').textContent = t('songs.editor.bpmError'); }
   }
   $('#bpmFind').onclick = () => getTempo(false);
   $('#tidy').onclick = async () => {
     const b = $('#tidy'), m = $('#tidyMsg');
-    if (beforeTidy != null) { $('#sheet').value = beforeTidy; beforeTidy = null; prev(); b.textContent = '✨ Ordenar'; m.hidden = true; return; }
-    if (!$('#sheet').value.trim()) return toast('Primero pega un cifrado');
-    b.disabled = true; m.hidden = false; m.textContent = 'Ordenando…';
+    if (beforeTidy != null) { $('#sheet').value = beforeTidy; beforeTidy = null; prev(); b.textContent = t('songs.editor.tidy'); m.hidden = true; return; }
+    if (!$('#sheet').value.trim()) return toast(t('songs.editor.tidyNeedSheet'));
+    b.disabled = true; m.hidden = false; m.textContent = t('songs.editor.tidying');
     const old = $('#sheet').value;
-    const t = await tidySheet(old, $('#title').value.trim(), $('#artists').value.split(',')[0].trim());
-    b.disabled = false; m.textContent = t.msg;
-    if (t.changed) { beforeTidy = old; $('#sheet').value = t.text; prev(); b.textContent = '↩ Deshacer'; }
+    const res = await tidySheet(old, $('#title').value.trim(), $('#artists').value.split(',')[0].trim());
+    b.disabled = false; m.textContent = res.msg;
+    if (res.changed) { beforeTidy = old; $('#sheet').value = res.text; prev(); b.textContent = t('songs.editor.tidyUndo'); }
   };
-  $('#sheet').addEventListener('input', () => { if (beforeTidy != null) { beforeTidy = null; $('#tidy').textContent = '✨ Ordenar'; } });
+  $('#sheet').addEventListener('input', () => { if (beforeTidy != null) { beforeTidy = null; $('#tidy').textContent = t('songs.editor.tidy'); } });
   $('#yt').addEventListener('input', fromYoutube);
   // llegó compartido desde otra app
   const shared = isNew && sessionStorage.getItem('mi-ukulele-compartido');
@@ -994,12 +995,12 @@ export function renderEditor(el, id) {
   $('#yt').addEventListener('paste', () => setTimeout(fromYoutube, 0));
   $('#save').onclick = () => {
     const title = $('#title').value.trim();
-    if (!title) return toast('Ponle nombre a la canción');
+    if (!title) return toast(t('songs.editor.needName'));
     song.title = title;
     song.artists = $('#artists').value.split(',').map(x => x.trim()).filter(Boolean);
     song.status = $('#status').value;
     song.youtube = $('#yt').value.trim();
-    if (song.youtube && !videoId(song.youtube)) return toast('Ese enlace de YouTube no lo reconozco');
+    if (song.youtube && !videoId(song.youtube)) return toast(t('songs.editor.badYt'));
     song.tabUrl = $('#tab').value.trim();
     // otra letra (cambió el número de líneas): hay que sincronizarla de nuevo; si solo corregiste algo, se queda
     if (lyricLines(parseSheet(song.sheet || '')).length !== lyricLines(parseSheet($('#sheet').value)).length) { song.times = {}; song.timesTried = false; }
@@ -1017,11 +1018,11 @@ export function renderEditor(el, id) {
       song.id = sid;
     }
     upsertSong(song);
-    toast('Guardada');
+    toast(t('songs.editor.saved'));
     location.hash = '#/cancion/' + song.id;
   };
   $('#del')?.addEventListener('click', () => {
-    if (!confirm(`¿Borrar «${song.title}»? No se puede deshacer (salvo con un respaldo).`)) return;
+    if (!confirm(t('songs.editor.confirmDelete', { title: song.title }))) return;
     deleteSong(song.id); location.hash = '#/canciones';
   });
 }
@@ -1057,17 +1058,17 @@ function setupStage(el, api) {
       }
       // no cabe entera (pasa en teléfonos en vertical): se desplaza, y si giras el teléfono vuelve a "Toda"
       mode = 'scroll'; paint();
-      if (!warned && !localStorage.getItem('mi-ukulele-aviso-girar')) { warned = true; localStorage.setItem('mi-ukulele-aviso-girar', '1'); toast('La canción no cabe entera en esta pantalla: la voy desplazando. Gira el teléfono para verla toda.', 5000); }
+      if (!warned && !localStorage.getItem('mi-ukulele-aviso-girar')) { warned = true; localStorage.setItem('mi-ukulele-aviso-girar', '1'); toast(t('songs.stage.rotateHint'), 5000); }
     }
     // tu tamaño elegido; las líneas largas bajan de renglón con su acorde (solo se achica si un trozo no cabe)
     let px = size; sh.style.fontSize = px + 'px';
     while (px > 12 && sh.scrollWidth > sh.clientWidth + 1) { px -= 1; sh.style.fontSize = px + 'px'; }
   };
   const paintPlay = on => { $('#sPlay').innerHTML = icon(on ? 'pausa' : 'play'); };
-  const loop = t => {
+  const loop = ts => {
     raf = requestAnimationFrame(loop);
-    if (lastT) sh.scrollTop += speed * (t - lastT) / 1000;
-    lastT = t;
+    if (lastT) sh.scrollTop += speed * (ts - lastT) / 1000;
+    lastT = ts;
     if (sh.scrollTop + sh.clientHeight >= sh.scrollHeight - 1) { stopAuto(); api.onEnd?.(); }
   };
   const startAuto = () => { auto = true; layout(); lastT = 0; raf = requestAnimationFrame(loop); paintPlay(true); };
@@ -1083,7 +1084,7 @@ function setupStage(el, api) {
       if (playing) return api.player.pauseVideo();
       api.player.playVideo();
       // los celulares no dejan que un botón de afuera arranque el video la primera vez
-      setTimeout(() => { if (open && ![1, 3].includes(api.player.getPlayerState?.())) toast('Toca el video una vez para que empiece (el celular lo pide). Después este botón lo controla.', 6000); }, 1200);
+      setTimeout(() => { if (open && ![1, 3].includes(api.player.getPlayerState?.())) toast(t('songs.stage.tapVideo'), 6000); }, 1200);
       return;
     }
     auto ? stopAuto() : startAuto();

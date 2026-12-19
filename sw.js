@@ -1,9 +1,9 @@
 // Funciona sin internet. Al instalarse guarda toda la app; después, para cada archivo,
 // intenta la red (para tener lo más nuevo) y si tarda más de 3 s o no hay red, usa la copia.
-const CACHE = 'mi-ukulele-v3';
+const CACHE = 'mi-ukulele-v4';
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'icon.svg', 'icon-maskable.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'css/app.css',
-  ...['app', 'audio', 'chords', 'cleanup', 'config', 'icons', 'listen', 'packs', 'seed', 'sheet', 'store', 'strum', 'tabs', 'tempo', 'theme', 'ui', 'voice', 'welcome', 'whisper-worker', 'youtube'].map(f => `js/${f}.js`),
+  './', 'index.html', 'manifest.webmanifest', 'manifest.en.webmanifest', 'icon.svg', 'icon-maskable.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'css/app.css',
+  ...['app', 'audio', 'chords', 'cleanup', 'config', 'i18n', 'icons', 'listen', 'packs', 'seed', 'sheet', 'store', 'strum', 'tabs', 'tempo', 'theme', 'ui', 'voice', 'welcome', 'whisper-worker', 'youtube', 'lang/es', 'lang/en'].map(f => `js/${f}.js`),
   ...['chords', 'ear', 'game', 'home', 'songs', 'tuner'].map(f => `js/views/${f}.js`),
 ];
 self.addEventListener('install', e => {

@@ -2,7 +2,7 @@
 # para que el navegador siempre cargue la versión más nueva.
 # Además hace de puente con ukulele-tabs.com (el navegador no puede leer esa web directo):
 #   /api/tab?url=...      trae el cifrado de una página de ukulele-tabs como texto
-#   /api/tabsearch?q=...  busca canciones en ukulele-tabs
+#   /api/tabsearch?q=...  busca canciones en ukulele-tabs (&lang=en: en sus páginas en inglés)
 #   /api/ytsearch?q=...   busca videos en YouTube (sin clave de API)
 #   /api/ytinfo?id=...    título y canal de un video (oEmbed de YouTube)
 # Uso: python serve.py   (y abre http://localhost:8790)
@@ -18,29 +18,36 @@ SITE = 'https://www.ukulele-tabs.com'
 UA = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) MiUkulele/1.0'}
 
 
+class Coded(Exception):
+    # error con un código que la app traduce (js/tabs.js): pausa, solo-ukulele-tabs, sin-cifrado
+    def __init__(self, code, msg):
+        super().__init__(msg)
+        self.code = code
+
+
 def get(url):
     host = urllib.parse.urlparse(url).netloc.replace('www.', '')
-    pausa = f'{host} pidió una pausa por muchas búsquedas seguidas. Intenta en unos minutos.'
+    pausa = Coded('pausa', f'{host} pidió una pausa por muchas búsquedas seguidas. Intenta en unos minutos.')
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=15) as r:
             text = r.read().decode('utf-8', 'replace')
     except urllib.error.HTTPError as e:
         if e.code == 429:
-            raise RuntimeError(pausa)
+            raise pausa
         raise
     if len(text) < 20000 and re.search(r'captcha|unusual traffic|tráfico inusual', text, re.I):
-        raise RuntimeError(pausa)
+        raise pausa
     return text
 
 
 def tab_text(url):
     p = urllib.parse.urlparse(url)
     if p.scheme != 'https' or p.netloc not in ('www.ukulele-tabs.com', 'ukulele-tabs.com'):
-        raise ValueError('Solo páginas de ukulele-tabs.com')
+        raise Coded('solo-ukulele-tabs', 'Solo páginas de ukulele-tabs.com')
     page = get(url)
     m = re.search(r'<pre[^>]*>(.*?)</pre>', page, re.S)
     if not m:
-        raise ValueError('No encontré el cifrado en esa página')
+        raise Coded('sin-cifrado', 'No encontré el cifrado en esa página')
     t = re.sub(r'<br\s*/?>', '\n', m.group(1))
     t = re.sub(r'<[^>]+>', '', t)
     t = html.unescape(t).replace('\xa0', ' ').replace('\r', '')
@@ -50,20 +57,28 @@ def tab_text(url):
     return {'text': t, 'title': html.unescape(title.group(1).strip()) if title else ''}
 
 
-def tab_search(q):
-    page = get(f'{SITE}/es/busqueda-acordes-ukulele.html?find=' + urllib.parse.quote_plus(q))
+# El sitio tiene las mismas canciones en varios idiomas; solo cambia la página alrededor del cifrado.
+SEARCH = {
+    'es': ('/es/busqueda-acordes-ukulele.html', r'href="(/es/tablaturas/[^"]+-uke-tab-\d+\.html)"[^>]*>([^<]+)'),
+    'en': ('/search-uke-chords.html', r'href="(/uke-songs/[^"]+-uke-tab-\d+\.html)"[^>]*>([^<]+)'),
+}
+
+
+def tab_search(q, lang='es'):
+    path, pattern = SEARCH.get(lang, SEARCH['es'])
+    page = get(f'{SITE}{path}?find=' + urllib.parse.quote_plus(q))
     out, seen = [], set()
-    for href, name in re.findall(r'href="(/es/tablaturas/[^"]+-uke-tab-\d+\.html)"[^>]*>([^<]+)', page):
+    for href, name in re.findall(pattern, page):
         if href in seen:
             continue
         seen.add(href)
-        artist = href.split('/')[3].replace('-', ' ')
+        artist = href.split('/')[-2].replace('-', ' ')
         out.append({'url': SITE + href, 'title': html.unescape(name).strip(), 'artist': artist})
     return out
 
 
-def yt_search(q):
-    page = get('https://www.youtube.com/results?hl=es&search_query=' + urllib.parse.quote_plus(q))
+def yt_search(q, lang='es'):
+    page = get(f'https://www.youtube.com/results?hl={"en" if lang == "en" else "es"}&search_query=' + urllib.parse.quote_plus(q))
     m = re.search(r'var ytInitialData = (\{.*?\});</script>', page, re.S)
     if not m:
         return []
@@ -105,13 +120,13 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 vid = re.sub(r'[^\w-]', '', q['id'][0])[:11]
                 data, code = json.loads(get('https://www.youtube.com/oembed?format=json&url=' + urllib.parse.quote('https://www.youtube.com/watch?v=' + vid))), 200
             elif u.path == '/api/ytsearch':
-                data, code = yt_search(q['q'][0]), 200
+                data, code = yt_search(q['q'][0], q.get('lang', ['es'])[0]), 200
             elif u.path == '/api/tabsearch':
-                data, code = tab_search(q['q'][0]), 200
+                data, code = tab_search(q['q'][0], q.get('lang', ['es'])[0]), 200
             else:
                 data, code = {'error': 'no existe'}, 404
         except Exception as e:
-            data, code = {'error': str(e)}, 502
+            data, code = {'error': str(e), 'code': getattr(e, 'code', '')}, 502
         body = json.dumps(data, ensure_ascii=False).encode('utf-8')
         self.send_response(code)
         self.send_header('Content-Type', 'application/json; charset=utf-8')

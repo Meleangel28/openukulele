@@ -1,6 +1,7 @@
 // Tempo de la canción (pulsos por minuto) desde Deezer: su API da el «bpm» de cada canción.
 // Deezer no deja leerla con fetch desde otra página, pero sí con JSONP (un <script>), así que
 // funciona sin puente ni clave.
+import { t } from './i18n.js';
 const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 function jsonp(url) {
@@ -8,9 +9,9 @@ function jsonp(url) {
     const cb = 'dz' + Math.random().toString(36).slice(2);
     const s = document.createElement('script');
     const done = () => { delete window[cb]; s.remove(); clearTimeout(timer); };
-    const timer = setTimeout(() => { done(); reject(new Error('Deezer no respondió')); }, 8000);
+    const timer = setTimeout(() => { done(); reject(new Error(t('tempo.noAnswer'))); }, 8000);
     window[cb] = d => { done(); resolve(d); };
-    s.onerror = () => { done(); reject(new Error('Deezer no respondió')); };
+    s.onerror = () => { done(); reject(new Error(t('tempo.noAnswer'))); };
     s.src = url + (url.includes('?') ? '&' : '?') + 'output=jsonp&callback=' + cb;
     document.head.appendChild(s);
   });

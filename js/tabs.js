@@ -1,6 +1,7 @@
 // Trae cifrados de ukulele-tabs.com y busca videos a través de un puente: el servidor local
 // (serve.py) o, si la app está publicada, el puente en internet (bridge/worker.js).
 import { BRIDGE } from './config.js';
+import { t, lang } from './i18n.js';
 // los apóstrofos se quitan sin dejar espacio: «Kamakawiwoʻole» = «kamakawiwoole»
 const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’ʻ`´]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const words = s => norm(s).split(' ').filter(w => w.length > 1 || /\d/.test(w));
@@ -11,7 +12,13 @@ async function tryBase(b, path) {
   try { r = await fetch(b + path); } catch { return null; }
   if (!(r.headers.get('content-type') || '').includes('json')) return null; // aquí no hay puente
   const data = await r.json();
-  if (!r.ok) throw new Error(/429/.test(data.error || '') ? 'la página pidió una pausa por muchas búsquedas seguidas; intenta en unos minutos' : data.error || 'error');
+  if (!r.ok) {
+    // «pausa»: el sitio frenó por muchas búsquedas seguidas (el puente lo avisa con 429 o con esa palabra)
+    // los puentes nuevos mandan un código; los viejos, solo el texto en español
+    const code = data.code || (/429|pausa/.test(data.error || '') ? 'pausa' : '');
+    const known = { pausa: 'tabs.paused', 'solo-ukulele-tabs': 'tabs.onlySite', 'sin-cifrado': 'tabs.noSheet' }[code];
+    throw Object.assign(new Error(known ? t(known) : data.error || 'error'), { code });
+  }
   return data;
 }
 async function api(path) {
@@ -29,7 +36,7 @@ async function api(path) {
 // Busca el video en YouTube y ordena: primero las versiones oficiales, de audio o con letra;
 // al final las en vivo, covers, tutoriales y karaokes.
 export async function searchVideos(title, artist = '') {
-  const list = await api('/api/ytsearch?q=' + encodeURIComponent(`${title} ${artist}`.trim()));
+  const list = await api('/api/ytsearch?q=' + encodeURIComponent(`${title} ${artist}`.trim()) + (lang === 'en' ? '&lang=en' : ''));
   const tw = words(title), aw = words(artist);
   const bad = /\b(live|en vivo|cover|tutorial|karaoke|reacci|reaction|remix|slowed|speed|8d|instrumental|como tocar|acordes|chords|lesson)\b/;
   const good = /\b(official|oficial|audio|lyric|lyrics|letra)\b/;
@@ -90,7 +97,8 @@ export const fetchTab = url => api('/api/tab?url=' + encodeURIComponent(url));
 // Busca la canción y ordena los resultados por parecido con título y artista.
 export async function searchTabs(title, artist = '') {
   // el buscador del sitio solo entiende el título (con el artista no devuelve nada)
-  const res = await api('/api/tabsearch?q=' + encodeURIComponent(title.replace(/[-_]+/g, ' ')));
+  // en inglés se buscan las páginas en inglés del sitio (mismo cifrado, la página alrededor en inglés)
+  const res = await api('/api/tabsearch?q=' + encodeURIComponent(title.replace(/[-_]+/g, ' ')) + (lang === 'en' ? '&lang=en' : ''));
   const tw = words(title), aw = words(artist);
   const score = r => {
     const rt = words(r.title), ra = words(r.artist);
@@ -123,8 +131,8 @@ export async function findSheet(song, { onStep } = {}) {
       const r = await prepare(c.url);
       if (!best || r.quality.score > best.quality.score) best = r;
       if (r.quality.ok) break;
-    } catch (e) { if (e.message === 'sin-servidor' || /pausa|429/.test(e.message)) throw e; lastErr = e; }
+    } catch (e) { if (e.message === 'sin-servidor' || e.code === 'pausa') throw e; lastErr = e; }
   }
-  if (!best) throw lastErr || new Error('No pude traer el cifrado');
+  if (!best) throw lastErr || new Error(t('tabs.fetchFailed'));
   return { ...best, alts };
 }

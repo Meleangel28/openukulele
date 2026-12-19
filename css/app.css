@@ -96,6 +96,8 @@ a { color: var(--accent); }
 .brand { font: var(--title-w) 1.45rem/1 var(--font-title); margin: 0; display: flex; align-items: center; gap: 8px; color: var(--ink); }
 .brand svg { width: 30px; height: 30px; }
 .streak { margin-left: auto; font-weight: 700; color: var(--accent); }
+.langbtn { border: 0; background: var(--surface2); min-width: 44px; height: 44px; padding: 0 14px; border-radius: 22px; cursor: pointer; font-weight: 800; font-size: .9rem; color: var(--ink); white-space: nowrap; }
+@media (max-width: 420px) { .topbar { gap: 8px; } .brand { font-size: 1.25rem; white-space: nowrap; } .streak { font-size: .85rem; text-align: right; line-height: 1.1; min-width: 0; } .langbtn { padding: 0 10px; } }
 .mode { border: 0; background: var(--surface2); width: 44px; height: 44px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
 
 .view { max-width: 1000px; margin: 0 auto; padding: 8px max(16px, 4vw) 24px; }
@@ -844,7 +846,7 @@ body.staging .sd-dock { display: none; }
 .stage-now { transition: opacity .25s; }
 .stage-now.paused { opacity: .45; }
 .stage-now.paused .sn-now .sn-k { font-size: 0; }
-.stage-now.paused .sn-now .sn-k::before { content: 'En pausa'; font-size: .62rem; }
+.stage-now.paused .sn-now .sn-k::before { content: var(--t-paused, 'En pausa'); font-size: .62rem; }
 /* Editor: título del cifrado con el botón «Ordenar» */
 .sheet-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .sheet-head label { flex: 1; }

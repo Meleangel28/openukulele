@@ -2,6 +2,7 @@
 // Primero usa el reconocedor de Chrome (rápido, casi instantáneo). Si Chrome falla o no te
 // entiende, cambia solo a Whisper, que corre dentro del navegador (más lento, pero no depende de Chrome).
 import { startMic, stopMic, tapAudio } from './audio.js';
+import { t } from './i18n.js';
 
 const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ' ]+/g, ' ');
 const toks = s => norm(s).split(/\s+/).filter(w => w.length > 1);
@@ -43,8 +44,8 @@ const GOT = 'mi-ukulele-voz-bajado';
 function okToDownload() {
   if (ready || localStorage.getItem(GOT) === MODEL) return true;
   const mb = MODEL === TINY ? 40 : 80;
-  const saver = navigator.connection?.saveData ? '\n\nTienes activado el ahorro de datos: mejor hazlo con wifi.' : '';
-  return confirm(`Para seguir tu voz necesito bajar un reconocedor de unos ${mb} MB (una sola vez; después funciona sin internet).${saver}\n\n¿Lo bajo ahora?`);
+  const saver = navigator.connection?.saveData ? '\n\n' + t('voice.saveData') : '';
+  return confirm(t('voice.download', { mb }) + saver + '\n\n' + t('voice.downloadAsk'));
 }
 const whenReady = () => ready ? Promise.resolve() : new Promise(r => readyWaiters.push(r));
 
@@ -106,13 +107,13 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
       if (times.length >= 3 && avg > 2500 && MODEL === BASE) {
         MODEL = TINY; localStorage.setItem('mi-ukulele-voz-modelo', 'tiny');
         worker.terminate(); worker = null; ready = false; busy = false; times.length = 0;
-        onState('Tu computadora va lenta con este reconocedor: cambio a uno más ligero…', 'on');
+        onState(t('voice.slow'), 'on');
         getWorker().addEventListener('message', onText);
-        whenReady().then(() => on && onState('Te escucho (reconocedor ligero). Canta…', 'on'));
+        whenReady().then(() => on && onState(t('voice.listeningLight'), 'on'));
         return;
       }
     }
-    if (m.type === 'error') { busy = false; onState('El reconocedor de voz falló: ' + m.message, 'on'); return; }
+    if (m.type === 'error') { busy = false; onState(t('voice.failed', { msg: m.message }), 'on'); return; }
     if (m.type !== 'text') return;
     busy = false;
     if (!on) return;
@@ -161,7 +162,7 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
     };
     r.onerror = e => {
       if (rec !== r || e.error === 'no-speech' || e.error === 'aborted') return;
-      if (e.error === 'not-allowed') { on = false; onState('El navegador no deja usar el micrófono: revisa el permiso.', 'off'); return; }
+      if (e.error === 'not-allowed') { on = false; onState(t('voice.notAllowed'), 'off'); return; }
       startWhisper(); // red, idioma no disponible, etc.
     };
     r.onend = () => { if (on && rec === r) try { r.start(); } catch { } };
@@ -171,15 +172,15 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
   async function startWhisper() {
     if (engine === 'whisper' || engine === 'none') return;
     if (rec) { const r = rec; rec = null; try { r.abort(); } catch { } }
-    if (!micOpen && !(await openTap())) { engine = 'none'; onState('No pude usar el micrófono: revisa el permiso del navegador.', 'off'); return; }
-    if (!okToDownload()) { engine = 'none'; onState('Sin reconocedor de voz: toca la línea donde vas y la letra sigue con el video.', 'off'); return; }
+    if (!micOpen && !(await openTap())) { engine = 'none'; onState(t('voice.noMic'), 'off'); return; }
+    if (!okToDownload()) { engine = 'none'; onState(t('voice.none'), 'off'); return; }
     engine = 'whisper';
     const w = getWorker();
     w.addEventListener('message', onText);
-    progressCb = m => on && onState(`Chrome no me deja reconocer tu voz: uso mi propio reconocedor (se descarga una sola vez, ${m.mb} MB): ${m.pct}%`, 'on');
-    if (!ready) onState('Chrome no me deja reconocer tu voz: preparo mi propio reconocedor…', 'on');
+    progressCb = m => on && onState(t('voice.ownProgress', { mb: m.mb, pct: m.pct }), 'on');
+    if (!ready) onState(t('voice.ownPreparing'), 'on');
     await whenReady();
-    if (on && engine === 'whisper') { lastHeard = Date.now(); onState('Te escucho (reconocedor propio, va con 1–2 s de retraso). Canta…', 'on'); }
+    if (on && engine === 'whisper') { lastHeard = Date.now(); onState(t('voice.listeningOwn'), 'on'); }
   }
 
   return {
@@ -190,19 +191,19 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
       // En Android, si la app abre su propio micrófono a la vez que el reconocedor de Chrome,
       // los dos chocan: Chrome entiende tarde o falla. Ahí se le deja el micrófono entero a Chrome.
       if (!(chrome && ANDROID)) {
-        if (!(await openTap())) { on = false; onState('No pude usar el micrófono: revisa el permiso del navegador.', 'off'); return; }
+        if (!(await openTap())) { on = false; onState(t('voice.noMic'), 'off'); return; }
       }
       if (!on) { closeTap(); return; }
       if (chrome) {
         startChrome();
-        onState('Te escucho. Canta… (si se pierde, toca la línea donde vas)', 'on');
+        onState(t('voice.listening'), 'on');
       } else startWhisper();
       timer = setInterval(() => {
         tick();
         const quiet = Date.now() - lastHeard;
         // Chrome no devuelve nada aunque la barrita muestra que cantas: pasar a Whisper
         if (on && engine === 'chrome' && quiet > 12000 && Date.now() - lastLoud < 3000) startWhisper();
-        if (on && engine === 'whisper' && ready && quiet > 20000) onState('Te oigo pero no te entiendo. Toca ▶ para oír lo que me está llegando.', 'on');
+        if (on && engine === 'whisper' && ready && quiet > 20000) onState(t('voice.cantUnderstand'), 'on');
       }, 250);
     },
     stop() {

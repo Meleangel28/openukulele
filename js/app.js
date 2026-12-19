@@ -12,6 +12,7 @@ import { icon } from './icons.js';
 import { maybeWelcome } from './welcome.js';
 import { playFanfare } from './audio.js';
 import { toggleMode } from './theme.js';
+import { t, tn, lang, setLang, translateDom } from './i18n.js';
 
 const view = document.getElementById('view');
 // alto de la barra de arriba: las barras fijas (micrófono) se pegan justo debajo
@@ -19,12 +20,22 @@ const setTopbarH = () => document.documentElement.style.setProperty('--topbar-h'
 setTopbarH(); addEventListener('resize', setTopbarH);
 let cleanup = null;
 
-const TABS = [['inicio', 'hoy', 'Hoy'], ['afinador', 'afinador', 'Afinador'], ['canciones', 'canciones', 'Canciones'], ['acordes', 'acordes', 'Acordes'], ['juego', 'juego', 'Juego']];
+translateDom();
+// textos que pone el CSS (content: var(--t-…))
+document.documentElement.style.setProperty('--t-paused', JSON.stringify(t('app.css.paused')));
+const TABS = [['inicio', 'hoy', t('app.tab.home')], ['afinador', 'afinador', t('app.tab.tuner')], ['canciones', 'canciones', t('app.tab.songs')], ['acordes', 'acordes', t('app.tab.chords')], ['juego', 'juego', t('app.tab.game')]];
 document.getElementById('tabbar').innerHTML = TABS.map(([t, i, l]) => `<a href="#/${t}" data-tab="${t}">${icon(i)}${l}</a>`).join('');
 const modeBtn = document.getElementById('mode');
 const paintMode = () => { modeBtn.innerHTML = icon(document.documentElement.dataset.modo === 'oscuro' ? 'sol' : 'luna'); };
 modeBtn.onclick = () => { toggleMode(); paintMode(); };
 paintMode();
+// Idioma: un toque cambia entre español e inglés (la página se vuelve a cargar en el otro idioma)
+const langBtn = document.getElementById('lang');
+const other = lang === 'es' ? 'en' : 'es';
+langBtn.textContent = t('app.lang.other'); // el nombre del otro idioma, escrito en ese idioma
+langBtn.lang = other;
+langBtn.title = t('app.lang.switch');
+langBtn.onclick = () => setLang(other);
 
 const routes = [
   [/^inicio$/, 'home', (v, m) => v.renderHome(view), 'inicio'],
@@ -40,7 +51,7 @@ const routes = [
 
 const paintStreak = () => {
   const n = streak();
-  document.getElementById('streak').textContent = n ? `${n} ${n === 1 ? 'día seguido' : 'días seguidos'}` : '';
+  document.getElementById('streak').textContent = n ? tn('app.streak', n) : '';
 };
 let routeGen = 0;
 async function route() {
@@ -55,7 +66,7 @@ async function route() {
   document.querySelectorAll('.tabbar a').forEach(a => a.classList.toggle('active', a.dataset.tab === tab));
   let v;
   try { v = await V[mod](); }
-  catch { if (g === routeGen) view.innerHTML = '<p class="card">No pude abrir esta pantalla. Revisa tu conexión y vuelve a intentar.</p>'; return; }
+  catch { if (g === routeGen) view.innerHTML = `<p class="card">${t('app.loadError')}</p>`; return; }
   if (g !== routeGen) return; // ya pediste otra pantalla mientras esta cargaba
   cleanup = fn(v, path.match(re));
   window.scrollTo(0, prevScroll);

@@ -1,16 +1,17 @@
 // Grupos de acordes que usan los juegos (contrarreloj, oído y reto del día).
 import { findChord } from './chords.js';
+import { t } from './i18n.js';
 import { state, songChords, hardChanges } from './store.js';
 
 export const PACKS = [
-  { id: 'primeros', name: 'Primeros pasos', chords: ['C', 'Am', 'F', 'G'] },
-  { id: 'do', name: 'Tonalidad de Do', chords: ['C', 'G', 'Am', 'F', 'Em', 'Dm'] },
-  { id: 'sol', name: 'Tonalidad de Sol', chords: ['G', 'C', 'D', 'Em', 'Am'] },
-  { id: 'fa', name: 'Tonalidad de Fa', chords: ['F', 'Bb', 'C', 'Dm', 'Gm'] },
-  { id: 're', name: 'Tonalidad de Re', chords: ['D', 'G', 'A', 'Bm', 'Em', 'A7'] },
-  { id: 'la', name: 'Tonalidad de La', chords: ['A', 'D', 'E7', 'F#m', 'Bm'] },
-  { id: 'menores', name: 'Menores', chords: ['Am', 'Dm', 'Em', 'Gm', 'Bm'] },
-  { id: 'septimas', name: 'Séptimas', chords: ['C7', 'G7', 'D7', 'A7', 'E7'] },
+  { id: 'primeros', name: t('packs.primeros'), chords: ['C', 'Am', 'F', 'G'] },
+  { id: 'do', name: t('packs.do'), chords: ['C', 'G', 'Am', 'F', 'Em', 'Dm'] },
+  { id: 'sol', name: t('packs.sol'), chords: ['G', 'C', 'D', 'Em', 'Am'] },
+  { id: 'fa', name: t('packs.fa'), chords: ['F', 'Bb', 'C', 'Dm', 'Gm'] },
+  { id: 're', name: t('packs.re'), chords: ['D', 'G', 'A', 'Bm', 'Em', 'A7'] },
+  { id: 'la', name: t('packs.la'), chords: ['A', 'D', 'E7', 'F#m', 'Bm'] },
+  { id: 'menores', name: t('packs.menores'), chords: ['Am', 'Dm', 'Em', 'Gm', 'Bm'] },
+  { id: 'septimas', name: t('packs.septimas'), chords: ['C7', 'G7', 'D7', 'A7', 'E7'] },
 ];
 
 // tus canciones en proceso o puliendo que ya tienen cifrado: cada una es un grupo con sus acordes
@@ -21,11 +22,16 @@ export function songPacks() {
     .filter(p => p.chords.length >= 2);
 }
 
+// Nombre para mostrar de un grupo guardado: los retos viejos solo guardaron el nombre en español,
+// los nuevos guardan también el id; así se muestra en el idioma elegido.
+const LEGACY = { 'Primeros pasos': 'primeros', 'Tonalidad de Do': 'do', 'Tonalidad de Sol': 'sol', 'Tonalidad de Fa': 'fa', 'Tonalidad de Re': 're', 'Tonalidad de La': 'la', 'Menores': 'menores', 'Séptimas': 'septimas' };
+export const packNameOf = (id, stored = '') => PACKS.find(p => p.id === (id || LEGACY[stored]))?.name || stored;
+
 // tus 5 cambios más lentos (los mide el contrarreloj): el juego te los pone en ese orden
 export function hardPack() {
   const pairs = hardChanges(5);
   if (!pairs.length) return null;
-  return { id: 'dificiles', name: 'Tus cambios difíciles', chords: [...new Set(pairs.flatMap(p => [p.from, p.to]))], pairs, hard: true };
+  return { id: 'dificiles', name: t('packs.dificiles'), chords: [...new Set(pairs.flatMap(p => [p.from, p.to]))], pairs, hard: true };
 }
 
 

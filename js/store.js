@@ -2,15 +2,16 @@
 import { SEED_SONGS, SEED_VERSION } from './seed.js';
 import { CHORDS, findChord } from './chords.js';
 import { parseSheet } from './sheet.js';
+import { t, tn, num } from './i18n.js';
 
 const KEY = 'mi-ukulele-v1';
 const DAY = 86400000;
 
 export const STATUSES = [
-  { id: 'por-comenzar', label: 'Por comenzar' },
-  { id: 'en-proceso', label: 'En proceso' },
-  { id: 'puliendo', label: 'Aprendida, puliendo' },
-  { id: 'aprendida', label: 'Aprendida' },
+  { id: 'por-comenzar', label: t('store.status.por-comenzar') },
+  { id: 'en-proceso', label: t('store.status.en-proceso') },
+  { id: 'puliendo', label: t('store.status.puliendo') },
+  { id: 'aprendida', label: t('store.status.aprendida') },
 ];
 export const statusLabel = id => STATUSES.find(s => s.id === id)?.label || id;
 
@@ -31,7 +32,7 @@ function load() {
   } catch {
     // datos dañados: antes de empezar de nuevo se guarda una copia, para no perder nada
     if (raw) try { localStorage.setItem(KEY + '-danado-' + new Date().toISOString().slice(0, 10), raw); } catch { }
-    setTimeout(() => announce({ icon: '⚠️', title: 'Tus datos guardados estaban dañados', text: 'Empecé de nuevo y guardé una copia de lo anterior. Si tienes un respaldo, restáuralo en Canciones.' }), 800);
+    setTimeout(() => announce({ icon: '⚠️', title: t('store.damaged.title'), text: t('store.damaged.text') }), 800);
   }
   return fresh();
 }
@@ -60,7 +61,7 @@ export function saveNow() {
   try { state.log = state.log.slice(-300); localStorage.setItem(KEY, JSON.stringify(state)); }
   catch {
     if (saveWarned) return; saveWarned = true;
-    announce({ icon: '⚠️', title: 'No pude guardar', text: 'El navegador no deja guardar más (¿modo privado o sin espacio?). Descarga un respaldo en Canciones.', sound: false });
+    announce({ icon: '⚠️', title: t('store.cantSave.title'), text: t('store.cantSave.text'), sound: false });
   }
 }
 addEventListener('pagehide', saveNow);
@@ -111,7 +112,7 @@ function weeklyGoalCheck() {
     state.freezeWeeks.push(w);
     if (state.freezes < MAX_FREEZES) {
       state.freezes++;
-      announce({ icon: '🛡️', title: 'Ganaste un protector de racha', text: `Cumpliste la meta de la semana (${WEEK_GOAL} días). Si un día no tocas, te cuida la racha.` });
+      announce({ icon: '🛡️', title: t('store.shieldEarned.title'), text: t('store.shieldEarned.text', { n: WEEK_GOAL }) });
     }
   }
 }
@@ -120,14 +121,14 @@ export function applyFreezes() {
   const set = new Set([...state.days, ...state.frozen]);
   if (!set.size || set.has(today())) return;
   const missing = [];
-  let t = dayBefore(today());
-  while (!set.has(t) && missing.length <= MAX_FREEZES) { missing.push(t); t = dayBefore(t); }
-  if (!missing.length || missing.length > state.freezes || !set.has(t)) return; // racha ya perdida o nada que cubrir
+  let d = dayBefore(today());
+  while (!set.has(d) && missing.length <= MAX_FREEZES) { missing.push(d); d = dayBefore(d); }
+  if (!missing.length || missing.length > state.freezes || !set.has(d)) return; // racha ya perdida o nada que cubrir
   state.freezes -= missing.length;
   state.frozen.push(...missing);
   state.freezeUsed = (state.freezeUsed || 0) + missing.length;
   save();
-  setTimeout(() => announce({ icon: '🛡️', title: 'Tu protector salvó la racha', text: missing.length === 1 ? 'Ayer no tocaste, pero la racha sigue.' : `No tocaste ${missing.length} días, pero la racha sigue.` }), 600);
+  setTimeout(() => announce({ icon: '🛡️', title: t('store.shieldUsed.title'), text: missing.length === 1 ? t('store.shieldUsed.text1') : t('store.shieldUsed.textN', { n: missing.length }) }), 600);
 }
 
 // avisos (logros, protectores): la app los muestra
@@ -145,7 +146,7 @@ export function chordInfo(name) {
   else status = 'mastered';
   return { status, rec: r, days };
 }
-export const CHORD_STATUS_LABEL = { never: 'Nunca tocado', learning: 'Aprendiendo', mastered: 'Dominado', rusty: 'Oxidándose' };
+export const CHORD_STATUS_LABEL = { never: t('store.chord.never'), learning: t('store.chord.learning'), mastered: t('store.chord.mastered'), rusty: t('store.chord.rusty') };
 
 // result: 'good' | 'hard'   ms: tiempo en armarlo (opcional)
 export function reviewChord(name, result, ms = null) {
@@ -204,11 +205,11 @@ export function songStars(song) {
   const clean = cs.filter(c => (state.chords[c]?.detected || 0) >= STAR_CLEAN);
   const dirty = cs.filter(c => !clean.includes(c));
   const steps = [
-    { title: 'La tocaste', done: (song.fullPlays || 0) >= 1 || days.length >= 1, text: 'Tócala completa en «Tocar la canción» (modo escenario), hasta el final', have: 'todavía no' },
-    { title: 'Acordes limpios', done: cs.length > 0 && !dirty.length, text: `Que el micrófono reconozca cada uno de sus acordes ${STAR_CLEAN} veces`, have: cs.length ? `${clean.length}/${cs.length} acordes${dirty.length ? ' · faltan ' + dirty.slice(0, 4).join(', ') : ''}` : 'necesita cifrado' },
-    { title: 'Cambios rápidos', done: can && lv(id) >= STAR_LEVEL, text: `Llega al nivel ${STAR_LEVEL} del contrarreloj con sus acordes`, have: can ? `nivel ${lv(id) || 0}` : 'necesita cifrado', href: can ? `#/juego/reloj/${id}` : '' },
-    { title: 'De memoria', done: can && lv(id + ':memoria') >= STAR_LEVEL, text: `Llega al nivel ${STAR_LEVEL} en modo memoria (sin diagramas)`, have: can ? `nivel ${lv(id + ':memoria') || 0}` : 'necesita cifrado', href: can ? `#/juego/reloj/${id}/memoria` : '' },
-    { title: 'Dominada', done: days.length >= STAR_DAYS && span >= STAR_SPAN, text: `Tócala completa en ${STAR_DAYS} días distintos, con al menos ${STAR_SPAN} días entre el primero y el último: así sabemos que no se te olvidó`, have: `${Math.min(days.length, STAR_DAYS)}/${STAR_DAYS} días${days.length ? ` · ${span} de ${STAR_SPAN} días de distancia` : ''}` },
+    { title: t('store.star.played.title'), done: (song.fullPlays || 0) >= 1 || days.length >= 1, text: t('store.star.played.text'), have: t('store.star.played.have') },
+    { title: t('store.star.clean.title'), done: cs.length > 0 && !dirty.length, text: t('store.star.clean.text', { n: STAR_CLEAN }), have: cs.length ? t('store.star.clean.have', { clean: clean.length, total: cs.length }) + (dirty.length ? t('store.star.clean.missing', { list: dirty.slice(0, 4).join(', ') }) : '') : t('store.star.needSheet') },
+    { title: t('store.star.fast.title'), done: can && lv(id) >= STAR_LEVEL, text: t('store.star.fast.text', { n: STAR_LEVEL }), have: can ? t('store.star.level', { n: lv(id) || 0 }) : t('store.star.needSheet'), href: can ? `#/juego/reloj/${id}` : '' },
+    { title: t('store.star.memory.title'), done: can && lv(id + ':memoria') >= STAR_LEVEL, text: t('store.star.memory.text', { n: STAR_LEVEL }), have: can ? t('store.star.level', { n: lv(id + ':memoria') || 0 }) : t('store.star.needSheet'), href: can ? `#/juego/reloj/${id}/memoria` : '' },
+    { title: t('store.star.mastered.title'), done: days.length >= STAR_DAYS && span >= STAR_SPAN, text: t('store.star.mastered.text', { days: STAR_DAYS, span: STAR_SPAN }), have: t('store.star.mastered.have', { n: Math.min(days.length, STAR_DAYS), total: STAR_DAYS }) + (days.length ? t('store.star.mastered.span', { span, total: STAR_SPAN }) : '') },
   ];
   return { n: steps.filter(x => x.done).length, steps };
 }
@@ -219,7 +220,7 @@ export function syncStatus(song) {
   else if (n >= 1 && song.status === 'por-comenzar') song.status = 'en-proceso';
   return song.status !== before;
 }
-export const starsHTML = n => `<span class="stars" title="${n} de ${STAR_MAX} estrellas">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
+export const starsHTML = n => `<span class="stars" title="${t('store.starsTitle', { n, max: STAR_MAX })}">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'on' : ''}">★</i>`).join('')}</span>`;
 
 // ---------- Cambios entre acordes (los mide el contrarreloj) ----------
 export function recordChange(from, to, secs) {
@@ -253,43 +254,43 @@ const totalDetected = s => Object.values(s.chords).reduce((a, r) => a + (r.detec
 const hourIn = (s, test) => s.log.some(e => test(new Date(e.at).getHours()));
 // De más fácil a más difícil: así se ven en Hoy (los ganados van primero).
 export const ACHIEVEMENTS = [
-  { id: 'primer-acorde', icon: '🎸', title: 'Primer acorde', text: 'El micrófono reconoció tu primer acorde', test: s => Object.values(s.chords).some(r => r.detected) },
-  { id: 'reto-1', icon: '📅', title: 'Primer reto', text: 'Jugaste un reto del día', test: s => Object.keys(s.daily).length >= 1 },
-  { id: 'racha-3', icon: '🔥', title: 'Tres seguidos', text: '3 días seguidos tocando', test: () => streak() >= 3 },
-  { id: 'f-limpio', icon: '🧗', title: 'F limpio', text: 'Tocaste un F que el micrófono reconoció', test: s => !!s.chords.F?.detected },
-  { id: 'primera-cancion', icon: '🎵', title: 'Primera canción', text: 'Una canción con su primera estrella', test: s => s.songs.some(x => songStars(x).n >= 1) },
-  { id: 'cinco-dominados', icon: '📗', title: 'Cinco dominados', text: '5 acordes dominados', test: () => dominated() >= 5 },
-  { id: 'reloj-5', icon: '⏱️', title: 'Nivel 5', text: 'Nivel 5 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 5 },
-  { id: 'meta-semana', icon: '🛡️', title: 'Meta semanal', text: `Tocaste ${WEEK_GOAL} días en una semana`, test: s => s.freezeWeeks.length > 0 },
-  { id: 'cien-acordes', icon: '💯', title: 'Cien acordes', text: 'El micrófono te reconoció 100 acordes en total', test: s => totalDetected(s) >= 100 },
-  { id: 'madrugador', icon: '🌅', title: 'Madrugador', text: 'Practicaste antes de las 8 de la mañana', test: s => hourIn(s, h => h >= 4 && h < 8) },
-  { id: 'noctambulo', icon: '🦉', title: 'Noctámbulo', text: 'Practicaste después de las 11 de la noche', test: s => hourIn(s, h => h >= 23 || h < 4) },
-  { id: 'racha-7', icon: '🔥', title: 'Semana completa', text: '7 días seguidos tocando', test: () => streak() >= 7 },
-  { id: 'rayo', icon: '⚡', title: 'Rayo', text: 'Un cambio de acorde en menos de 1 segundo', test: s => Object.values(s.changes).some(r => r.best < 1) },
-  { id: 'oido-5', icon: '👂', title: 'Buen oído', text: 'Nivel 5 entrenando el oído', test: s => maxLevel(s.earRecords) >= 5 },
-  { id: 'sin-mirar', icon: '🧠', title: 'Sin mirar', text: 'Nivel 3 en modo memoria (sin diagramas)', test: s => Object.entries(s.timeRecords).some(([k, r]) => k.endsWith(':memoria') && lvlOf(r) >= 3) },
-  { id: 'libro-1', icon: '📚', title: 'Libro 1 completo', text: 'Todos los acordes del Libro 1 dominados', test: () => bookDone(1) },
-  { id: 'diez-dominados', icon: '📘', title: 'Diez dominados', text: '10 acordes dominados', test: () => dominated() >= 10 },
-  { id: 'explorador', icon: '🗺️', title: 'Explorador', text: 'Tocaste 20 acordes distintos', test: s => Object.values(s.chords).filter(r => r.detected).length >= 20 },
-  { id: 'salvado', icon: '🪂', title: 'Salvado', text: 'Un protector salvó tu racha', test: s => (s.freezeUsed || 0) > 0 },
-  { id: 'reto-7', icon: '🗓️', title: 'Siete retos', text: 'Jugaste 7 retos del día', test: s => Object.keys(s.daily).length >= 7 },
-  { id: 'racha-14', icon: '🔥', title: 'Dos semanas', text: '14 días seguidos tocando', test: () => streak() >= 14 },
-  { id: 'tres-estrellas', icon: '🌟', title: 'Cinco estrellas', text: 'Una canción con las 5 estrellas: dominada', test: s => s.songs.some(x => songStars(x).n >= STAR_MAX) },
-  { id: 'repertorio', icon: '🎶', title: 'Repertorio', text: '5 canciones aprendidas', test: s => s.songs.filter(x => x.status === 'aprendida').length >= 5 },
-  { id: 'cincuenta-seguidos', icon: '🎯', title: 'Imparable', text: '50 acordes en una sola partida de contrarreloj', test: s => Object.values(s.timeRecords).some(r => (r.chords || 0) >= 50) },
-  { id: 'reloj-10', icon: '🚀', title: 'Nivel 10', text: 'Nivel 10 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 10 },
-  { id: 'libro-2', icon: '📙', title: 'Libro 2 completo', text: 'Todos los acordes del Libro 2 dominados', test: () => bookDone(2) },
-  { id: 'oido-100', icon: '🎧', title: 'Cien aciertos', text: '100 acordes adivinados entrenando el oído', test: s => Object.values(s.earRecords).reduce((a, r) => a + (r.correct || 0), 0) >= 100 },
-  { id: 'racha-30', icon: '🌋', title: 'Un mes sin parar', text: '30 días seguidos tocando', test: () => streak() >= 30 },
-  { id: 'dias-50', icon: '📆', title: 'Cincuenta días', text: 'Tocaste en 50 días distintos', test: s => s.days.length >= 50 },
-  { id: 'veinte-dominados', icon: '🏅', title: 'Veinte dominados', text: '20 acordes dominados', test: () => dominated() >= 20 },
-  { id: 'reto-30', icon: '🏆', title: 'Treinta retos', text: 'Jugaste 30 retos del día', test: s => Object.keys(s.daily).length >= 30 },
-  { id: 'oido-10', icon: '🦻', title: 'Oído absoluto', text: 'Nivel 10 entrenando el oído', test: s => maxLevel(s.earRecords) >= 10 },
-  { id: 'libro-3', icon: '📕', title: 'Libro 3 completo', text: 'Todos los acordes del Libro 3 dominados', test: () => bookDone(3) },
-  { id: 'reloj-15', icon: '🛸', title: 'Nivel 15', text: 'Nivel 15 en el contrarreloj', test: s => maxLevel(s.timeRecords) >= 15 },
-  { id: 'mil-acordes', icon: '🏔️', title: 'Mil acordes', text: 'El micrófono te reconoció 1000 acordes en total', test: s => totalDetected(s) >= 1000 },
-  { id: 'libro-4', icon: '🎓', title: 'Maestro', text: 'Todos los acordes del Libro 4 dominados', test: () => bookDone(4) },
-  { id: 'racha-100', icon: '👑', title: 'Cien días', text: '100 días seguidos tocando', test: () => streak() >= 100 },
+  { id: 'primer-acorde', icon: '🎸', title: t('store.ach.primer-acorde.title'), text: t('store.ach.primer-acorde.text'), test: s => Object.values(s.chords).some(r => r.detected) },
+  { id: 'reto-1', icon: '📅', title: t('store.ach.reto-1.title'), text: t('store.ach.reto-1.text'), test: s => Object.keys(s.daily).length >= 1 },
+  { id: 'racha-3', icon: '🔥', title: t('store.ach.racha-3.title'), text: t('store.ach.racha-3.text'), test: () => streak() >= 3 },
+  { id: 'f-limpio', icon: '🧗', title: t('store.ach.f-limpio.title'), text: t('store.ach.f-limpio.text'), test: s => !!s.chords.F?.detected },
+  { id: 'primera-cancion', icon: '🎵', title: t('store.ach.primera-cancion.title'), text: t('store.ach.primera-cancion.text'), test: s => s.songs.some(x => songStars(x).n >= 1) },
+  { id: 'cinco-dominados', icon: '📗', title: t('store.ach.cinco-dominados.title'), text: t('store.ach.cinco-dominados.text'), test: () => dominated() >= 5 },
+  { id: 'reloj-5', icon: '⏱️', title: t('store.ach.reloj-5.title'), text: t('store.ach.reloj-5.text'), test: s => maxLevel(s.timeRecords) >= 5 },
+  { id: 'meta-semana', icon: '🛡️', title: t('store.ach.meta-semana.title'), text: t('store.ach.meta-semana.text', { n: WEEK_GOAL }), test: s => s.freezeWeeks.length > 0 },
+  { id: 'cien-acordes', icon: '💯', title: t('store.ach.cien-acordes.title'), text: t('store.ach.cien-acordes.text'), test: s => totalDetected(s) >= 100 },
+  { id: 'madrugador', icon: '🌅', title: t('store.ach.madrugador.title'), text: t('store.ach.madrugador.text'), test: s => hourIn(s, h => h >= 4 && h < 8) },
+  { id: 'noctambulo', icon: '🦉', title: t('store.ach.noctambulo.title'), text: t('store.ach.noctambulo.text'), test: s => hourIn(s, h => h >= 23 || h < 4) },
+  { id: 'racha-7', icon: '🔥', title: t('store.ach.racha-7.title'), text: t('store.ach.racha-7.text'), test: () => streak() >= 7 },
+  { id: 'rayo', icon: '⚡', title: t('store.ach.rayo.title'), text: t('store.ach.rayo.text'), test: s => Object.values(s.changes).some(r => r.best < 1) },
+  { id: 'oido-5', icon: '👂', title: t('store.ach.oido-5.title'), text: t('store.ach.oido-5.text'), test: s => maxLevel(s.earRecords) >= 5 },
+  { id: 'sin-mirar', icon: '🧠', title: t('store.ach.sin-mirar.title'), text: t('store.ach.sin-mirar.text'), test: s => Object.entries(s.timeRecords).some(([k, r]) => k.endsWith(':memoria') && lvlOf(r) >= 3) },
+  { id: 'libro-1', icon: '📚', title: t('store.ach.libro-1.title'), text: t('store.ach.libro-1.text'), test: () => bookDone(1) },
+  { id: 'diez-dominados', icon: '📘', title: t('store.ach.diez-dominados.title'), text: t('store.ach.diez-dominados.text'), test: () => dominated() >= 10 },
+  { id: 'explorador', icon: '🗺️', title: t('store.ach.explorador.title'), text: t('store.ach.explorador.text'), test: s => Object.values(s.chords).filter(r => r.detected).length >= 20 },
+  { id: 'salvado', icon: '🪂', title: t('store.ach.salvado.title'), text: t('store.ach.salvado.text'), test: s => (s.freezeUsed || 0) > 0 },
+  { id: 'reto-7', icon: '🗓️', title: t('store.ach.reto-7.title'), text: t('store.ach.reto-7.text'), test: s => Object.keys(s.daily).length >= 7 },
+  { id: 'racha-14', icon: '🔥', title: t('store.ach.racha-14.title'), text: t('store.ach.racha-14.text'), test: () => streak() >= 14 },
+  { id: 'tres-estrellas', icon: '🌟', title: t('store.ach.tres-estrellas.title'), text: t('store.ach.tres-estrellas.text'), test: s => s.songs.some(x => songStars(x).n >= STAR_MAX) },
+  { id: 'repertorio', icon: '🎶', title: t('store.ach.repertorio.title'), text: t('store.ach.repertorio.text'), test: s => s.songs.filter(x => x.status === 'aprendida').length >= 5 },
+  { id: 'cincuenta-seguidos', icon: '🎯', title: t('store.ach.cincuenta-seguidos.title'), text: t('store.ach.cincuenta-seguidos.text'), test: s => Object.values(s.timeRecords).some(r => (r.chords || 0) >= 50) },
+  { id: 'reloj-10', icon: '🚀', title: t('store.ach.reloj-10.title'), text: t('store.ach.reloj-10.text'), test: s => maxLevel(s.timeRecords) >= 10 },
+  { id: 'libro-2', icon: '📙', title: t('store.ach.libro-2.title'), text: t('store.ach.libro-2.text'), test: () => bookDone(2) },
+  { id: 'oido-100', icon: '🎧', title: t('store.ach.oido-100.title'), text: t('store.ach.oido-100.text'), test: s => Object.values(s.earRecords).reduce((a, r) => a + (r.correct || 0), 0) >= 100 },
+  { id: 'racha-30', icon: '🌋', title: t('store.ach.racha-30.title'), text: t('store.ach.racha-30.text'), test: () => streak() >= 30 },
+  { id: 'dias-50', icon: '📆', title: t('store.ach.dias-50.title'), text: t('store.ach.dias-50.text'), test: s => s.days.length >= 50 },
+  { id: 'veinte-dominados', icon: '🏅', title: t('store.ach.veinte-dominados.title'), text: t('store.ach.veinte-dominados.text'), test: () => dominated() >= 20 },
+  { id: 'reto-30', icon: '🏆', title: t('store.ach.reto-30.title'), text: t('store.ach.reto-30.text'), test: s => Object.keys(s.daily).length >= 30 },
+  { id: 'oido-10', icon: '🦻', title: t('store.ach.oido-10.title'), text: t('store.ach.oido-10.text'), test: s => maxLevel(s.earRecords) >= 10 },
+  { id: 'libro-3', icon: '📕', title: t('store.ach.libro-3.title'), text: t('store.ach.libro-3.text'), test: () => bookDone(3) },
+  { id: 'reloj-15', icon: '🛸', title: t('store.ach.reloj-15.title'), text: t('store.ach.reloj-15.text'), test: s => maxLevel(s.timeRecords) >= 15 },
+  { id: 'mil-acordes', icon: '🏔️', title: t('store.ach.mil-acordes.title'), text: t('store.ach.mil-acordes.text'), test: s => totalDetected(s) >= 1000 },
+  { id: 'libro-4', icon: '🎓', title: t('store.ach.libro-4.title'), text: t('store.ach.libro-4.text'), test: () => bookDone(4) },
+  { id: 'racha-100', icon: '👑', title: t('store.ach.racha-100.title'), text: t('store.ach.racha-100.text'), test: () => streak() >= 100 },
 ];
 let achTimer = 0;
 function checkAchievementsSoon() { clearTimeout(achTimer); achTimer = setTimeout(checkAchievements, 1500); }
@@ -300,7 +301,7 @@ export function checkAchievements() {
     let ok = false; try { ok = a.test(state); } catch { }
     if (ok) { state.achievements[a.id] = Date.now(); fresh.push(a); }
   }
-  if (fresh.length) { save(); fresh.forEach((a, i) => setTimeout(() => announce({ icon: a.icon, title: 'Logro: ' + a.title, text: a.text }), i * 1800)); }
+  if (fresh.length) { save(); fresh.forEach((a, i) => setTimeout(() => announce({ icon: a.icon, title: t('store.achPrefix') + a.title, text: a.text }), i * 1800)); }
   return fresh;
 }
 
@@ -345,17 +346,17 @@ export function dailyPlan() {
   const items = [];
   const rusty = CHORDS.map(c => ({ c, i: chordInfo(c.name) })).filter(x => x.i.status === 'rusty')
     .sort((a, b) => b.i.days - a.i.days).slice(0, 2);
-  for (const { c, i } of rusty) items.push({ kind: 'rusty', text: `Repasa <b>${c.name}</b>: llevas ${i.days} días sin tocarlo`, href: `#/acordes/${encodeURIComponent(c.name)}` });
+  for (const { c, i } of rusty) items.push({ kind: 'rusty', text: tn('store.plan.rusty', i.days, { chord: c.name }), href: `#/acordes/${encodeURIComponent(c.name)}` });
   const learning = CHORDS.filter(c => chordInfo(c.name).status === 'learning').slice(0, 2);
-  for (const c of learning) items.push({ kind: 'learning', text: `Sigue practicando <b>${c.name}</b>`, href: `#/acordes/${encodeURIComponent(c.name)}` });
+  for (const c of learning) items.push({ kind: 'learning', text: t('store.plan.learning', { chord: c.name }), href: `#/acordes/${encodeURIComponent(c.name)}` });
   const next = CHORDS.find(c => chordInfo(c.name).status === 'never');
-  if (next) items.push({ kind: 'new', text: `Acorde nuevo: <b>${next.name}</b> (Libro ${next.book})`, href: `#/acordes/${encodeURIComponent(next.name)}` });
+  if (next) items.push({ kind: 'new', text: t('store.plan.new', { chord: next.name, book: next.book }), href: `#/acordes/${encodeURIComponent(next.name)}` });
   const inProgress = state.songs.filter(s => s.status === 'en-proceso' || s.status === 'puliendo')
     .sort((a, b) => (a.lastPlayed || 0) - (b.lastPlayed || 0))[0];
-  if (inProgress) items.push({ kind: 'song', text: `Toca <b>${inProgress.title}</b>`, href: `#/cancion/${inProgress.id}` });
+  if (inProgress) items.push({ kind: 'song', text: t('store.plan.song', { title: inProgress.title }), href: `#/cancion/${inProgress.id}` });
   const slow = hardChanges(1)[0];
-  if (slow) items.push({ kind: 'game', text: `Tu cambio más lento: <b>${slow.from} → ${slow.to}</b> (${slow.avg.toFixed(1).replace('.', ',')} s). Practícalo`, href: '#/juego/reloj/dificiles' });
-  else items.push({ kind: 'game', text: `Contrarreloj de acordes: <b>¿cuántos aguantas?</b>`, href: '#/juego' });
+  if (slow) items.push({ kind: 'game', text: t('store.plan.slow', { from: slow.from, to: slow.to, secs: num(slow.avg, 1) }), href: '#/juego/reloj/dificiles' });
+  else items.push({ kind: 'game', text: t('store.plan.game'), href: '#/juego' });
   return items;
 }
 
@@ -363,7 +364,7 @@ export function dailyPlan() {
 export function exportJSON() { return JSON.stringify(state, null, 2); }
 export function importJSON(text) {
   const data = JSON.parse(text);
-  if (!Array.isArray(data.songs)) throw new Error('El archivo no parece un respaldo de Mi Ukulele');
+  if (!Array.isArray(data.songs)) throw new Error(t('store.importError'));
   Object.assign(state, fresh(), data);
   saveNow();
 }

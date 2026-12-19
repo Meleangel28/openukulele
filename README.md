@@ -1,5 +1,7 @@
 <div align="center">
 
+**Español** · [English](README.en.md)
+
 <img src="icon.svg" width="96" alt="Logo de Ukulele Coach">
 
 # Ukulele Coach
@@ -28,6 +30,11 @@ la letra sincronizada al video, juegos y una racha que te anima a tocar cada dí
    cuál aprender y qué canción tocar.
 
 ## Lo que trae
+
+### 🌎 En español y en inglés
+
+La app también viene en **inglés**. Toma el idioma de tu navegador y lo cambias con un toque
+en el botón de la barra de arriba. Recuerda tu elección.
 
 ### 🎶 Tus canciones, con la letra al ritmo del video
 

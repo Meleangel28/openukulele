@@ -1,15 +1,13 @@
 // Guía corta de bienvenida: solo la primera vez que alguien abre la app (sin canciones ni acordes).
 import { state } from './store.js';
+import { t } from './i18n.js';
 
 const KEY = 'mi-ukulele-bienvenida';
 
 const STEPS = [
-  { icon: '🎵', title: '¡Hola! Esta app te escucha tocar', text: 'Usa el micrófono para reconocer los acordes que tocas, seguirte en tus canciones y jugar. El sonido se analiza en tu equipo.',
-    btn: 'Dar permiso al micrófono', act: 'mic' },
-  { icon: '🎚️', title: 'Primero, afina', text: 'Un ukulele desafinado confunde al micrófono. El afinador te guía cuerda por cuerda: G, C, E y A.',
-    btn: 'Ir al afinador', act: '#/afinador' },
-  { icon: '📝', title: 'Agrega tu primera canción', text: 'Pega el enlace de YouTube de una canción que quieras aprender. La app busca el cifrado y la letra sincronizada cuando puede.',
-    btn: 'Agregar una canción', act: '#/editar/nueva' },
+  { icon: '🎵', title: t('welcome.mic.title'), text: t('welcome.mic.text'), btn: t('welcome.mic.btn'), act: 'mic' },
+  { icon: '🎚️', title: t('welcome.tune.title'), text: t('welcome.tune.text'), btn: t('welcome.tune.btn'), act: '#/afinador' },
+  { icon: '📝', title: t('welcome.song.title'), text: t('welcome.song.text'), btn: t('welcome.song.btn'), act: '#/editar/nueva' },
 ];
 
 export function maybeWelcome() {
@@ -30,13 +28,13 @@ export function showWelcome() {
   const draw = () => {
     const s = STEPS[i];
     box.innerHTML = `<div class="welcome-card">
-      <button class="welcome-skip linkish small" data-skip>Saltar</button>
+      <button class="welcome-skip linkish small" data-skip>${t('welcome.skip')}</button>
       <div class="welcome-icon">${s.icon}</div>
       <h3>${s.title}</h3>
       <p>${s.text}</p>
       <div class="welcome-msg small" id="wMsg"></div>
       <button class="btn primary big" data-act>${s.btn}</button>
-      ${i < STEPS.length - 1 ? '<button class="btn ghost" data-next>Después</button>' : ''}
+      ${i < STEPS.length - 1 ? `<button class="btn ghost" data-next>${t('welcome.later')}</button>` : ''}
       <div class="welcome-dots">${STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     </div>`;
     box.querySelector('[data-skip]').onclick = close;
@@ -48,7 +46,7 @@ export function showWelcome() {
           st.getTracks().forEach(t => t.stop());
           i++; draw();
         } catch {
-          box.querySelector('#wMsg').textContent = 'No pude usar el micrófono. Permítelo en el candado junto a la dirección y vuelve a intentar. (Necesita https o localhost.)';
+          box.querySelector('#wMsg').textContent = t('welcome.micError');
         }
         return;
       }

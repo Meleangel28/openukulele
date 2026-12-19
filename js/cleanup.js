@@ -5,6 +5,9 @@
 //  2) con la letra de LRCLIB: corrige errores de escritura y completa líneas cortadas,
 //     sin mover los acordes.
 // Todo se hace en tu equipo, sin inteligencia artificial: son reglas que se pueden revisar.
+// Las reglas siguen en español en los dos idiomas (las secciones quedan como [Coro], [Verso]…);
+// solo los mensajes para ti salen del diccionario.
+import { t as tr, tn as trn } from './i18n.js';
 
 const CHORD = /^\(?[A-G](#|b)?(?:maj|min|m|M|dim|aug|sus|add|\+|°|ø|\d|b5|#5|b9|#9|#11|b13)*(?:\/[A-G](#|b)?)?\)?,?$/;
 const FILLER = /^[-|x×\d.()]+$/i;
@@ -216,15 +219,15 @@ export function fixLyrics(text, lrc) {
 
 export function summary(n, fixed = 0) {
   const parts = [];
-  if (fixed) parts.push(`${fixed} ${fixed === 1 ? 'línea de letra corregida' : 'líneas de letra corregidas'}`);
-  if (n.tildes) parts.push(`${n.tildes} ${n.tildes === 1 ? 'tilde' : 'tildes'}`);
-  if (n.secciones) parts.push(`${n.secciones} ${n.secciones === 1 ? 'sección' : 'secciones'}`);
-  if (n.acordes) parts.push(`${n.acordes} ${n.acordes === 1 ? 'línea de acordes' : 'líneas de acordes'}`);
-  if (n.progresiones) parts.push(`${n.progresiones} ${n.progresiones === 1 ? 'progresión' : 'progresiones'}`);
-  if (n.numeros) parts.push(`${n.numeros} ${n.numeros === 1 ? 'número de estrofa' : 'números de estrofa'}`);
-  if (n.notas) parts.push(`${n.notas} ${n.notas === 1 ? 'nota' : 'notas'}`);
-  if (n.espacios) parts.push('espacios');
-  return parts.length ? 'Ordené: ' + parts.join(' · ') + '.' : 'El cifrado ya estaba en orden.';
+  if (fixed) parts.push(trn('cleanup.fixed', fixed));
+  if (n.tildes) parts.push(trn('cleanup.accents', n.tildes));
+  if (n.secciones) parts.push(trn('cleanup.sections', n.secciones));
+  if (n.acordes) parts.push(trn('cleanup.chordLines', n.acordes));
+  if (n.progresiones) parts.push(trn('cleanup.progressions', n.progresiones));
+  if (n.numeros) parts.push(trn('cleanup.verseNumbers', n.numeros));
+  if (n.notas) parts.push(trn('cleanup.notes', n.notas));
+  if (n.espacios) parts.push(tr('cleanup.spaces'));
+  return parts.length ? tr('cleanup.done', { parts: parts.join(' · ') }) : tr('cleanup.alreadyTidy');
 }
 
 // ---------- 3) ¿está completo? ----------
@@ -242,12 +245,12 @@ export function sheetQuality(text, lrc) {
     const uniq = [...new Map(lrc.map(x => [norm(x.text), x.text])).values()].filter(t => wordsOf(t).length >= 2);
     const cov = uniq.filter(t => { const w = wordsOf(t); return w.filter(x => mine.has(x)).length / w.length >= 0.6; }).length;
     coverage = uniq.length ? cov / uniq.length : null;
-    if (coverage != null && coverage < 0.55) reasons.push(`tiene solo el ${Math.round(coverage * 100)} % de la letra`);
-  } else if (lyric.length < 10) reasons.push(`tiene solo ${lyric.length} ${lyric.length === 1 ? 'línea' : 'líneas'} de letra`);
-  if (lyric.length && chordLines / lyric.length < 0.35) reasons.push('casi no tiene acordes');
-  if (chords.size < 2) reasons.push('tiene menos de 2 acordes');
+    if (coverage != null && coverage < 0.55) reasons.push(tr('cleanup.q.coverage', { pct: Math.round(coverage * 100) }));
+  } else if (lyric.length < 10) reasons.push(trn('cleanup.q.lines', lyric.length));
+  if (lyric.length && chordLines / lyric.length < 0.35) reasons.push(tr('cleanup.q.fewChords'));
+  if (chords.size < 2) reasons.push(tr('cleanup.q.lessThan2'));
   const caps = lyric.filter(l => { const x = l.replace(/[^\p{L}]/gu, ''); return x.length > 6 && x === x.toUpperCase(); }).length;
-  if (lyric.length && caps / lyric.length > 0.5) reasons.push('está en mayúsculas');
+  if (lyric.length && caps / lyric.length > 0.5) reasons.push(tr('cleanup.q.caps'));
   const score = (coverage ?? Math.min(1, lyric.length / 20)) + Math.min(1, chordLines / Math.max(lyric.length, 1)) * 0.5 - reasons.length * 0.2;
   return { ok: !reasons.length, reasons, coverage, lines: lyric.length, chords: chords.size, score };
 }

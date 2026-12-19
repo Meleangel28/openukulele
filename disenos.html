@@ -26,25 +26,28 @@
 </head>
 <body>
   <header>
-    <h1>¿Cómo quieres ver cada canción?</h1>
-    <p>Son la app de verdad con tus canciones: puedes hacer clic, darle play al video y desplazarte. Arriba eliges el diseño; a la izquierda se ve en la computadora y a la derecha en el teléfono.</p>
+    <h1 data-i18n="disenos.h1">¿Cómo quieres ver cada canción?</h1>
+    <p data-i18n="disenos.intro">Son la app de verdad con tus canciones: puedes hacer clic, darle play al video y desplazarte. Arriba eliges el diseño; a la izquierda se ve en la computadora y a la derecha en el teléfono.</p>
     <div class="bar" id="tabs"></div>
-    <div class="bar"><span class="lbl" style="margin:0">Canción de prueba</span><select id="song"></select></div>
+    <div class="bar"><span class="lbl" style="margin:0" data-i18n="disenos.song">Canción de prueba</span><select id="song"></select></div>
     <p class="desc" id="desc"></p>
-    <button class="pick" id="pick">Me quedo con este</button>
+    <button class="pick" id="pick" data-i18n="disenos.pickThis">Me quedo con este</button>
   </header>
   <main>
-    <div><div class="lbl">Computadora</div><div class="pc" id="pc"><iframe id="fpc" title="Vista en computadora"></iframe></div></div>
-    <div class="phone"><div class="lbl">Teléfono</div><iframe id="fph" title="Vista en teléfono"></iframe></div>
+    <div><div class="lbl" data-i18n="disenos.pc">Computadora</div><div class="pc" id="pc"><iframe id="fpc" title="Vista en computadora" data-i18n-title="disenos.pcTitle"></iframe></div></div>
+    <div class="phone"><div class="lbl" data-i18n="disenos.phone">Teléfono</div><iframe id="fph" title="Vista en teléfono" data-i18n-title="disenos.phoneTitle"></iframe></div>
   </main>
   <script type="module">
     import { DISENOS } from './js/theme.js';
+    import { t, translateDom } from './js/i18n.js';
+    document.title = t('disenos.title');
+    translateDom();
     const saved = localStorage.getItem('mi-ukulele-diseno') || 'actual';
     let d = new URLSearchParams(location.search).get('d') || (saved === 'actual' ? 'estudio' : saved);
     const st = JSON.parse(localStorage.getItem('mi-ukulele-v1') || '{}');
     const songs = (st.songs || []).filter(s => s.sheet);
     const sel = document.getElementById('song');
-    sel.innerHTML = songs.map(s => `<option value="${s.id}">${s.title}</option>`).join('') || '<option value="">(agrega una canción con cifrado)</option>';
+    sel.innerHTML = songs.map(s => `<option value="${s.id}">${s.title}</option>`).join('') || `<option value="">${t('disenos.noSongs')}</option>`;
     sel.value = songs.find(s => s.youtube && Object.keys(s.times || {}).length)?.id || sel.value;
     const tabs = document.getElementById('tabs');
     const fit = () => { const pc = document.getElementById('pc'); document.getElementById('fpc').style.transform = `scale(${pc.clientWidth / 1440})`; };
@@ -53,7 +56,7 @@
       tabs.querySelectorAll('button').forEach(b => b.onclick = () => { d = b.dataset.d; draw(); });
       document.getElementById('desc').textContent = DISENOS[d].desc;
       const pick = document.getElementById('pick');
-      pick.textContent = d === saved ? 'Este es el que tienes ahora' : `Me quedo con «${DISENOS[d].nombre}»`;
+      pick.textContent = d === saved ? t('disenos.current') : t('disenos.pickNamed', { name: DISENOS[d].nombre });
       pick.classList.toggle('done', d === saved);
       const src = `index.html?diseno=${d}#/cancion/${sel.value}`;
       document.getElementById('fpc').src = src; document.getElementById('fph').src = src;

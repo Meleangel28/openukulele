@@ -1,19 +1,20 @@
 // Estilo visual (4 propuestas) y modo claro/oscuro.
 // ?estilo=x&modo=oscuro en la dirección sirve para previsualizar sin guardar.
+import { t } from './i18n.js';
 export const ESTILOS = {
-  koa: { nombre: 'Koa', fonts: 'family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700;800' },
-  lavanda: { nombre: 'Lavanda', fonts: 'family=Fredoka:wght@500;600&family=Quicksand:wght@500;600;700' },
-  marea: { nombre: 'Marea', fonts: 'family=Lexend:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800' },
-  cuaderno: { nombre: 'Cuaderno', fonts: 'family=Caveat+Brush&family=Atkinson+Hyperlegible:wght@400;700' },
-  original: { nombre: 'Original', fonts: '' },
+  koa: { nombre: t('theme.estilo.koa'), fonts: 'family=Baloo+2:wght@600;800&family=Nunito:wght@400;600;700;800' },
+  lavanda: { nombre: t('theme.estilo.lavanda'), fonts: 'family=Fredoka:wght@500;600&family=Quicksand:wght@500;600;700' },
+  marea: { nombre: t('theme.estilo.marea'), fonts: 'family=Lexend:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800' },
+  cuaderno: { nombre: t('theme.estilo.cuaderno'), fonts: 'family=Caveat+Brush&family=Atkinson+Hyperlegible:wght@400;700' },
+  original: { nombre: t('theme.estilo.original'), fonts: '' },
 };
 // Diseños de la página de cada canción (dónde va el video, la letra, los acordes y el rasgueo)
 export const DISENOS = {
-  actual: { nombre: 'Actual', desc: 'Todo apilado, como hasta ahora (con el rasgueo compacto).' },
-  estudio: { nombre: 'Estudio', desc: 'La letra justo debajo del video; acordes, rasgueo y notas en una columna fija a la derecha.' },
-  lado: { nombre: 'Lado a lado', desc: 'Video fijo a la izquierda y letra a la derecha; acordes y rasgueo en una franja arriba.' },
-  foco: { nombre: 'Tres columnas', desc: 'La letra al centro; video y rasgueo a la izquierda, acordes a la derecha.' },
-  dock: { nombre: 'Barra fija', desc: 'Video y letra a todo lo ancho; acordes y rasgueo siempre visibles en una barra abajo.' },
+  actual: { nombre: t('theme.diseno.actual.nombre'), desc: t('theme.diseno.actual.desc') },
+  estudio: { nombre: t('theme.diseno.estudio.nombre'), desc: t('theme.diseno.estudio.desc') },
+  lado: { nombre: t('theme.diseno.lado.nombre'), desc: t('theme.diseno.lado.desc') },
+  foco: { nombre: t('theme.diseno.foco.nombre'), desc: t('theme.diseno.foco.desc') },
+  dock: { nombre: t('theme.diseno.dock.nombre'), desc: t('theme.diseno.dock.desc') },
 };
 const KE = 'mi-ukulele-estilo', KM = 'mi-ukulele-modo';
 const q = new URLSearchParams(location.search);

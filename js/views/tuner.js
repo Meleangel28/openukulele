@@ -2,17 +2,18 @@ import { startMic, stopMic, readPitch, freqToNote, midiToFreq, playTone } from '
 import { STRINGS } from '../chords.js';
 import { markPracticed, dailyPlan } from '../store.js';
 import { keepAwake } from '../ui.js';
+import { t, num } from '../i18n.js';
 
 export function renderTuner(el) {
   el.innerHTML = `
-    <h2>Afinador</h2>
+    <h2>${t('tuner.title')}</h2>
     <div class="card tuner">
       <div class="row" style="justify-content:center">
-        <label class="row small" style="margin:0"><input type="checkbox" id="auto" checked> Detectar la cuerda sola</label>
-        <label class="row small" style="margin:0"><input type="checkbox" id="guided"> Modo guiado (G → C → E → A)</label>
+        <label class="row small" style="margin:0"><input type="checkbox" id="auto" checked> ${t('tuner.auto')}</label>
+        <label class="row small" style="margin:0"><input type="checkbox" id="guided"> ${t('tuner.guided')}</label>
       </div>
       <div class="pegs" id="pegs">
-        ${STRINGS.map((s, i) => `<button type="button" class="peg" data-i="${i}" aria-label="Escuchar la nota ${s.name}, ${i + 1}ª cuerda">${s.name}<small>${i + 1}ª cuerda</small></button>`).join('')}
+        ${STRINGS.map((s, i) => `<button type="button" class="peg" data-i="${i}" aria-label="${t('tuner.pegAria', { note: s.name, n: i + 1 })}">${s.name}<small>${t('tuner.string', { n: i + 1 })}</small></button>`).join('')}
       </div>
       <svg class="gauge" viewBox="0 0 300 170">
         <path d="M30 150 A120 120 0 0 1 270 150" fill="none" class="track" stroke-width="14" stroke-linecap="round"/>
@@ -22,13 +23,13 @@ export function renderTuner(el) {
         <circle cx="150" cy="150" r="12" class="hub"/>
       </svg>
       <div class="note" id="note">–</div>
-      <div class="freq" id="freq">Toca una cuerda</div>
+      <div class="freq" id="freq">${t('tuner.pluck')}</div>
       <div class="hint" id="hint"></div>
       <div class="tuned-all" id="tunedAll" hidden></div>
       <div class="row" style="justify-content:center;margin-top:14px">
-        <button class="btn primary big" id="go">Encender micrófono</button>
+        <button class="btn primary big" id="go">${t('tuner.micOn')}</button>
       </div>
-      <p class="small muted" style="margin-top:14px">Toca un círculo para escuchar la nota de referencia. Cada cuerda queda marcada con ✓ cuando suena afinada un segundo seguido.</p>
+      <p class="small muted" style="margin-top:14px">${t('tuner.help')}</p>
     </div>`;
 
   const pegs = [...el.querySelectorAll('.peg')];
@@ -61,10 +62,10 @@ export function renderTuner(el) {
     if (running) return stop();
     if (starting) return;
     starting = true; const g = ++gen;
-    try { await startMic(); } catch { starting = false; $('freq').textContent = 'No pude usar el micrófono: revisa el permiso del navegador.'; return; }
+    try { await startMic(); } catch { starting = false; $('freq').textContent = t('tuner.micError'); return; }
     starting = false;
     if (g !== gen) { stopMic(); return; } // saliste mientras el navegador pedía el permiso
-    running = true; wake = keepAwake(); $('go').textContent = 'Apagar micrófono'; loop();
+    running = true; wake = keepAwake(); $('go').textContent = t('tuner.micOff'); loop();
   };
 
   function loop() {
@@ -88,11 +89,11 @@ export function renderTuner(el) {
     $('needle').style.transform = `rotate(${(c / 50) * 75}deg)`;
     const n = freqToNote(p.freq);
     $('note').textContent = n.name.replace('#', '♯');
-    $('freq').textContent = `${p.freq.toFixed(1)} Hz · cuerda ${s.name} (${midiToFreq(s.midi).toFixed(1)} Hz)`;
+    $('freq').textContent = t('tuner.freq', { hz: num(p.freq, 1), note: s.name, target: num(midiToFreq(s.midi), 1) });
     const ok = Math.abs(smoothCents) <= 5;
     el.querySelector('.gauge').classList.toggle('in', ok);
     $('note').style.color = ok ? 'var(--good)' : Math.abs(smoothCents) < 20 ? 'var(--warn)' : 'var(--bad)';
-    $('hint').innerHTML = ok ? '<span class="tuned-pill">✓ Afinada</span>' : smoothCents < 0 ? '⬆ Aprieta un poco (sube)' : '⬇ Afloja un poco (baja)';
+    $('hint').innerHTML = ok ? `<span class="tuned-pill">✓ ${t('tuner.inTune')}</span>` : smoothCents < 0 ? t('tuner.tighten') : t('tuner.loosen');
     if (ok) {
       okSince = okSince || performance.now();
       if (performance.now() - okSince > 900 && !done.has(i)) {
@@ -116,14 +117,14 @@ export function renderTuner(el) {
     markPracticed(0, 'afinó');
     const next = dailyPlan().find(x => x.href && x.href !== '#/afinador');
     const box = $('tunedAll'); box.hidden = false;
-    box.innerHTML = `<b>🎉 ¡Las 4 cuerdas afinadas!</b>
-      ${next ? `<p>Lo siguiente de tu práctica: ${next.text}</p><div class="row" style="justify-content:center"><a class="btn primary" href="${next.href}">Seguir <span id="tunedCount">en 5</span> →</a><button class="btn" id="tunedStay">Quedarme aquí</button></div>` : ''}`;
+    box.innerHTML = `<b>🎉 ${t('tuner.allTuned')}</b>
+      ${next ? `<p>${t('tuner.next', { text: next.text })}</p><div class="row" style="justify-content:center"><a class="btn primary" href="${next.href}">${t('tuner.go')} <span id="tunedCount">${t('tuner.in', { n: 5 })}</span> →</a><button class="btn" id="tunedStay">${t('tuner.stay')}</button></div>` : ''}`;
     if (!next) return;
     let n = 5;
     goTimer = setInterval(() => {
       n--; const c = el.querySelector('#tunedCount');
       if (!c) return clearInterval(goTimer);
-      if (n <= 0) { clearInterval(goTimer); location.hash = next.href; } else c.textContent = 'en ' + n;
+      if (n <= 0) { clearInterval(goTimer); location.hash = next.href; } else c.textContent = t('tuner.in', { n });
     }, 1000);
     el.querySelector('#tunedStay').onclick = () => { clearInterval(goTimer); el.querySelector('#tunedCount').textContent = ''; el.querySelector('#tunedStay').remove(); };
   }
@@ -134,7 +135,7 @@ export function renderTuner(el) {
     cancelAnimationFrame(raf);
     if (running) stopMic();
     running = false;
-    $('go').textContent = 'Encender micrófono';
+    $('go').textContent = t('tuner.micOn');
   }
   paintPegs();
   $('go').click(); // el micrófono se enciende solo al entrar

@@ -1,5 +1,7 @@
 // Lee un cifrado "acordes encima de la letra" y lo dibuja.
 
+import { t, lang } from './i18n.js';
+
 // «C, G7, F» también cuenta; «Coro» o «Dale» no (solo terminaciones de acorde de verdad)
 const CHORDISH = /^\(?[A-G](#|b)?(?:maj|min|m|M|dim|aug|sus|add|\+|°|ø|\d|b5|#5|b9|#9|#11|b13)*(?:\/[A-G](#|b)?)?\)?,?$/;
 const FILLER = /^[-|x×\d.]+$/i;
@@ -138,9 +140,19 @@ function lineHTML(b) {
   return html;
 }
 
+// Las secciones se guardan como las deja cleanup.js ([Coro], [Verso 2]…); en inglés se muestran
+// traducidas, sin cambiar el cifrado guardado.
+const SECTION_KEYS = { 'coro': 'sheet.sec.chorus', 'pre-coro': 'sheet.sec.prechorus', 'verso': 'sheet.sec.verse', 'puente': 'sheet.sec.bridge', 'final': 'sheet.sec.outro', 'coro (otra vez)': 'sheet.sec.chorusAgain' };
+export function sectionLabel(text) {
+  if (lang === 'es') return text;
+  const m = text.match(/^(.+?)(\s+\d+)?(\s+×\d+)?$/);
+  const k = m && SECTION_KEYS[m[1].toLowerCase()];
+  return k ? t(k) + (m[2] || '') + (m[3] || '') : text;
+}
+
 export function renderSheet(blocks, times = {}) {
   return blocks.map(b => {
-    if (b.type === 'section') return `<div class="section">${esc(b.text)}</div>`;
+    if (b.type === 'section') return `<div class="section">${esc(sectionLabel(b.text))}</div>`;
     if (b.type === 'gap') return '';
     if (b.type === 'tabl') return `<pre class="tabl">${esc(b.lines.join('\n'))}</pre>`;
     if (b.type === 'chords') return `<div class="ln chordonly">${b.chords.map(c => `<span class="seg"><b class="ch${c.note ? ' note' : ''}" ${c.note ? '' : `data-c="${esc(c.name)}"`}>${esc(c.name)}</b>&nbsp;</span>`).join('')}</div>`;

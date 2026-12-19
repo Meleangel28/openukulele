@@ -1,6 +1,7 @@
 // Micrófono, detección de nota (afinador) y de acorde (práctica y juego).
 // Todo corre en el navegador: no se manda audio a ningún servidor.
 import { CHORDS, pitchClasses } from './chords.js';
+import { t } from './i18n.js';
 
 let ctx = null, stream = null, analyser = null, timeBuf = null, freqBuf = null;
 let users = 0;
@@ -198,9 +199,9 @@ function monoScore(db, binHz, lo, hi) {
 // estricta: casi nunca se equivoca, pero hay que tocar muy limpio.
 // fácil: acepta acordes con alguna cuerda apagada o sucia; puede confundir acordes parecidos.
 export const SENS = {
-  estricta: { label: 'Estricta', score: 0.78, margin: 0.05, miss: 0.15, missPen: 0.14, minLevel: 0.014, hold: 12, mono: 0.8 },
-  normal:   { label: 'Normal',   score: 0.72, margin: 0.03, miss: 0.15, missPen: 0.12, minLevel: 0.012, hold: 9, mono: 0.85 },
-  facil:    { label: 'Fácil',    score: 0.6,  margin: 0.015, miss: 0.1, missPen: 0.06, minLevel: 0.007, hold: 5, mono: 0.9 },
+  estricta: { label: t('audio.sens.estricta'), score: 0.78, margin: 0.05, miss: 0.15, missPen: 0.14, minLevel: 0.014, hold: 12, mono: 0.8 },
+  normal:   { label: t('audio.sens.normal'), score: 0.72, margin: 0.03, miss: 0.15, missPen: 0.12, minLevel: 0.012, hold: 9, mono: 0.85 },
+  facil:    { label: t('audio.sens.facil'), score: 0.6,  margin: 0.015, miss: 0.1, missPen: 0.06, minLevel: 0.007, hold: 5, mono: 0.9 },
 };
 const SENS_KEY = 'mi-ukulele-sensibilidad';
 export const getSens = () => SENS[localStorage.getItem(SENS_KEY)] ? localStorage.getItem(SENS_KEY) : 'normal';

@@ -1,4 +1,5 @@
 // Reproductor oficial de YouTube (IFrame Player API): gratis, sin cuenta.
+import { lang } from './i18n.js';
 let apiReady = null;
 
 function loadAPI() {
@@ -25,7 +26,7 @@ export async function createPlayer(el, id, onError) {
   return new Promise(res => {
     const p = new YT.Player(el, {
       videoId: id,
-      playerVars: { playsinline: 1, rel: 0, modestbranding: 1 },
+      playerVars: { playsinline: 1, rel: 0, modestbranding: 1, hl: lang }, // hl: botones del video en el idioma de la app
       // 101/150: el dueño no deja verlo fuera de YouTube; 100: ya no existe
       events: { onReady: () => res(p), onError: e => onError?.(e.data) },
     });

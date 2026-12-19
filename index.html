@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Mi Ukulele</title>
   <meta name="theme-color" content="#f5ebe1">
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" href="manifest.webmanifest" id="manifest">
+  <script>/* el nombre de la app instalada va en el idioma elegido (mismo criterio que js/i18n.js) */ try { var l = localStorage.getItem('mi-ukulele-idioma') || ((navigator.languages && navigator.languages[0]) || navigator.language || 'es'); if (!/^es\b/i.test(l)) { document.documentElement.lang = 'en'; document.title = 'My Ukulele'; document.getElementById('manifest').href = 'manifest.en.webmanifest'; } } catch (e) { }</script>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -17,9 +18,10 @@
 </head>
 <body>
   <header class="topbar">
-    <h1 class="brand"><img src="icon.svg" alt="" width="30" height="30"> Mi Ukulele</h1>
-    <div class="streak" id="streak" title="Días seguidos practicando"></div>
-    <button class="mode" id="mode" aria-label="Cambiar modo claro u oscuro"></button>
+    <h1 class="brand"><img src="icon.svg" alt="" width="30" height="30"> <span data-i18n="app.name">Mi Ukulele</span></h1>
+    <div class="streak" id="streak" data-i18n-title="app.streakTitle" title="Días seguidos practicando"></div>
+    <button class="langbtn" id="lang"></button>
+    <button class="mode" id="mode" data-i18n-aria="app.mode" aria-label="Cambiar modo claro u oscuro"></button>
   </header>
 
   <main id="view" class="view"></main>

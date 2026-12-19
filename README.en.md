@@ -1,0 +1,196 @@
+<div align="center">
+
+[Español](README.md) · **English**
+
+<img src="icon.svg" width="96" alt="Ukulele Coach logo">
+
+# Ukulele Coach
+
+**Learn ukulele with an app that listens to you play.**
+
+A tuner, chords that check themselves off when the microphone recognizes them, your songs
+with the lyrics synced to the video, games, and a streak that keeps you playing every day.
+
+**[▶ Open the app](https://meleangel28.github.io/ukulele-coach/)** · no accounts · free · works on your phone and on your computer
+
+<img src="docs/telefonos.png" alt="The app on two phones: a song with its chords and the Today screen with the streak" width="820">
+
+</div>
+
+---
+
+## How it works
+
+1. **Tune.** Play a string and the needle tells you whether to tune up or down. Each string in tune gets a ✓.
+2. **Add a song.** Paste the YouTube link: the app fills in the title, the artist and
+   the tempo, and looks for the chord sheet. It tidies it up, checks it, and if it's incomplete, warns you before you use it.
+3. **Play.** The lyrics move along with the video, each chord appears above its word, and the
+   microphone counts the chords you play.
+4. **Come back tomorrow.** The *Today* screen builds your practice for the day: which chord to review,
+   which one to learn, and which song to play.
+
+## What's inside
+
+### 🌎 In English and Spanish
+
+The app comes in **English and Spanish**. It picks the language from your browser, and you can switch with
+one tap on the button in the top bar. It remembers your choice.
+
+### 🎶 Your songs, with the lyrics in time with the video
+
+<img src="docs/cancion.png" alt="A song page: lyrics with chords above them, the timing of each line, diagrams and strum pattern" width="820">
+
+- **Chords above the lyrics** and the current line highlighted while the video plays.
+  Tap any word and the video jumps to it.
+- **Synced lyrics** from [LRCLIB](https://lrclib.net), automatically, with nothing to mark by hand.
+- **Follow my voice**: if there's no video, you sing and the lyrics follow you.
+- **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords.
+- **Strum pattern** with arrows that light up on the beat, and the song's **tempo**
+  (taken from Deezer).
+- Up to **5 ⭐** per song, from "you played it" to "mastered": finishing it in stage mode,
+  clean chords, fast changes, from memory, and playing it again a week later.
+  The status (*not started*, *in progress*, *polishing*, *learned*) moves forward with them.
+
+### ✨ Chord sheets, tidied and checked
+
+Chord sheets from the internet come as they come: in all caps, with mistakes, cut off. When you bring one in, the app:
+
+- **tidies it up**: sections like `[Chorus]`, progressions like `C-G-Am` separated out, `A#` → `Bb`,
+  chords written in Spanish (`Do`, `Rem`) turned into letters, backwards accents (`canciòn` → `canción`);
+- **fixes the lyrics** by comparing them with LRCLIB: typos (`Iluvia` → `lluvia`,
+  `k` → `que`), cut-off lines, and ALL-CAPS lyrics, without changing words that are actually different
+  (they may be another version of the song);
+- **checks it**: if it has little lyrics or hardly any chords, it tries another version, and if
+  none is complete, it asks you before using it;
+- lets you **change it** in *Settings → Chord sheet*: pick another version or paste another link.
+
+These are rules that run on your device, with no artificial intelligence.
+
+### 🎸 Chord books that check themselves off
+
+<img src="docs/acordes.png" alt="Chord books with diagrams and the mastered, learning and getting rusty states" width="820">
+
+40 chords in 4 books, from the basics to the advanced. You play, the microphone recognizes the chord
+and marks it: **learning**, **mastered** (recognized on 3 different days), or **getting rusty**
+(it's been a while since you played it). Each chord keeps how many times you've played it and your fastest change.
+
+### 🎯 Tuner and chords on your phone
+
+<img src="docs/afinador.png" alt="Tuner with a needle and the Am chord detail on a phone" width="820">
+
+### ⏱️ Games
+
+<img src="docs/juego.png" alt="Games screen with chord groups by key" width="820">
+
+- **Time trial**: you start with 30 s; every chord played right adds time and each level goes faster.
+  You can play it with the chords from your songs or in *memory mode* (no diagram).
+- **Train your ear**: the app plays a chord and you guess which one it is.
+- **Daily challenge**: the same chords for everyone and only one run counts (you can practice first).
+
+### 🔥 Today: streak, weekly goal and 37 achievements
+
+<img src="docs/hoy.png" alt="Today screen with the day streak, stats and the day's practice" width="820">
+
+A day streak, a weekly goal that earns you **streak protectors**, a practice plan for today,
+and 37 achievements, each with its own little sound.
+
+<div align="center">
+<img src="docs/telefonos-claro.png" alt="Light mode: song list and ear-training game" width="820">
+
+*Also in light mode, with several designs to choose from.*
+</div>
+
+## Install it on your phone
+
+Open **<https://meleangel28.github.io/ukulele-coach/>** in Chrome and choose
+*Add to Home screen* / *Install app*. On Android, once it's installed, you can
+**share a video from YouTube to the app** and *New song* opens with that link.
+
+The microphone needs `https` (the published version has it) or `localhost`.
+
+## Use it on your computer
+
+```bash
+python serve.py
+```
+
+and open <http://localhost:8790>. `serve.py` serves the app and acts as a bridge to look up videos and
+chord sheets (see below).
+
+## ⚠️ The bridges and third-party sites
+
+The browser doesn't let a page read YouTube search or ukulele-tabs directly, so the app
+uses a bridge:
+
+| Route | What it does |
+| --- | --- |
+| `/api/tab` | fetches the chord sheet from a ukulele-tabs.com page |
+| `/api/tabsearch` | searches for songs on ukulele-tabs.com |
+| `/api/ytsearch` | searches for videos on YouTube (by reading the results page) |
+| `/api/ytinfo` | title and channel of a video (YouTube oEmbed) |
+
+There are two bridges with the same routes: `serve.py`, on your computer, and `bridge/worker.js`, online,
+for the published version. The online one runs for free on
+[Cloudflare Workers](https://developers.cloudflare.com/workers/platform/limits/)
+(100,000 requests a day) and only responds to the addresses on its `ALLOWED` list:
+
+```bash
+cd bridge
+npx wrangler login      # with your Cloudflare account
+npx wrangler deploy     # gives you a *.workers.dev address
+```
+
+Put that address in `js/config.js` (`BRIDGE`).
+
+**This project is not affiliated with those sites.** Reading their content automatically may
+go against their terms of use, and they can change it or block it at any time (if you run
+many searches in a row, they ask you to take a break). It's meant for personal use. **Each person
+decides whether to use it, and does so at their own responsibility and risk.** Don't upload or share
+copyrighted chord sheets or lyrics.
+
+Without a bridge the app works just the same: the video title, the synced lyrics and the tempo are
+read directly, and you paste the chord sheet yourself.
+
+## Privacy
+
+- Your data lives in your browser's `localStorage`. There are no accounts and no server of our own.
+  Use *Songs → Backup* to download it every once in a while.
+- Microphone sound is analyzed on your device. Chrome's speech recognition may
+  send it to Google's servers; the Whisper fallback runs on your device (it downloads the
+  model the first time, about 80–100 MB).
+
+## Built with
+
+HTML, CSS and JavaScript, no build step. Chords are recognized with the Web Audio API:
+the app measures which notes are sounding and compares them with each chord.
+
+## Thanks 💛
+
+This project exists thanks to open, free tools that other people build
+and share:
+
+- **[LRCLIB](https://lrclib.net)**: free synced lyrics made by its community.
+  Without it there would be no lyrics in time with the video.
+- **[Whisper](https://github.com/openai/whisper)** (OpenAI), in the versions from
+  [onnx-community](https://huggingface.co/onnx-community), and
+  **[Transformers.js](https://github.com/huggingface/transformers.js)** from Hugging Face:
+  speech recognition inside the browser.
+- **[ONNX Runtime Web](https://github.com/microsoft/onnxruntime)**, which runs those models.
+- **[jsDelivr](https://www.jsdelivr.com)**, the open CDN that serves them.
+- **[Google Fonts](https://fonts.google.com)** and its free typefaces: Baloo 2, Nunito, Fredoka,
+  Lexend, Quicksand, Plus Jakarta Sans, Atkinson Hyperlegible and Caveat Brush.
+- **[Wrangler](https://github.com/cloudflare/workers-sdk)**, for publishing the bridge.
+- The open APIs from **Deezer** (tempo) and **YouTube oEmbed** (video titles).
+- The **[ukulele-tabs.com](https://www.ukulele-tabs.com)** community, which shares its chord sheets.
+- And the web standards that make it possible without installing anything: Web Audio, Web Speech,
+  Service Workers and Web Share Target.
+
+## Contributing
+
+Found a bug, have an idea, or want to code something? Read [CONTRIBUTING.md](CONTRIBUTING.md) (in Spanish)
+and check the issues labeled
+[`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+
+## License
+
+[MIT](LICENSE)

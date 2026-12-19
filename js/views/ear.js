@@ -3,6 +3,7 @@ import { state, save, markPracticed, checkAchievements } from '../store.js';
 import { playChord, sameSound } from '../audio.js';
 import { esc } from '../ui.js';
 import { PACKS, songPacks, levelOf, packCard } from '../packs.js';
+import { t, tn, num } from '../i18n.js';
 
 // "Entrena el oído": la app toca un acorde y tú adivinas cuál es. Tienes 3 vidas.
 // Cada 5 aciertos sube el nivel: más opciones para elegir y, desde el nivel 4, solo una repetición.
@@ -11,7 +12,7 @@ const PREFS = 'mi-ukulele-oido';
 const levelFor = ok => 1 + Math.floor(ok / PER_LEVEL);
 const optionsFor = (L, n) => Math.min(n, L + 1);          // nivel 1: 2 opciones, nivel 2: 3…
 const replaysFor = L => L >= 4 ? 1 : Infinity;
-const fmtN = n => n.toLocaleString('es');
+const fmtN = n => num(n);
 
 export function renderEar(el, packId) {
   const prefs = JSON.parse(localStorage.getItem(PREFS) || '{}');
@@ -19,56 +20,55 @@ export function renderEar(el, packId) {
   const packs = [...PACKS, ...songs];
   let pack = packs.find(p => p.id === (packId || prefs.pack)) || packs[0];
   const rec = () => state.earRecords[pack.id];
-  const badgeFor = id => { const n = levelOf(state.earRecords[id]); return n ? `<span title="Nivel máximo que lograste">👂 Nivel ${n}</span>` : ''; };
+  const badgeFor = id => { const n = levelOf(state.earRecords[id]); return n ? `<span title="${t('ear.badge.levelTitle')}">${t('ear.badge.level', { n })}</span>` : ''; };
   const grid = list => `<div class="rush-packs">${list.map(p => packCard(p, p.id === pack.id, badgeFor(p.id))).join('')}</div>`;
 
   el.innerHTML = `
     <div class="card rush ear" data-stage="setup">
       <div class="rush-setup">
-        <p class="muted small">La app toca un acorde y tú eliges cuál es. Tienes <b>${LIVES} vidas</b>. Cada ${PER_LEVEL} aciertos sube el nivel:
-          hay más opciones y, desde el nivel 4, solo puedes repetir el sonido una vez. Sube el volumen o usa audífonos.</p>
+        <p class="muted small">${t('ear.intro', { lives: LIVES, per: PER_LEVEL })}</p>
         ${grid(PACKS)}
-        ${songs.length ? `<h4 class="rush-sub">🎵 Tus canciones en proceso</h4>${grid(songs)}` : ''}
+        ${songs.length ? `<h4 class="rush-sub">${t('ear.songs')}</h4>${grid(songs)}` : ''}
         <div class="rush-best small muted" id="best"></div>
-        <button class="btn primary big rush-go" id="go">¡Jugar!</button>
+        <button class="btn primary big rush-go" id="go">${t('ear.play')}</button>
       </div>
       <div class="rush-play">
         <div class="rush-hud">
-          <div class="rush-stat"><span>Puntos</span><b id="score">0</b></div>
+          <div class="rush-stat"><span>${t('ear.hud.points')}</span><b id="score">0</b></div>
           <div class="ear-lives" id="lives"></div>
-          <div class="rush-stat"><span>Racha</span><b id="combo">0</b><em id="mult"></em></div>
+          <div class="rush-stat"><span>${t('ear.hud.streak')}</span><b id="combo">0</b><em id="mult"></em></div>
         </div>
-        <div class="rush-level"><b id="level">Nivel 1</b><span class="rush-lvbar"><i id="lvbar"></i></span></div>
+        <div class="rush-level"><b id="level">${t('ear.level', { n: 1 })}</b><span class="rush-lvbar"><i id="lvbar"></i></span></div>
         <div class="rush-stage ear-stage">
-          <button class="ear-play" id="replay" title="Escuchar otra vez"><span class="ear-wave">🔊</span><small id="replays"></small></button>
+          <button class="ear-play" id="replay" title="${t('ear.replayTitle')}"><span class="ear-wave">🔊</span><small id="replays"></small></button>
           <div class="rush-pop" id="pop"></div>
         </div>
         <div class="ear-opts" id="opts"></div>
-        <div class="row" style="justify-content:center;gap:10px;margin-top:14px"><button class="btn" id="quit">Terminar</button></div>
+        <div class="row" style="justify-content:center;gap:10px;margin-top:14px"><button class="btn" id="quit">${t('ear.quit')}</button></div>
       </div>
       <div class="rush-end">
         <div class="rush-badge" id="badge"></div>
-        <div class="rush-final"><b id="fscore">0</b><span>puntos</span></div>
+        <div class="rush-final"><b id="fscore">0</b><span>${t('ear.end.points')}</span></div>
         <div class="rush-sum" id="sum"></div>
         <div class="rush-slow small" id="miss"></div>
         <div class="row" style="justify-content:center;gap:10px">
-          <button class="btn primary big" id="again">Otra vez</button>
-          <button class="btn" id="back">Cambiar acordes</button>
+          <button class="btn primary big" id="again">${t('ear.again')}</button>
+          <button class="btn" id="back">${t('ear.back')}</button>
         </div>
       </div>
     </div>
-    <div class="card"><h3 style="margin-top:0">Tus récords de oído</h3><div id="recs"></div></div>`;
+    <div class="card"><h3 style="margin-top:0">${t('ear.recsTitle')}</h3><div id="recs"></div></div>`;
 
   const $ = s => el.querySelector(s);
   const root = $('.rush');
   const stage = s => root.dataset.stage = s;
-  const showBest = () => { const r = rec(); $('#best').textContent = r ? `Récord en «${pack.name}»: ${fmtN(r.best)} puntos · nivel ${levelOf(r)}` : 'Todavía sin récord en este grupo.'; };
+  const showBest = () => { const r = rec(); $('#best').textContent = r ? t('ear.best.record', { pack: pack.name, best: fmtN(r.best), level: levelOf(r) }) : t('ear.best.none'); };
   const showRecs = () => {
-    const rows = Object.entries(state.earRecords).map(([id, r]) => ({ name: packs.find(p => p.id === id)?.name || 'Canción', ...r }))
+    const rows = Object.entries(state.earRecords).map(([id, r]) => ({ name: packs.find(p => p.id === id)?.name || t('ear.song'), ...r }))
       .sort((a, b) => levelOf(b) - levelOf(a) || b.best - a.best);
-    $('#recs').innerHTML = rows.length ? `<div class="tablewrap"><table class="records"><tr><th>Grupo</th><th>Nivel</th><th>Récord</th><th>Aciertos</th><th>Partidas</th></tr>
+    $('#recs').innerHTML = rows.length ? `<div class="tablewrap"><table class="records"><tr><th>${t('ear.th.group')}</th><th>${t('ear.th.level')}</th><th>${t('ear.th.record')}</th><th>${t('ear.th.hits')}</th><th>${t('ear.th.tries')}</th></tr>
       ${rows.map(r => `<tr><td>${esc(r.name)}</td><td>👂 ${levelOf(r)}</td><td><b>${fmtN(r.best)}</b></td><td>${r.correct}</td><td>${r.tries}</td></tr>`).join('')}</table></div>`
-      : '<p class="muted small">Todavía no hay récords. ¡Prueba tu oído!</p>';
+      : `<p class="muted small">${t('ear.recs.none')}</p>`;
   };
   const paintBadges = () => el.querySelectorAll('[data-lvl]').forEach(b => { b.innerHTML = badgeFor(b.dataset.lvl); b.closest('.rush-pack').classList.toggle('done', !!b.innerHTML); });
   showBest(); showRecs(); paintBadges();
@@ -94,12 +94,12 @@ export function renderEar(el, packId) {
     root.classList.toggle('hot', combo >= 4);
     $('#lives').innerHTML = Array.from({ length: LIVES }, (_, i) => `<i class="${i < lives ? 'on' : ''}">❤</i>`).join('');
     const L = levelFor(ok);
-    $('#level').textContent = 'Nivel ' + L;
+    $('#level').textContent = t('ear.level', { n: L });
     $('#lvbar').style.width = (ok % PER_LEVEL) / PER_LEVEL * 100 + '%';
   };
   const paintReplays = () => {
     const max = replaysFor(levelFor(ok));
-    $('#replays').textContent = max === Infinity ? 'Toca para repetir' : replays < max ? 'Puedes repetir 1 vez' : 'Sin repeticiones';
+    $('#replays').textContent = max === Infinity ? t('ear.replay.any') : replays < max ? t('ear.replay.once') : t('ear.replay.none');
     $('#replay').disabled = replays >= max;
   };
   const sound = () => {
@@ -126,13 +126,13 @@ export function renderEar(el, packId) {
     locked = true;
     const L = levelFor(ok);
     if (name === cur.name) {
-      const t = (performance.now() - askedAt) / 1000;
+      const secs = (performance.now() - askedAt) / 1000;
       ok++; combo++; bestCombo = Math.max(bestCombo, combo);
-      const pts = Math.round((100 + Math.max(0, 4 - t) * 30) * L * Math.min(4, 1 + Math.floor(combo / 4)) * (replays ? 0.7 : 1));
+      const pts = Math.round((100 + Math.max(0, 4 - secs) * 30) * L * Math.min(4, 1 + Math.floor(combo / 4)) * (replays ? 0.7 : 1));
       score += pts;
       btn.classList.add('right');
-      pop(`+${fmtN(pts)}${t < 2 ? ' ¡Qué oído!' : ''}`, 'good');
-      if (levelFor(ok) > L) later(() => { pop(`¡Nivel ${levelFor(ok)}! ${levelFor(ok) === 4 ? 'Ahora solo 1 repetición' : 'Una opción más'}`, 'level'); root.classList.add('lvup'); later(() => root.classList.remove('lvup'), 700); }, 400);
+      pop(`+${fmtN(pts)}${secs < 2 ? ' ' + t('ear.greatEar') : ''}`, 'good');
+      if (levelFor(ok) > L) later(() => { pop(levelFor(ok) === 4 ? t('ear.levelUp.once', { n: levelFor(ok) }) : t('ear.levelUp.more', { n: levelFor(ok) }), 'level'); root.classList.add('lvup'); later(() => root.classList.remove('lvup'), 700); }, 400);
       paintHud();
       later(ask, 900);
     } else {
@@ -141,7 +141,7 @@ export function renderEar(el, packId) {
       btn.classList.add('wrong');
       el.querySelector(`.ear-opt[data-c="${CSS.escape(cur.name)}"]`)?.classList.add('right');
       root.classList.add('shake'); later(() => root.classList.remove('shake'), 350);
-      pop(`Era ${cur.name}`, 'bad');
+      pop(t('ear.was', { chord: cur.name }), 'bad');
       paintHud();
       // vuelve a sonar el correcto para que lo compares
       later(() => playChord(cur), 500);
@@ -169,13 +169,13 @@ export function renderEar(el, packId) {
     r.tries++; r.last = score; if (isRecord) { r.best = score; r.correct = ok; }
     r.level = Math.max(levelOf(r), L);
     state.earRecords[pack.id] = r; save();
-    if (ok) markPracticed(1, `oído ${pack.name}: ${ok} aciertos`);
-    $('#badge').textContent = isRecord ? '🏆 ¡Nuevo récord!' : ok >= 15 ? '🎧 ¡Qué oído!' : ok >= 5 ? '👏 ¡Bien!' : '💪 Sigue practicando';
+    if (ok) markPracticed(1, t('ear.log', { pack: pack.name, ok }));
+    $('#badge').textContent = isRecord ? t('ear.end.record') : ok >= 15 ? t('ear.end.great') : ok >= 5 ? t('ear.end.good') : t('ear.end.keep');
     $('#badge').className = 'rush-badge' + (isRecord ? ' gold' : '');
     $('#fscore').textContent = fmtN(score);
-    $('#sum').innerHTML = `<div><b>${ok}</b><span>${ok === 1 ? 'acierto' : 'aciertos'}</span></div><div><b>${bestCombo}</b><span>mejor racha</span></div><div><b>${L}</b><span>nivel</span></div>`;
+    $('#sum').innerHTML = `<div><b>${ok}</b><span>${tn('ear.sum.hits', ok)}</span></div><div><b>${bestCombo}</b><span>${t('ear.sum.bestStreak')}</span></div><div><b>${L}</b><span>${t('ear.sum.level')}</span></div>`;
     const worst = Object.entries(misses).sort((a, b) => b[1] - a[1])[0];
-    $('#miss').innerHTML = worst ? (([a, b]) => `Te confundiste más con <b>${esc(a)}</b> (lo oíste como ${esc(b)}). Escúchalos uno tras otro: <button class="linkish" id="cmp">▶ ${esc(a)} y ${esc(b)}</button>`)(worst[0].split('|')) : '';
+    $('#miss').innerHTML = worst ? (([a, b]) => t('ear.miss', { a: esc(a), b: esc(b) }))(worst[0].split('|')) : '';
     if (worst) $('#cmp').onclick = () => { const [a, b] = worst[0].split('|'); playChord(findChord(a)); setTimeout(() => playChord(findChord(b)), 1300); };
     stage('end'); showBest(); showRecs(); paintBadges();
     checkAchievements();

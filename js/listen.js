@@ -3,16 +3,17 @@
 // cuenta una sola vez; vuelve a contar si cambias de acorde o si hubo un silencio antes.
 import { startMic, stopMic, detectChord, sameSound, sens, SENS, getSens, setSens } from './audio.js';
 import { CHORDS } from './chords.js';
+import { t } from './i18n.js';
 
 // Selector de sensibilidad (se guarda para toda la app)
 const SENS_HELP = {
-  estricta: 'Solo cuenta acordes muy limpios. Úsala cuando ya los tocas bien y quieres pulirlos.',
-  normal: 'El punto medio. Perdona un poco de ruido.',
-  facil: 'Cuenta el acorde aunque una cuerda suene apagada o haya ruido. Para empezar o en lugares ruidosos.',
+  estricta: t('listen.help.estricta'),
+  normal: t('listen.help.normal'),
+  facil: t('listen.help.facil'),
 };
-export const sensHTML = () => `<span class="sens-ctl"><details class="sens-info"><summary title="¿Qué es la exigencia?">Exigencia <i>?</i></summary>
-  <div class="sens-pop"><b>¿Qué tan limpio debe sonar un acorde para que el micrófono lo cuente?</b>
-  ${Object.entries(SENS).map(([k, v]) => `<p><b>${v.label}:</b> ${SENS_HELP[k] || ''}</p>`).join('')}<button type="button" class="btn sens-close">Entendido</button></div></details>${Object.entries(SENS).map(([k, v]) => `<button class="btn ${getSens() === k ? 'on' : ''}" data-sens="${k}" title="${SENS_HELP[k] || ''}">${v.label}</button>`).join('')}</span>`;
+export const sensHTML = () => `<span class="sens-ctl"><details class="sens-info"><summary title="${t('listen.whatTitle')}">${t('listen.label')} <i>?</i></summary>
+  <div class="sens-pop"><b>${t('listen.question')}</b>
+  ${Object.entries(SENS).map(([k, v]) => `<p><b>${v.label}:</b> ${SENS_HELP[k] || ''}</p>`).join('')}<button type="button" class="btn sens-close">${t('listen.ok')}</button></div></details>${Object.entries(SENS).map(([k, v]) => `<button class="btn ${getSens() === k ? 'on' : ''}" data-sens="${k}" title="${SENS_HELP[k] || ''}">${v.label}</button>`).join('')}</span>`;
 export function bindSens(root) {
   root.querySelectorAll('.sens-info').forEach(d => d.querySelector('.sens-close').onclick = () => d.open = false);
   root.querySelectorAll('[data-sens]').forEach(b => b.onclick = () => {

@@ -1,6 +1,7 @@
 {
   "name": "Mi Ukulele",
   "short_name": "Ukulele",
+  "lang": "es",
   "start_url": "./#/inicio",
   "display": "standalone",
   "background_color": "#c9572f",

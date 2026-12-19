@@ -2,16 +2,17 @@
 // D o B = abajo · U o A = arriba · X o G = golpe (chuck) · - o . = silencio
 import { findChord, STRINGS } from './chords.js';
 import { playTone, midiToFreq, toneClock } from './audio.js';
+import { t } from './i18n.js';
 
 export const PRESETS = [
-  { name: 'Abajo en cada tiempo', p: 'D-D-D-D-' },
-  { name: 'Isla (el más usado)', p: 'D-DU-UDU' },
-  { name: 'Calipso', p: 'D-DUDUDU' },
-  { name: 'Balada', p: 'D-D-DUDU' },
-  { name: 'Pop', p: 'DDUUDU' },
-  { name: 'Con golpe (chuck)', p: 'D-XU-UXU' },
-  { name: 'Reggae (contratiempo)', p: '-U-U-U-U' },
-  { name: 'Ranchera / vals 3/4', p: 'D-DUDU' },
+  { name: t('strum.preset.down'), p: 'D-D-D-D-' },
+  { name: t('strum.preset.island'), p: 'D-DU-UDU' },
+  { name: t('strum.preset.calypso'), p: 'D-DUDUDU' },
+  { name: t('strum.preset.ballad'), p: 'D-D-DUDU' },
+  { name: t('strum.preset.pop'), p: 'DDUUDU' },
+  { name: t('strum.preset.chuck'), p: 'D-XU-UXU' },
+  { name: t('strum.preset.reggae'), p: '-U-U-U-U' },
+  { name: t('strum.preset.ranchera'), p: 'D-DUDU' },
 ];
 
 export function parseStrum(text = '') {
@@ -27,9 +28,10 @@ export function parseStrum(text = '') {
 
 // Conteo para 8 (4/4 en corcheas), 6 (3/4) o 16 golpes; si no, solo números.
 function counts(n) {
-  if (n === 8) return ['1', 'y', '2', 'y', '3', 'y', '4', 'y'];
-  if (n === 6) return ['1', 'y', '2', 'y', '3', 'y'];
-  if (n === 16) return Array.from({ length: 16 }, (_, i) => i % 2 ? 'y' : String((i / 2 % 4) + 1));
+  const y = t('strum.and');
+  if (n === 8) return ['1', y, '2', y, '3', y, '4', y];
+  if (n === 6) return ['1', y, '2', y, '3', y];
+  if (n === 16) return Array.from({ length: 16 }, (_, i) => i % 2 ? y : String((i / 2 % 4) + 1));
   return Array.from({ length: n }, (_, i) => String(i + 1));
 }
 
@@ -39,13 +41,13 @@ const ARROW = {
   X: '<svg viewBox="0 0 24 40"><path d="M5 13l14 14M19 13L5 27"/></svg>',
   '-': '<svg viewBox="0 0 24 40"><circle cx="12" cy="20" r="2"/></svg>',
 };
-const NAME = { D: 'abajo', U: 'arriba', X: 'golpe', '-': 'silencio' };
+const NAME = { D: t('strum.down'), U: t('strum.up'), X: t('strum.chuck'), '-': t('strum.rest') };
 
 export function strumHTML(text, big = false) {
   const s = parseStrum(text);
   if (!s.length) return '';
   const c = counts(s.length);
-  return `<div class="strum ${big ? 'big' : ''}" role="img" aria-label="Rasgueo: ${s.map(k => NAME[k]).join(', ')}">
+  return `<div class="strum ${big ? 'big' : ''}" role="img" aria-label="${t('strum.aria', { list: s.map(k => NAME[k]).join(', ') })}">
     ${s.map((k, i) => `<div class="st st-${k}" data-i="${i}">${ARROW[k]}<span>${c[i]}</span></div>`).join('')}</div>`;
 }
 
