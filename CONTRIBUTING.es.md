@@ -7,7 +7,8 @@ un texto o contar qué te costó entender.
 
 ## Antes de empezar
 
-- **¿Encontraste un error o tienes una idea?** Abre un [issue](../../issues/new/choose).
+- **¿Tienes una pregunta o una idea suelta?** Ábrela en [Discussions](../../discussions). Hacia dónde va el proyecto está en la [hoja de ruta](ROADMAP.es.md).
+- **¿Encontraste un error o tienes una idea concreta?** Abre un [issue](../../issues/new/choose).
   Si es un error, cuenta qué hiciste, qué esperabas y qué pasó, y en qué celular o navegador.
 - **¿Quieres programar algo?** Mira los issues con la etiqueta
   [`good first issue`](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):

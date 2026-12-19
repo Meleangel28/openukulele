@@ -1,7 +1,8 @@
 // Takes the README screenshots in both languages, with the sample data from demo.html.
 //   1. serve this folder:  python serve.py 8792
 //   2. node docs/capture.mjs [http://localhost:8792]
-// Writes docs/en/*.png (README.md) and docs/es/*.png (README.es.md). Needs Google Chrome.
+// Writes docs/en/*.png (README.md), docs/es/*.png (README.es.md) and docs/social-preview.png
+// (upload it by hand: GitHub → Settings → General → Social preview). Needs Google Chrome.
 // demo.html replaces the app's data in that browser profile, so this uses a fresh, throwaway profile.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, existsSync } from 'node:fs';
@@ -36,4 +37,13 @@ for (const lang of ['en', 'es']) {
     rmSync(profile, { recursive: true, force: true });
     console.log('✓', lang, name);
   }
+}
+
+// the repository's social preview, built from docs/social-preview.html and the English phones picture
+{
+  const profile = mkdtempSync(join(tmpdir(), 'uke-shot-'));
+  execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', `--user-data-dir=${profile}`, '--window-size=1280,640',
+    '--virtual-time-budget=5000', `--screenshot=${join(import.meta.dirname, 'social-preview.png')}`, `${BASE}/docs/social-preview.html`], { stdio: 'ignore', timeout: 90000 });
+  rmSync(profile, { recursive: true, force: true });
+  console.log('✓ social preview');
 }

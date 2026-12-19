@@ -17,6 +17,10 @@ la letra sincronizada al video, juegos y una racha que te anima a tocar cada dí
 
 </div>
 
+> **Hecho a la vista de todos, y puedes sumarte.** Mira la [hoja de ruta](ROADMAP.es.md), pregunta o propone en
+> [Discussions](https://github.com/Meleangel28/ukulele-coach/discussions), o toma un [`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+> ¿Prefieres tu propia copia? Mira [SELF-HOSTING.es.md](SELF-HOSTING.es.md).
+
 ---
 
 ## Cómo funciona
@@ -192,7 +196,8 @@ y comparten:
 
 ## Colaborar
 
-¿Encontraste un error, tienes una idea o quieres programar algo? Lee [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
+¿Encontraste un error, tienes una idea o quieres programar algo? Mira la [hoja de ruta](ROADMAP.es.md), conversa en
+[Discussions](https://github.com/Meleangel28/ukulele-coach/discussions), lee [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 y mira los issues con la etiqueta
 [`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 

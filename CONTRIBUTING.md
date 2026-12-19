@@ -7,7 +7,8 @@ or telling us what was hard to understand.
 
 ## Before you start
 
-- **Found a bug or have an idea?** Open an [issue](../../issues/new/choose).
+- **Have a question or a loose idea?** Start a thread in [Discussions](../../discussions). See where the project is heading in the [roadmap](ROADMAP.md).
+- **Found a bug or have a concrete idea?** Open an [issue](../../issues/new/choose).
   For a bug, tell us what you did, what you expected, what happened, and on which phone or browser.
 - **Want to code something?** Look at the issues labeled
   [`good first issue`](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):

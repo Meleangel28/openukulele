@@ -17,6 +17,10 @@ with the lyrics synced to the video, games, and a streak that keeps you playing 
 
 </div>
 
+> **Made in the open, and you're welcome to join.** Check the [roadmap](ROADMAP.md), ask or share ideas in
+> [Discussions](https://github.com/Meleangel28/ukulele-coach/discussions), or pick a [`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+> Rather run your own copy? See [SELF-HOSTING.md](SELF-HOSTING.md).
+
 ---
 
 ## How it works
@@ -192,7 +196,8 @@ and share:
 
 ## Contributing
 
-Found a bug, have an idea, or want to code something? Read [CONTRIBUTING.md](CONTRIBUTING.md)
+Found a bug, have an idea, or want to code something? Look at the [roadmap](ROADMAP.md), talk in
+[Discussions](https://github.com/Meleangel28/ukulele-coach/discussions), read [CONTRIBUTING.md](CONTRIBUTING.md)
 and check the issues labeled
 [`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
