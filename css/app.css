@@ -896,3 +896,49 @@ button.peg { color: var(--ink); padding: 0; }
   body.staging:not(.stage-novid) .stage-sheet { padding-bottom: calc(56.25vw + 16px); }
 }
 @media (min-width: 601px) { body.staging .player-wrap { width: max(220px, min(300px, 42vw)); } }
+
+/* ---------- Página de la canción en el teléfono ---------- */
+.phone-lbl, .dock-strum-btn { display: none; }
+@media (max-width: 899px) {
+  /* botones con su nombre; «Tocar la canción» grande arriba */
+  .sd-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+  .sd-actions .btn, .sd-actions .sd-settings > summary { min-height: 48px; justify-content: center; }
+  .sd-actions .btn span, .sd-actions #stageBtn span { display: inline; }
+  .sd-actions .sd-settings > summary { width: 100%; }
+  .sd-actions #stageBtn { grid-column: 1 / -1; order: -1; font-size: 1.05rem; min-height: 52px; }
+  .sd-actions #stageBtn .big-lbl, .sd-chords #retry .big-lbl { display: none; }
+  .sd-actions #stageBtn .phone-lbl, .sd-chords #retry .phone-lbl { display: inline; }
+
+  /* barra fija abajo: acordes, contar acordes y rasgueo en un solo renglón */
+  .sd-phone.sd-dock { flex-direction: column; align-items: stretch; gap: 6px; padding: 6px 10px; }
+  .sd-phone .sd-chords { flex-wrap: nowrap; gap: 8px; }
+  .sd-phone .song-chords .mini svg { width: 32px; }
+  .sd-phone .song-chords .mini .pill { font-size: .68rem; padding: 0 6px; }
+  .sd-phone .listen-bar { flex: none; gap: 6px; }
+  .sd-phone .listen-bar .btn { min-height: 44px; padding: 6px 10px; font-size: .85rem; }
+  .sd-phone .dock-strum-btn { display: inline-flex; }
+  .sd-phone .heard-now:empty { display: none; }
+  .sd-phone .sd-strum { display: none; }
+  .sd-phone.show-strum .sd-strum { display: block; }
+  .sd-phone .dock-strum-btn[aria-expanded="true"] { background: var(--surface2); }
+  .sd:not(.wide) { padding-bottom: 96px; } /* que la barra de abajo no tape el final de la letra */
+  .sd:not(.wide):has(.sd-phone.show-strum) { padding-bottom: 170px; }
+}
+@media (max-width: 899px) {
+  /* ícono arriba y nombre abajo: entra «La toqué hoy» sin partirse */
+  .sd-actions > .btn:not(#stageBtn), .sd-actions .sd-settings > summary { flex-direction: column; gap: 2px; padding: 6px 4px; font-size: .82rem; white-space: nowrap; line-height: 1.1; }
+  /* barra de abajo: renglón 1 los acordes (solo el nombre), renglón 2 los dos botones */
+  .sd-phone .sd-chords { flex-direction: column; align-items: stretch; gap: 6px; }
+  .sd-phone .song-chords { gap: 6px; }
+  .sd-phone .song-chords .mini { display: flex; padding: 0; background: none; }
+  .sd-phone .song-chords .mini svg, .sd-phone .song-chords .mini .mini-n { display: none; }
+  .sd-phone .song-chords .mini .pill { font-size: .85rem; padding: 4px 12px; margin: 0 !important; }
+  .sd-phone .listen-bar { display: flex; flex-wrap: nowrap; align-items: center; }
+  .sd-phone .listen-bar .btn { flex: 1; justify-content: center; }
+  .sd:not(.wide) { padding-bottom: 120px; }
+  .sd:not(.wide):has(.sd-phone.show-strum) { padding-bottom: 200px; }
+}
+@media (max-width: 899px) {
+  .sd-phone.show-strum .sd-strum { flex: none; }
+  .sd-phone .strum-edit { position: static; width: auto; box-shadow: none; padding: 8px 0 0; }
+}

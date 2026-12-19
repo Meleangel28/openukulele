@@ -140,6 +140,14 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
 
   // ---------- 1) reconocedor de Chrome: responde mientras cantas ----------
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const ANDROID = /Android/i.test(navigator.userAgent);
+  // el micrófono propio de la app (para Whisper y la barrita de volumen)
+  let micOpen = false;
+  async function openTap() {
+    try { await startMic(); micOpen = true; untap = await tapAudio(onChunk); return true; }
+    catch { closeTap(); return false; }
+  }
+  function closeTap() { untap?.(); untap = null; if (micOpen) stopMic(); micOpen = false; }
   function startChrome() {
     engine = 'chrome';
     const r = rec = new SR();
@@ -163,6 +171,7 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
   async function startWhisper() {
     if (engine === 'whisper' || engine === 'none') return;
     if (rec) { const r = rec; rec = null; try { r.abort(); } catch { } }
+    if (!micOpen && !(await openTap())) { engine = 'none'; onState('No pude usar el micrófono: revisa el permiso del navegador.', 'off'); return; }
     if (!okToDownload()) { engine = 'none'; onState('Sin reconocedor de voz: toca la línea donde vas y la letra sigue con el video.', 'off'); return; }
     engine = 'whisper';
     const w = getWorker();
@@ -177,10 +186,14 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
     async start() {
       if (on) return;
       on = true; lastHeard = Date.now(); engine = '';
-      try { await startMic(); untap = await tapAudio(onChunk); }
-      catch { on = false; onState('No pude usar el micrófono: revisa el permiso del navegador.', 'off'); return; }
-      if (!on) return;
-      if (SR && localStorage.getItem('mi-ukulele-voz-motor') !== 'whisper') {
+      const chrome = SR && localStorage.getItem('mi-ukulele-voz-motor') !== 'whisper';
+      // En Android, si la app abre su propio micrófono a la vez que el reconocedor de Chrome,
+      // los dos chocan: Chrome entiende tarde o falla. Ahí se le deja el micrófono entero a Chrome.
+      if (!(chrome && ANDROID)) {
+        if (!(await openTap())) { on = false; onState('No pude usar el micrófono: revisa el permiso del navegador.', 'off'); return; }
+      }
+      if (!on) { closeTap(); return; }
+      if (chrome) {
         startChrome();
         onState('Te escucho. Canta… (si se pierde, toca la línea donde vas)', 'on');
       } else startWhisper();
@@ -197,7 +210,7 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
       on = false; clearInterval(timer);
       if (rec) { const r = rec; rec = null; try { r.abort(); } catch { } }
       worker?.removeEventListener('message', onText);
-      untap?.(); untap = null; stopMic();
+      closeTap();
       onState('', '');
     },
     setPos(idx) { const k = lines.findIndex(l => l.idx === idx); if (k >= 0) pos = k; },

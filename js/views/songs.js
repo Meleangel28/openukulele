@@ -147,7 +147,8 @@ const LAYOUTS = {
   foco: { wide: [['row', ['head']], ['cols', [['left sticky', ['video', 'strum', 'notes']], ['main', ['sheet']], ['right sticky', ['chords']]]]] },
   dock: { wide: [['col', ['head', 'video', 'sheet', 'notes']], ['dock', ['chords', 'strum']]], narrow: [['col', ['head', 'video', 'sheet', 'notes']], ['dock', ['chords', 'strum']]] },
 };
-const NARROW = [['col', ['head', 'video', 'chords', 'strum', 'sheet', 'notes']]];
+// teléfono: la letra justo debajo del video; acordes, micrófono y rasgueo en una barra fija abajo
+const NARROW = [['col', ['head', 'video', 'sheet', 'notes']], ['dock phone', ['chords', 'strum']]];
 const stageStrumHTML = strum => strumHTML(strum) ||
   `<select class="stage-strum-pick" aria-label="Elegir rasgueo"><option value="">Rasgueo…</option>${PRESETS.map(p => `<option value="${p.p}">${p.name}</option>`).join('')}</select>`;
 
@@ -233,7 +234,7 @@ export function renderSong(el, id) {
               ${vid ? '<button class="btn" id="vidChange">Cambiar video</button>' : ''}
               <a class="btn" href="disenos.html">Cambiar diseño</a></div></section>
           </div></details>
-        ${song.sheet ? `<button class="btn primary" id="stageBtn">${icon('pantalla')}<span> Modo escenario</span></button>` : ''}
+        ${song.sheet ? `<button class="btn primary" id="stageBtn">${icon('pantalla')}<span class="big-lbl"> Modo escenario</span><span class="phone-lbl"> Tocar la canción</span></button>` : ''}
       </div>
       <div class="sd-meta small muted">${song.playCount ? `La has tocado ${song.playCount} ${song.playCount === 1 ? 'vez' : 'veces'} · última: ${new Date(song.lastPlayed).toLocaleDateString('es')}` : 'Aún no la registras como practicada.'}${song.tabUrl ? ` · <a href="${esc(song.tabUrl)}" target="_blank" rel="noopener">Cifrado original</a>` : ''}</div>
     </header>
@@ -247,7 +248,8 @@ export function renderSong(el, id) {
       <div class="listen-bar compact">
         <span class="mic-state" id="micState"><span class="dot"></span><span id="micLabel">Encendiendo micrófono…</span></span>
         <span class="heard-now" id="heardNow"></span>
-        <button class="btn" id="retry" hidden>${icon('mic')} Activar</button>
+        <button class="btn" id="retry" hidden>${icon('mic')}<span class="big-lbl"> Activar</span><span class="phone-lbl"> Contar acordes</span></button>
+        <button class="btn dock-strum-btn" id="dockStrum" aria-expanded="false">${icon('play')} Rasgueo</button>
       </div>
     </section>` : ''}
 
@@ -479,6 +481,11 @@ export function renderSong(el, id) {
     if (stopStrum) { endStrum(); $('#strumPlay').click(); }
   };
   $('#strumEditBtn').onclick = () => { $('#strumEdit').hidden = !$('#strumEdit').hidden; };
+  // teléfono: el rasgueo se abre desde la barra de abajo
+  $('#dockStrum')?.addEventListener('click', e => {
+    const d = el.querySelector('.sd-dock'); if (!d) return;
+    const on = d.classList.toggle('show-strum'); e.currentTarget.setAttribute('aria-expanded', String(on));
+  });
   $('#strumView').addEventListener('click', e => { if (e.target.closest('[data-open-strum]')) { $('#strumEdit').hidden = false; $('#strumIn').focus(); } });
   $('#strumIn').oninput = saveStrum;
   // en el escenario: si no hay rasgueo, elegir uno ahí mismo
@@ -605,6 +612,7 @@ export function renderSong(el, id) {
     $('#sVoice')?.classList.toggle('primary', voiceOn);
   };
   const setVoiceState = t => { if ($('#voiceState')) $('#voiceState').textContent = t || 'Canta y la letra te sigue. Si se pierde, toca la línea donde vas.'; };
+  let listenerWas = false;
   const toggleVoice = async () => {
     if (!voice) voice = createVoiceFollower({
       lines, lang: guessLang(song.sheet), onLine: showVoiceLine,
@@ -621,8 +629,16 @@ export function renderSong(el, id) {
     for (const n of el.querySelectorAll('.vu')) { n.hidden = !voiceOn; n.querySelector('i').style.width = '0%'; }
     if ($('#voiceReplay')) $('#voiceReplay').hidden = !voiceOn;
     if ($('#voiceSpeed')) $('#voiceSpeed').textContent = '';
-    if (voiceOn) { api.player?.pauseVideo?.(); await voice.start(); }
-    else { voice.stop(); setVoiceState(); for (const n of el.querySelectorAll('.heard-voice')) n.textContent = ''; }
+    // en Android el contador de acordes también ocupa el micrófono: se apaga mientras te sigue la voz
+    const android = /Android/i.test(navigator.userAgent);
+    if (voiceOn) {
+      api.player?.pauseVideo?.();
+      if (android && listener?.running) { listenerWas = true; listener.stop(); micState('En pausa mientras te sigue la voz', ''); }
+      await voice.start();
+    } else {
+      voice.stop(); setVoiceState(); for (const n of el.querySelectorAll('.heard-voice')) n.textContent = '';
+      if (listenerWas) { listenerWas = false; listener.start().then(syncPause).catch(() => { }); }
+    }
   };
   $('#voiceBtn')?.addEventListener('click', toggleVoice);
   $('#voiceReplay')?.addEventListener('click', () => {
