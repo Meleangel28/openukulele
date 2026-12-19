@@ -53,7 +53,7 @@ Luego cambia dos archivos de `bridge/`:
 npx wrangler deploy                   # muestra la dirección de tu puente
 ```
 
-La tabla se crea sola la primera vez que alguien sincroniza. Al final, pon la dirección de tu puente en
+Las tablas (copias para sincronizar y fichas de canciones) se crean solas la primera vez que se usan. Al final, pon la dirección de tu puente en
 [`js/config.js`](js/config.js) (`BRIDGE`), haz commit y push.
 
 **Qué lo protege:** solo responde a las direcciones de `ALLOWED`, limita los pedidos por persona por minuto

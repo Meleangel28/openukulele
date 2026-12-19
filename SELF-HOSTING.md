@@ -52,7 +52,7 @@ Then edit two files in `bridge/`:
 npx wrangler deploy                   # prints your bridge's address
 ```
 
-The table is created by itself the first time someone syncs. Finally, put your bridge's address in
+The tables (sync copies and song cards) are created by themselves the first time they're used. Finally, put your bridge's address in
 [`js/config.js`](js/config.js) (`BRIDGE`), commit and push.
 
 **What protects it:** it only answers the addresses in `ALLOWED`, limits requests per person per minute

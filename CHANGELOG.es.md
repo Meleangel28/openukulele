@@ -5,6 +5,18 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 1.3.0 · 19 de diciembre de 2026
+
+- **Canciones cuadradas entre todos.** Bajo el video aparece una barrita que pregunta si la letra
+  va a tiempo. Un toque en la línea que están cantando la cuadra (o muévela medio segundo). Al tocar
+  **Va bien**, el puente guarda una *ficha* de ese video y quien lo agregue recibe la letra ya
+  cuadrada. La ficha solo tiene el id del video, la versión de LRCLIB, los segundos y el enlace al
+  cifrado: ni letras, ni acordes, ni nada personal. Una sola persona no puede descuadrar una ficha
+  que otras confirmaron.
+- La letra sincronizada elige la versión de LRCLIB que dura lo mismo que el video (±2 s), en vez de
+  la que solo empareja más líneas. Las canciones sincronizadas antes se revisan una vez.
+- Los tiempos que marcaste a mano nunca se reemplazan.
+
 ## 1.2.2 · 19 de diciembre de 2026
 
 - Arreglado: desde la 1.2.0 la letra mostraba palabras partidas («d reams», «lullab y»). Un estilo

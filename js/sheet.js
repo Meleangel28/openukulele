@@ -201,11 +201,29 @@ export async function fetchSyncedAll(title, artist, extra = '') {
     for (const x of list) {
       if (!x.syncedLyrics || seen.has(x.id)) continue;
       seen.add(x.id);
-      out.push({ duration: x.duration, lrc: parseLrc(x.syncedLyrics) });
+      out.push({ id: x.id, duration: x.duration, lrc: parseLrc(x.syncedLyrics) });
     }
     if (out.length >= 6) break;
   }
   return out;
+}
+
+// Una versión concreta de LRCLIB (la que guarda la ficha de un video).
+export async function fetchSyncedById(id) {
+  const r = await fetch(`https://lrclib.net/api/get/${+id}`);
+  const x = r.ok ? await r.json() : null;
+  return x?.syncedLyrics ? { id: x.id, duration: x.duration, lrc: parseLrc(x.syncedLyrics) } : null;
+}
+
+// Entre las versiones de LRCLIB, la que va con el video: primero las que duran lo mismo
+// (±2 s, el mismo audio) si emparejan buena parte de la letra; si no, la que más líneas empareja.
+export function pickSynced(lines, found, videoDur = 0) {
+  const all = found.map(f => { const times = alignTimes(lines, f.lrc); return { ...f, times, n: Object.keys(times).length, d: videoDur ? Math.abs(f.duration - videoDur) : Infinity }; });
+  const most = Math.max(0, ...all.map(f => f.n));
+  if (!most) return null;
+  const same = all.filter(f => f.d <= 2 && f.n >= most * 0.6);
+  const pool = same.length ? same : all.filter(f => f.n >= most * 0.9);
+  return pool.sort((a, b) => b.n - a.n || a.d - b.d)[0];
 }
 
 // Empareja tus líneas con las de LRCLIB en orden (los coros repetidos caen bien).

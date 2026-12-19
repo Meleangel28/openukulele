@@ -53,7 +53,9 @@ guardarlo tú? En *Canciones* también descargas un archivo de respaldo.
 
 - **Acordes encima de la letra** y la línea actual resaltada mientras suena el video.
   Tocas cualquier palabra y el video salta ahí.
-- **Letra sincronizada** con [LRCLIB](https://lrclib.net), sola, sin marcar nada.
+- **Letra sincronizada** con [LRCLIB](https://lrclib.net), sola, sin marcar nada. La app elige la versión que
+  dura lo mismo que el video y, si la letra va corrida, un toque en la línea que están cantando la cuadra.
+  Cuando confirmas que va a tiempo, quien agregue ese video la recibe ya cuadrada.
 - **Seguir mi voz**: si no hay video, cantas y la letra te sigue.
 - **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*. Cada botón dice qué hace.
 - **Imprímela**: *Ajustes → Página → Imprimir* (o Ctrl+P) da una hoja limpia en blanco y negro, solo con la letra y los acordes.
@@ -164,6 +166,9 @@ leen directo, y el cifrado lo pegas tú.
   de tu progreso se guarda en el puente de Cloudflare (`bridge/sync.js`, base D1) para que tus otros
   equipos la traigan. El código es la llave: no se guarda tal cual, solo su huella SHA-256. Quien
   tenga el código puede ver ese progreso. Si no creas un código, no sale nada de tu navegador.
+- Cuando tocas **Va bien** bajo un video, el puente guarda una *ficha* (`bridge/verified.js`): el id del
+  video de YouTube, el número de la versión de LRCLIB, cuántos segundos correrla y el enlace a
+  ukulele-tabs. Ni letras, ni acordes, ni nada tuyo, para que quien agregue ese video la reciba cuadrada.
 - *Canciones → Respaldo* descarga un archivo con todo, por si acaso.
 - El sonido del micrófono se analiza en tu equipo. El reconocimiento de voz de Chrome puede
   enviarlo a los servidores de Google; el respaldo con Whisper corre en tu equipo (descarga el

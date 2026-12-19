@@ -5,6 +5,18 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 1.3.0 · December 19, 2026
+
+- **Songs lined up by everyone.** Under the video a small bar asks whether the lyrics are in time.
+  One tap on the line being sung lines them up (or move them half a second). When you tap
+  **In time**, the bridge keeps a *song card* for that video, and anyone who adds it gets the lyrics
+  already lined up. The card only has the video id, the LRCLIB version, the seconds and the chord
+  sheet link: no lyrics, no chords, nothing personal. A single person can't throw off a card that
+  others confirmed.
+- Synced lyrics pick the LRCLIB version that is as long as the video (±2 s), instead of the one
+  that only matches the most lines. Songs synced before get checked once.
+- Times you marked by hand are never replaced.
+
 ## 1.2.2 · December 19, 2026
 
 - Fixed: words were split into pieces in the lyrics (“d reams”, “lullab y”) since 1.2.0. A style

@@ -6,11 +6,13 @@
 //   /api/ytsearch?q=...   busca videos en YouTube (sin clave de API)
 //   /api/ytinfo?id=...    título y canal de un video (oEmbed de YouTube)
 //   /api/sync             guarda y trae el progreso con un código (ver sync.js; usa D1)
+//   /api/verified?v=...   ficha de un video: qué letra de LRCLIB le queda y con cuánto desfase (verified.js)
 //
 // AVISO: lee páginas de terceros. No está afiliado a ellas; quien lo publica decide si lo usa,
 // bajo su propia responsabilidad. Solo responde a las direcciones de la lista ALLOWED.
 
 import { handleSync } from './sync.js';
+import { handleVerified } from './verified.js';
 
 const ALLOWED = [
   /^https:\/\/meleangel28\.github\.io$/,
@@ -103,8 +105,8 @@ export default {
     const ip = req.headers.get('CF-Connecting-IP') || 'sin-ip';
     if (env.LIMIT_ALL && !(await env.LIMIT_ALL.limit({ key: ip })).success) return send({ error: 'Muchos pedidos seguidos: espera un minuto', code: 'pausa' }, 429);
     try {
-      if (u.pathname === '/api/sync') { // nunca en caché: es el progreso de cada persona
-        const [data, status] = await handleSync(req, env, u);
+      if (u.pathname === '/api/sync' || u.pathname === '/api/verified') { // nunca en caché: cambian
+        const [data, status] = await (u.pathname === '/api/sync' ? handleSync : handleVerified)(req, env, u);
         return new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
       }
       switch (u.pathname) {

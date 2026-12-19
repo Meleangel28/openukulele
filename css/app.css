@@ -189,6 +189,11 @@ label { display: block; font-size: .88rem; font-weight: 700; color: var(--muted)
 .player.mini { max-width: 260px; }
 .player iframe, .player > div { display: block; width: 100% !important; height: 100% !important; border: 0; }
 .sync-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+.sync-check { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--support) 14%, var(--surface)); display: grid; gap: 8px; }
+.sync-check .sc-text { font-size: .92rem; }
+.sync-check .sc-btns { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.sync-check .sc-btns #scClose { margin-left: auto; }
+body.staging .player-wrap .sync-check { display: none; }
 
 .sheet { font-size: 1.12rem; line-height: 1.2; }
 .sheet .section { color: var(--muted); font: var(--title-w) 1rem/1.2 var(--font-title); margin: 18px 0 6px; }

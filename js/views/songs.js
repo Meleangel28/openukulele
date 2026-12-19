@@ -1,5 +1,5 @@
 import { state, save, STATUSES, statusLabel, getSong, upsertSong, deleteSong, songPlayed, songChords, exportJSON, importJSON, chordInfo, CHORD_STATUS_LABEL, songStars, starsHTML, announce, songCompleted, syncStatus, STAR_MAX } from '../store.js';
-import { parseSheet, renderSheet, lyricLines, fetchSyncedAll, alignTimes, fmt, migrateTimes } from '../sheet.js';
+import { parseSheet, renderSheet, lyricLines, fetchSyncedAll, fetchSyncedById, pickSynced, alignTimes, fmt, migrateTimes } from '../sheet.js';
 import { findChord, diagramSVG } from '../chords.js';
 import { videoId, createPlayer } from '../youtube.js';
 import { toast, esc, refresh, keepAwake } from '../ui.js';
@@ -8,7 +8,7 @@ import { PRESETS, strumHTML, playStrum, parseStrum } from '../strum.js';
 import { createListener, sensHTML, bindSens } from '../listen.js';
 import { recordDetection } from '../store.js';
 import { flash } from './chords.js';
-import { findSheet, searchVideos, songFromVideo, searchTabs } from '../tabs.js';
+import { findSheet, searchVideos, songFromVideo, searchTabs, getVerified, sendVerified } from '../tabs.js';
 import { tidySheet } from '../cleanup.js';
 import { findTempo } from '../tempo.js';
 import { createVoiceFollower, guessLang, voiceSupported, releaseVoice } from '../voice.js';
@@ -331,6 +331,15 @@ export function renderSong(el, id) {
         <button class="btn ghost small" id="mini" title="${t('songs.video.resize')}" aria-label="${t('songs.video.resize')}">${icon('canciones')}</button>
       </div>
 ` : `<div class="sync-bar"><button class="btn ghost small" id="mini" title="${t('songs.video.resize')}" aria-label="${t('songs.video.resize')}">${icon('canciones')}</button></div>`}
+      ${song.sheet ? `<div class="sync-check" id="syncCheck" hidden>
+        <span class="sc-text" id="scText"></span>
+        <div class="sc-btns">
+          <button type="button" class="btn small" id="scAlign">${icon('diana')} ${t('songs.check.alignBtn')}</button>
+          <button type="button" class="btn small" data-off="-0.5" title="${t('songs.check.earlierTitle')}">−0,5 s</button><button type="button" class="btn small" data-off="0.5" title="${t('songs.check.laterTitle')}">+0,5 s</button>
+          <button type="button" class="btn small primary" id="scOk">${icon('check')} ${t('songs.check.ok')}</button>
+          <button type="button" class="btn ghost small icon-btn" id="scClose" aria-label="${t('songs.close')}">${icon('cerrar')}</button>
+        </div>
+      </div>` : ''}
       <div id="markbar" class="sync-bar" hidden>
         <span>${t('songs.mark.help')}</span>
         <button class="btn primary" id="stamp">${t('songs.mark.stamp')}</button>
@@ -389,7 +398,7 @@ export function renderSong(el, id) {
   async function loadSheet(pick) {
     const msg = $('#tabMsg'), box = $('#tabPick');
     try {
-      const r = pick ? await findSheet({ ...song, tabUrl: pick }) : await findSheet(song, { onStep: n => { if (n) msg.textContent = t('songs.sheet.tryingOther', { n: n + 1 }); } });
+      const r = pick ? await findSheet({ ...song, tabUrl: pick }) : await findSheet(song, { video: videoId(song.youtube), onStep: n => { if (n) msg.textContent = t('songs.sheet.tryingOther', { n: n + 1 }); } });
       if (!alive) { if (r.text && (r.quality.ok || pick) && !song.sheet) useSheet(r); return; }
       if (r.text) {
         if (r.quality.ok || pick) {
@@ -791,10 +800,11 @@ export function renderSong(el, id) {
     if (marking) { markIdx = idx; paintMark(); return; }
     const tm = timeOf(idx);
     if (aligning) {
-      aligning = false; $('#align').classList.remove('primary');
+      aligning = false; $('#align').classList.remove('primary'); $('#scAlign')?.classList.remove('primary');
       if (tm == null) return toast(t('songs.sync.pickTimed'));
       song.offset = +(player.getCurrentTime() - tm).toFixed(1); save();
       $('#off').textContent = song.offset.toFixed(1) + ' s';
+      showCheck('adjusted');
       return toast(t('songs.sync.aligned', { s: song.offset.toFixed(1) }));
     }
     if (tm == null) { toast(t('songs.sync.lineNotSynced')); return; }
@@ -844,6 +854,7 @@ export function renderSong(el, id) {
     stage?.setPlaying(player.getPlayerState() === 1);
     api.onPlaying?.(player.getPlayerState() === 1);
     el.querySelector('#stageNow')?.classList.toggle('paused', player.getPlayerState() !== 1 && !voiceOn);
+    if (playing) showCheck('auto');
     if (cur < 0 || !playing) return;
     lineChordsLit(cur);
     for (const sh of sheets) {
@@ -861,7 +872,37 @@ export function renderSong(el, id) {
 
   el.querySelectorAll('[data-off]').forEach(b => b.onclick = () => {
     song.offset = +(off() + +b.dataset.off).toFixed(1); save(); $('#off').textContent = song.offset.toFixed(1) + ' s';
+    showCheck('adjusted');
   });
+
+  // ----- «¿La letra va a tiempo?»: la barrita bajo el video -----
+  // Aparece la primera vez que suena una canción sincronizada con LRCLIB. Un toque en la línea
+  // que se está cantando la cuadra; «Va bien» la guarda como ficha para quien agregue este video.
+  let checkShown = false;
+  function showCheck(why) {
+    const box = $('#syncCheck');
+    if (!box || !song.lrcId || !Object.keys(song.times).length) return;
+    if (why === 'auto' && (song.syncOk || checkShown)) return;
+    checkShown = true; box.hidden = false;
+    const s = (song.offset || 0).toFixed(1).replace('.', lang === 'en' ? '.' : ',');
+    $('#scText').innerHTML = why === 'adjusted' ? t('songs.check.adjusted', { s })
+      : song.syncVotes ? tn('songs.check.shared', song.syncVotes) : t('songs.check.ask');
+  }
+  function startAlign() {
+    aligning = !aligning;
+    $('#align')?.classList.toggle('primary', aligning); $('#scAlign')?.classList.toggle('primary', aligning);
+    if (aligning) { player?.playVideo(); toast(t('songs.sync.alignHint'), 5000); }
+  }
+  if ($('#syncCheck')) {
+    $('#scAlign').onclick = startAlign;
+    $('#scClose').onclick = () => { $('#syncCheck').hidden = true; };
+    $('#scOk').onclick = async () => {
+      $('#syncCheck').hidden = true;
+      song.syncOk = true; save();
+      const r = await sendVerified({ v: vid, lrc: song.lrcId, offset: song.offset || 0, tab: song.tabUrl || '' });
+      toast(r ? t('songs.check.thanks') : t('songs.check.savedHere'), 5000);
+    };
+  }
   $('#mini').onclick = () => $('#playerBox').classList.toggle('mini');
   if (!song.sheet) return () => { cleanupBase(); clearInterval(timer); player?.destroy?.(); };
   const syncState = () => {
@@ -871,10 +912,7 @@ export function renderSong(el, id) {
       : t('songs.sync.notSynced');
   };
   syncState();
-  $('#align').onclick = () => {
-    aligning = !aligning; $('#align').classList.toggle('primary', aligning);
-    if (aligning) { player?.playVideo(); toast(t('songs.sync.alignHint'), 5000); }
-  };
+  $('#align').onclick = startAlign;
 
   // Busca solo los tiempos de cada línea (en LRCLIB, una base libre de letras sincronizadas).
   async function autoTimes(manual) {
@@ -882,14 +920,27 @@ export function renderSong(el, id) {
     try {
       if (!player) await new Promise(r => { const w = setInterval(() => { if (player || !alive) { clearInterval(w); r(); } }, 200); setTimeout(() => { clearInterval(w); r(); }, 6000); });
       const ytTitle = player?.getVideoData?.().title || '', ytDur = player?.getDuration?.() || 0;
-      const found = await fetchSyncedAll(song.title, song.artists[0] || '', ytTitle);
-      // la versión que más líneas empareja; si empatan, la de duración más parecida al video
-      let times = {}, bestN = 0, bestD = Infinity;
-      for (const f of found) {
-        const tt = alignTimes(lines, f.lrc), n = Object.keys(tt).length, d = ytDur ? Math.abs(f.duration - ytDur) : 0;
-        if (n > bestN * 1.1 || (n >= bestN * 0.9 && d < bestD)) { times = tt; bestN = n; bestD = d; }
-      }
+      // 1) la ficha de este video, si otras personas ya lo cuadraron (no al «buscar de nuevo»)
+      let pick = null, fic = manual ? null : await getVerified(vid);
+      if (fic?.lrc) {
+        const f = await fetchSyncedById(fic.lrc).catch(() => null);
+        const tt = f ? alignTimes(lines, f.lrc) : {};
+        if (Object.keys(tt).length >= Math.min(4, lines.length * 0.3)) pick = { id: f.id, times: tt };
+        else fic = null;
+      } else fic = null;
+      // 2) si no, la versión de LRCLIB que dura lo mismo que el video
+      if (!pick) pick = pickSynced(lines, await fetchSyncedAll(song.title, song.artists[0] || '', ytTitle), ytDur);
+      const times = pick?.times || {};
       const n = Object.keys(times).length;
+      if (n) {
+        // otra versión de la letra: sus tiempos reemplazan los anteriores (no se mezclan)
+        if (song.lrcId !== pick.id) { song.offset = fic ? fic.offset : song.lrcId ? 0 : song.offset || 0; // sin lrcId: canción de antes, se respeta su ajuste
+          song.syncOk = false; if (!song.timesMarked) song.times = {}; }
+        else if (fic) song.offset = fic.offset;
+        song.lrcId = pick.id; song.syncVotes = fic ? fic.votes : 0;
+        $('#off') && ($('#off').textContent = (song.offset || 0).toFixed(1) + ' s');
+      }
+      if (!n && Object.keys(song.times).length) { save(); return; } // ya tenía sus tiempos: se quedan
       if (!n) {
         song.timesTried = true; save();
         if (!alive) return;
@@ -907,7 +958,8 @@ export function renderSong(el, id) {
     } catch { if (alive) $('#syncState').textContent = t('songs.sync.offline'); }
   }
   $('#lrc').onclick = () => autoTimes(true);
-  if (!Object.keys(song.times).length && !song.timesTried) autoTimes(false);
+  // las canciones sincronizadas antes de las fichas se revisan una vez: versión por duración y ficha compartida
+  if ((!Object.keys(song.times).length && !song.timesTried) || (!song.lrcId && !song.timesMarked && !song.lrcChecked)) { song.lrcChecked = true; autoTimes(false); }
 
   // ----- Modo marcar tiempos -----
   const paintMark = () => {
@@ -919,7 +971,7 @@ export function renderSong(el, id) {
   const stamp = () => {
     if (!player || markIdx >= lines.length) return;
     history.push([markIdx, song.times[markIdx]]);
-    song.times[markIdx] = +(player.getCurrentTime() - off()).toFixed(2);
+    song.times[markIdx] = +(player.getCurrentTime() - off()).toFixed(2); song.timesMarked = true; // marcados a mano: no se pisan
     const n = sheet.querySelector(`.ln[data-l="${markIdx}"]`);
     if (n) { n.classList.add('timed'); n.querySelector('.tm').textContent = fmt(song.times[markIdx]); }
     markIdx++; save(); paintMark();
@@ -1005,7 +1057,7 @@ export function renderEditor(el, id) {
       if (!song.bpm || song.bpmFrom !== 'tuyo') getTempo(true);
       if ($('#sheet').value.trim() && !isNew) { msg.textContent = t('songs.editor.ytIs', { title: info.title, artists: info.artists.join(', ') }); return; }
       msg.innerHTML = t('songs.editor.ytIsSearching', { title: esc(info.title), artists: esc(info.artists.join(', ')) });
-      const r = await findSheet({ title: info.title, artists: info.artists, tabUrl: $('#tab').value.trim() }, { onStep: n => { if (n) msg.innerHTML = t('songs.editor.ytTryingOther', { title: esc(info.title) }); } });
+      const r = await findSheet({ title: info.title, artists: info.artists, tabUrl: $('#tab').value.trim() }, { video: id, onStep: n => { if (n) msg.innerHTML = t('songs.editor.ytTryingOther', { title: esc(info.title) }); } });
       if (r.text) {
         $('#sheet').value = r.text; $('#tab').value = r.url; prev(); links();
         fetched = { text: r.text, check: { ok: r.quality.ok, reasons: r.quality.reasons }, alts: r.alts };

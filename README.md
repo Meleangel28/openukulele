@@ -53,7 +53,9 @@ it yourself? *Songs* also lets you download a backup file.
 
 - **Chords above the lyrics** and the current line highlighted while the video plays.
   Tap any word and the video jumps to it.
-- **Synced lyrics** from [LRCLIB](https://lrclib.net), automatically, with nothing to mark by hand.
+- **Synced lyrics** from [LRCLIB](https://lrclib.net), automatically, with nothing to mark by hand. The app picks
+  the version as long as the video, and if the lyrics run early or late, one tap on the line being sung
+  lines them up. When you confirm it's in time, anyone who adds that video gets it already lined up.
 - **Follow my voice**: if there's no video, you sing and the lyrics follow you.
 - **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords. Every button says what it does.
 - **Print it**: *Settings → Page → Print* (or Ctrl+P) gives a clean black-and-white page with just the lyrics and chords.
@@ -164,6 +166,9 @@ read directly, and you paste the chord sheet yourself.
   is stored on the Cloudflare bridge (`bridge/sync.js`, D1 database) so your other devices can fetch it.
   The code is the key: it isn't stored as is, only its SHA-256 fingerprint. Anyone who has the code
   can see that progress. If you don't create a code, nothing leaves your browser.
+- When you tap **In time** under a video, the bridge stores a *song card* (`bridge/verified.js`): the
+  YouTube video id, the LRCLIB version number, how many seconds to shift it and the ukulele-tabs link.
+  No lyrics, no chords and nothing about you, so the next person who adds that video gets it lined up.
 - *Songs → Backup* downloads a file with everything, just in case.
 - Microphone sound is analyzed on your device. Chrome's speech recognition may
   send it to Google's servers; the Whisper fallback runs on your device (it downloads the

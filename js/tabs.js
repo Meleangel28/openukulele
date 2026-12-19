@@ -94,6 +94,21 @@ export async function songFromVideo(id) {
 
 export const fetchTab = url => api('/api/tab?url=' + encodeURIComponent(url));
 
+// Fichas verificadas (bridge/verified.js): para un video, la versión de LRCLIB, el desfase y el
+// cifrado que otras personas ya confirmaron. Van directo al puente en internet (serve.py no las tiene).
+const bridgeURL = () => (localStorage.getItem('mi-ukulele-puente') || BRIDGE).replace(/\/$/, '');
+export async function getVerified(video) {
+  if (!bridgeURL() || !/^[\w-]{11}$/.test(video || '')) return null;
+  try { const r = await fetch(`${bridgeURL()}/api/verified?v=${video}`); return r.ok ? await r.json() : null; } catch { return null; }
+}
+export async function sendVerified(ficha) {
+  if (!bridgeURL()) return null;
+  try {
+    const r = await fetch(`${bridgeURL()}/api/verified`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(ficha) });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
 // Busca la canción y ordena los resultados por parecido con título y artista.
 export async function searchTabs(title, artist = '') {
   // el buscador del sitio solo entiende el título (con el artista no devuelve nada)
@@ -113,13 +128,16 @@ export async function searchTabs(title, artist = '') {
 // Busca el mejor cifrado: prueba hasta 3 de la misma canción, los ordena y se queda con el más
 // completo (comparando con la letra de LRCLIB). Devuelve {url, text, quality, msg, alts}
 // o {candidates} si no está segura de cuál canción es.
-export async function findSheet(song, { onStep } = {}) {
+export async function findSheet(song, { onStep, video } = {}) {
   const { tidySheet } = await import('./cleanup.js');
   const { fetchSyncedAll } = await import('./sheet.js');
   const artist = (song.artists || [])[0] || '';
   const lrcP = fetchSyncedAll(song.title, artist).then(l => l[0]?.lrc || null).catch(() => null);
   const prepare = async url => { const t = await fetchTab(url); return { url, ...(await tidySheet(t.text, song.title, artist, await lrcP)) }; };
   if (song.tabUrl && /ukulele-tabs\.com/.test(song.tabUrl)) return prepare(song.tabUrl);
+  // el cifrado que otras personas ya usaron con este mismo video
+  const fic = video ? await getVerified(video) : null;
+  if (fic?.tab) { try { return { ...(await prepare(fic.tab)), verified: true }; } catch (e) { if (e.message === 'sin-servidor') throw e; } }
   const list = await searchTabs(song.title, artist);
   const same = list.filter(r => r.score >= 0.8);
   if (!same.length) return { candidates: list.filter(r => r.score > 0.2).slice(0, 5) };
