@@ -40,7 +40,9 @@ la letra sincronizada al video, juegos y una racha que te anima a tocar cada dí
 - **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*.
 - **Rasgueo** con flechas que se iluminan al compás y **tempo** de la canción
   (lo trae de Deezer).
-- Hasta **3 ⭐** por canción y estados: *por comenzar*, *en proceso*, *puliendo*, *aprendida*.
+- Hasta **5 ⭐** por canción, de «la tocaste» a «dominada»: completarla en el modo escenario,
+  acordes limpios, cambios rápidos, de memoria y volver a tocarla una semana después.
+  El estado (*por comenzar*, *en proceso*, *puliendo*, *aprendida*) avanza con ellas.
 
 ### ✨ Cifrados ordenados y revisados
 
@@ -175,6 +177,12 @@ y comparten:
 - La comunidad de **[ukulele-tabs.com](https://www.ukulele-tabs.com)**, que comparte sus cifrados.
 - Y los estándares web que lo hacen posible sin instalar nada: Web Audio, Web Speech,
   Service Workers y Web Share Target.
+
+## Colaborar
+
+¿Encontraste un error, tienes una idea o quieres programar algo? Lee [CONTRIBUTING.md](CONTRIBUTING.md)
+y mira los issues con la etiqueta
+[`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
 ## Licencia
 

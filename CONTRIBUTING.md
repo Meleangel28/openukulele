@@ -1,0 +1,57 @@
+# Cómo colaborar con Ukulele Coach
+
+¡Gracias por querer ayudar! Toda ayuda cuenta: arreglar un error, sumar un acorde, mejorar
+un texto o contar qué te costó entender.
+
+## Antes de empezar
+
+- **¿Encontraste un error o tienes una idea?** Abre un [issue](../../issues/new/choose).
+  Si es un error, cuenta qué hiciste, qué esperabas y qué pasó, y en qué celular o navegador.
+- **¿Quieres programar algo?** Mira los issues con la etiqueta
+  [`good first issue`](../../issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22):
+  son tareas chicas pensadas para empezar. Comenta en el issue que lo tomas, así no lo hacen dos
+  personas a la vez.
+
+## Levantar la app en tu equipo
+
+No hay que instalar nada ni compilar: es HTML, CSS y JavaScript.
+
+```bash
+git clone https://github.com/<tu-usuario>/ukulele-coach.git
+cd ukulele-coach
+python serve.py        # abre http://localhost:8790
+```
+
+El micrófono funciona en `localhost`. Si cambias un archivo y no ves el cambio, recarga con
+**Ctrl+Shift+R** (la app guarda una copia para funcionar sin internet).
+
+## Cómo está ordenado
+
+| Dónde | Qué hay |
+| --- | --- |
+| `js/views/` | una pantalla por archivo: `songs.js` (canciones y modo escenario), `tuner.js`, `chords.js`, `game.js`, `ear.js`, `home.js` |
+| `js/chords.js` | los acordes y sus diagramas (`frets` en orden G, C, E, A) |
+| `js/audio.js`, `js/listen.js` | micrófono, afinador y reconocimiento de acordes |
+| `js/sheet.js`, `js/cleanup.js` | leer, ordenar y dibujar los cifrados |
+| `js/store.js` | lo que se guarda en el navegador, estrellas, logros y racha |
+| `css/app.css` | todos los estilos |
+| `bridge/worker.js` | el puente en Cloudflare para buscar videos y cifrados |
+| `sw.js` | la copia sin internet: si agregas un archivo `.js`, súmalo a `SHELL` |
+
+## Al enviar tu cambio (pull request)
+
+1. Haz un *fork*, crea una rama (`git checkout -b acorde-bb7`) y haz tu cambio.
+2. **Pruébalo en tamaño de celular** (en Chrome: F12 → ícono del teléfono). La mayoría de la
+   gente usa la app en el teléfono.
+3. Revisa que la consola no muestre errores.
+4. Abre el *pull request* contando qué cambiaste y por qué. Si cambia algo que se ve, suma una captura.
+
+## Reglas de la casa
+
+- **Nada de letras ni cifrados con derechos de autor** en el repositorio, ni en ejemplos ni en
+  pruebas. Usa canciones inventadas.
+- **Sin cuentas ni servidores propios:** los datos de cada persona se quedan en su navegador.
+- **Textos simples y en tono cercano.** Quien usa la app está aprendiendo ukulele, no programación.
+- Botones con su nombre, no solo íconos, y de al menos 44 px para tocarlos con el dedo.
+
+Al colaborar aceptas que tu aporte se publique con la [licencia MIT](LICENSE) del proyecto.
