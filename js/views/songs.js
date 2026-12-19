@@ -357,13 +357,13 @@ export function renderSong(el, id) {
         <div class="stage-strum" title="${t('songs.strum.label')}">${stageStrumHTML(song.strum)}</div>
         <span class="heard-voice small stage-heard"></span>
         <span class="spacer"></span>
-        <div class="seg-ctl"><button class="btn" data-sm="fit">${t('songs.stage.fit')}</button><button class="btn" data-sm="scroll">${t('songs.stage.scroll')}</button></div>
-        <button class="btn" id="sMinus" aria-label="${t('songs.stage.smaller')}">A−</button><button class="btn" id="sPlus" aria-label="${t('songs.stage.bigger')}">A+</button>
+        <div class="seg-ctl" title="${t('songs.stage.viewTitle')}"><button class="btn" data-sm="fit" title="${t('songs.stage.fitTitle')}">${t('songs.stage.fit')}</button><button class="btn" data-sm="scroll" title="${t('songs.stage.scrollTitle')}">${t('songs.stage.scroll')}</button></div>
+        <button class="btn" id="sMinus" title="${t('songs.stage.smaller')}" aria-label="${t('songs.stage.smaller')}">A−</button><button class="btn" id="sPlus" title="${t('songs.stage.bigger')}" aria-label="${t('songs.stage.bigger')}">A+</button>
         <label class="inline" id="sSpeedBox">${t('songs.stage.speed')} <input type="range" id="sSpeed" min="4" max="90"></label>
-        ${song.sheet && voiceSupported() ? `<span class="vu" title="${t('songs.voice.volume')}" hidden><i></i></span><button class="btn" id="sVoice" title="${t('songs.voice.follow')}" aria-label="${t('songs.voice.follow')}">${icon('mic')}</button>` : ''}
-        <button class="btn primary" id="sPlay">${icon('play')}</button>
-        ${vid ? `<button class="btn" id="sVid" title="${t('songs.stage.toggleVideo')}" aria-label="${t('songs.stage.toggleVideo')}">${icon('canciones')}</button>` : ''}
-        <button class="btn" id="sClose" aria-label="${t('songs.stage.exit')}">${icon('cerrar')}</button>
+        ${song.sheet && voiceSupported() ? `<span class="vu" title="${t('songs.voice.volume')}" hidden><i></i></span><button class="btn tb" id="sVoice" title="${t('songs.voice.follow')}" aria-label="${t('songs.voice.follow')}">${icon('mic')}<small>${t('songs.stage.lblVoice')}</small></button>` : ''}
+        <button class="btn primary tb" id="sPlay" title="${t('songs.stage.playTitle')}" aria-label="${t('songs.stage.playTitle')}"><span class="tb-i">${icon('play')}</span><small>${t('songs.stage.lblPlay')}</small></button>
+        ${vid ? `<button class="btn tb" id="sVid" title="${t('songs.stage.toggleVideo')}" aria-label="${t('songs.stage.toggleVideo')}">${icon('canciones')}<small>${t('songs.stage.lblVideo')}</small></button>` : ''}
+        <button class="btn tb" id="sClose" title="${t('songs.stage.exit')}" aria-label="${t('songs.stage.exit')}">${icon('cerrar')}<small>${t('songs.stage.exit')}</small></button>
       </div>
       <div class="stage-sheet sheet" id="stageSheet">${renderSheet(blocks, song.times)}</div>
     </div>`;
@@ -1168,7 +1168,7 @@ function setupStage(el, api) {
     let px = size; sh.style.fontSize = px + 'px';
     while (px > 12 && sh.scrollWidth > sh.clientWidth + 1) { px -= 1; sh.style.fontSize = px + 'px'; }
   };
-  const paintPlay = on => { $('#sPlay').innerHTML = icon(on ? 'pausa' : 'play'); };
+  const paintPlay = on => { $('#sPlay .tb-i').innerHTML = icon(on ? 'pausa' : 'play'); $('#sPlay small').textContent = on ? t('songs.stage.lblPause') : t('songs.stage.lblPlay'); };
   const loop = ts => {
     raf = requestAnimationFrame(loop);
     if (lastT) sh.scrollTop += speed * (ts - lastT) / 1000;

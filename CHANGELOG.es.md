@@ -5,6 +5,15 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 1.2.2 · 19 de diciembre de 2026
+
+- Arreglado: desde la 1.2.0 la letra mostraba palabras partidas («d reams», «lullab y»). Un estilo
+  del nuevo menú de ajustes se aplicaba también a la letra.
+- Un acorde que cae en el espacio entre dos palabras ahora va sobre la palabra siguiente, en vez
+  de abrir un hueco en la línea.
+- Modo escenario: cada botón tiene su nombre (Mi voz, Reproducir, Video, Salir) y una ayuda que
+  explica qué hace, también en el teléfono.
+
 ## 1.2.1 · 19 de diciembre de 2026
 
 Arreglos de seguridad encontrados por la revisión de código de CodeQL:

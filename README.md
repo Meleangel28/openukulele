@@ -55,7 +55,7 @@ it yourself? *Songs* also lets you download a backup file.
   Tap any word and the video jumps to it.
 - **Synced lyrics** from [LRCLIB](https://lrclib.net), automatically, with nothing to mark by hand.
 - **Follow my voice**: if there's no video, you sing and the lyrics follow you.
-- **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords.
+- **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords. Every button says what it does.
 - **Print it**: *Settings → Page → Print* (or Ctrl+P) gives a clean black-and-white page with just the lyrics and chords.
 - **Strum pattern** with arrows that light up on the beat, and the song's **tempo**
   (taken from Deezer).

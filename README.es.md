@@ -55,7 +55,7 @@ guardarlo tú? En *Canciones* también descargas un archivo de respaldo.
   Tocas cualquier palabra y el video salta ahí.
 - **Letra sincronizada** con [LRCLIB](https://lrclib.net), sola, sin marcar nada.
 - **Seguir mi voz**: si no hay video, cantas y la letra te sigue.
-- **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*.
+- **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*. Cada botón dice qué hace.
 - **Imprímela**: *Ajustes → Página → Imprimir* (o Ctrl+P) da una hoja limpia en blanco y negro, solo con la letra y los acordes.
 - **Rasgueo** con flechas que se iluminan al compás y **tempo** de la canción
   (lo trae de Deezer).

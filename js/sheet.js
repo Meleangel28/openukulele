@@ -95,6 +95,14 @@ function lineHTML(b) {
     const prev = real[real.length - 1];
     if (prev) prev.extra += ' ' + c.name; else notes.set('start', (notes.get('start') || '') + ' ' + c.name);
   }
+  // un acorde que cae en el espacio entre dos palabras va sobre la palabra siguiente
+  // (si no, abre un hueco en la letra: «pretty     girls»)
+  real.forEach((c, i) => {
+    if (!/\s/.test(b.lyric[c.col] || '')) return;
+    const m = /\S/.exec(b.lyric.slice(c.col)); if (!m) return;
+    const to = c.col + m.index, next = real[i + 1];
+    if (!next || next.col > to) c.col = to;
+  });
   const lyric = b.lyric.padEnd(Math.max(b.lyric.length, ...real.map(c => c.col + c.name.length)), ' ');
   const cuts = [0, ...real.map(c => c.col), lyric.length].filter((v, i, a) => a.indexOf(v) === i).sort((x, y) => x - y);
   let html = notes.has('start') ? `<span class="seg"><b class="ch note">${esc(notes.get('start').trim())}</b>&nbsp;</span>` : '';

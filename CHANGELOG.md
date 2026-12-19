@@ -5,6 +5,15 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 1.2.2 · December 19, 2026
+
+- Fixed: words were split into pieces in the lyrics (“d reams”, “lullab y”) since 1.2.0. A style
+  from the new settings menu was also applied to the lyrics.
+- A chord that falls on the space between two words now sits on the next word, instead of
+  opening a gap in the line.
+- Stage mode: every button has a short label (My voice, Play, Video, Exit) and a tooltip that
+  explains it, also on the phone.
+
 ## 1.2.1 · December 19, 2026
 
 Security fixes found by CodeQL code scanning:

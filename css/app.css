@@ -274,6 +274,9 @@ input[type=range] { accent-color: var(--accent); width: 110px; }
 .stage { position: fixed; inset: 0; z-index: 55; background: var(--bg); display: flex; flex-direction: column; }
 .stage-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 8px max(10px, env(safe-area-inset-left)); padding-top: max(8px, env(safe-area-inset-top)); background: var(--surface); box-shadow: 0 1px 0 var(--line); }
 .stage-bar .btn { min-height: 40px; padding: 8px 12px; }
+.stage-bar .btn.tb { flex-direction: column; gap: 1px; padding: 4px 10px; min-width: 52px; }
+.stage-bar .btn.tb small, .stage-bar .tb-i { font: 700 .66rem/1 var(--font-body); display: flex; }
+
 .stage-title { font: var(--title-w) 1.15rem/1.1 var(--font-title); margin-right: 6px; }
 .stage-strum .strum { margin: 0; gap: 3px; flex-wrap: nowrap; }
 .stage-strum .strum .st { flex: none; width: 24px; padding: 2px 0; }
@@ -985,11 +988,11 @@ button.peg { color: var(--ink); padding: 0; }
 .settings-pop { position: fixed; z-index: 60; top: calc(var(--topbar-h, 64px) - 4px); right: max(12px, 4vw); width: min(320px, calc(100vw - 24px));
   background: var(--surface); color: var(--ink); border-radius: 18px; padding: 14px 16px 12px; box-shadow: 0 12px 40px color-mix(in srgb, #000 35%, transparent); border: 1px solid var(--line); }
 .settings-pop h4 { margin: 4px 0 6px; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.settings-pop h4 + .seg { margin-bottom: 10px; }
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--surface2); padding: 4px; border-radius: 14px; }
-.seg button { border: 0; background: none; color: var(--ink); font: 700 .9rem/1.1 var(--font-body); padding: 9px 6px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; }
-.seg button .ico { width: 16px; height: 16px; }
-.seg button.on { background: var(--surface); color: var(--accent); box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 14%, transparent); }
+.settings-pop h4 + .segctl { margin-bottom: 10px; }
+.segctl { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--surface2); padding: 4px; border-radius: 14px; }
+.segctl button { border: 0; background: none; color: var(--ink); font: 700 .9rem/1.1 var(--font-body); padding: 9px 6px; border-radius: 10px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 40px; }
+.segctl button .ico { width: 16px; height: 16px; }
+.segctl button.on { background: var(--surface); color: var(--accent); box-shadow: 0 2px 6px color-mix(in srgb, var(--ink) 14%, transparent); }
 .settings-hint { margin: -4px 0 10px; }
 .settings-ver { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border: 0; border-top: 1px solid var(--line); background: none; color: var(--ink); padding: 12px 2px 4px; font: 600 .92rem var(--font-body); cursor: pointer; }
 
