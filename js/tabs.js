@@ -1,7 +1,8 @@
 // Trae cifrados de ukulele-tabs.com y busca videos a través de un puente: el servidor local
 // (serve.py) o, si la app está publicada, el puente en internet (bridge/worker.js).
 import { BRIDGE } from './config.js';
-const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+// los apóstrofos se quitan sin dejar espacio: «Kamakawiwoʻole» = «kamakawiwoole»
+const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/['’ʻ`´]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
 const words = s => norm(s).split(' ').filter(w => w.length > 1 || /\d/.test(w));
 
 let base = null; // '' = serve.py en esta misma dirección; otra = el puente en internet
@@ -52,20 +53,33 @@ export async function songFromVideo(id) {
     if (!r.ok) throw 0;
     info = await r.json();
   } catch { info = await api('/api/ytinfo?id=' + encodeURIComponent(id)); }
-  let t = (info.title || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/\b(official|oficial|video|lyrics?|letra|audio|hd|4k)\b/gi, ' ').replace(/\s+/g, ' ').trim();
-  let artist = (info.author_name || '').replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').trim(), title = t;
-  const m = t.split(/\s*[-–—|]\s+|\s+[-–—|]\s*/); // «A - B», «A- B», «A -B»
-  if (m.length >= 2) { artist = m[0].trim(); title = m.slice(1).join(' ').trim(); }
-  title = title.replace(/^["'«“]|["'»”]$/g, '').trim();
-  // LRCLIB tiene los nombres bien escritos (tildes, mayúsculas)
+  let t = (info.title || '').replace(/\s*[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/\b(music video|video ?clip|visuali[sz]er|remaster(ed)?|official|oficial|original|video|lyrics?|letra|audio|hd|hq|4k)\b/gi, ' ').replace(/\s+/g, ' ').trim();
+  const channel = (info.author_name || '').replace(/\s*-\s*Topic$/i, '').replace(/VEVO$/i, '').trim();
+  const unq = x => x.replace(/^["'«“]|["'»”]$/g, '').trim();
+  // «Artista - Canción» o «Canción - Artista»: los dos órdenes se usan, así que se prueban ambos
+  const m = t.split(/\s*[-–—|]\s+|\s+[-–—|]\s*/).map(x => x.trim()).filter(Boolean); // «A - B», «A- B», «A -B»
+  const orders = m.length >= 2
+    ? [[m[0], m.slice(1).join(' ')], [m.slice(1).join(' '), m[0]]] // [artista, canción]
+    : [[channel, t]];
+  if (m.length >= 2) {
+    // sin LRCLIB: si el canal se parece a un lado, ese lado es el artista
+    const cw = words(channel), like = x => words(x).filter(w => cw.includes(w)).length;
+    if (like(m.slice(1).join(' ')) > like(m[0])) orders.reverse();
+  }
+  let [artist, title] = orders[0].map(unq);
+  // LRCLIB tiene los nombres bien escritos (tildes, mayúsculas) y dice cuál lado es la canción
   try {
-    const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ q: `${artist} ${title}` }));
+    const r = await fetch('https://lrclib.net/api/search?' + new URLSearchParams({ q: t }));
     const list = r.ok ? await r.json() : [];
-    const tw = words(title);
-    const aw = words(artist);
     // el nombre de LRCLIB debe ser el mismo título (sin el artista pegado ni palabras de más)
-    const ok = x => { const xw = words(x.trackName); return tw.length && tw.every(w => xw.includes(w)) && xw.length <= tw.length + 1 && !aw.some(w => w.length > 2 && xw.includes(w) && !tw.includes(w)); };
-    const hit = list.find(ok);
+    const ok = (x, a, ti) => {
+      const xw = words(x.trackName), tw = words(ti), aw = words(a);
+      return tw.length && tw.every(w => xw.includes(w)) && xw.length <= tw.length + 1 && !aw.some(w => w.length > 2 && xw.includes(w) && !tw.includes(w));
+    };
+    // gana el orden que más entradas respaldan (LRCLIB tiene alguna subida al revés)
+    const votes = orders.map(([a, ti]) => list.filter(x => ok(x, a, ti)));
+    const best = votes.reduce((b, v, i) => v.length > votes[b].length ? i : b, 0);
+    const hit = votes[best][0];
     if (hit) { title = hit.trackName; artist = hit.artistName; }
   } catch { }
   return { title, artists: artist.split(/\s*(?:,|&| y | feat\.? | ft\.? )\s*/i).filter(Boolean) };

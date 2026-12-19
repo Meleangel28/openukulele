@@ -1,3 +1,9 @@
 name = "ukulele-coach-puente"
 main = "worker.js"
 compatibility_date = "2026-12-01"
+
+# Progreso de cada persona con su código (ver sync.js)
+[[d1_databases]]
+binding = "DB"
+database_name = "ukulele-sync"
+database_id = "1abc28f2-b451-41d5-807f-602f72ccdf3f"
