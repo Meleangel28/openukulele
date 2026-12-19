@@ -792,6 +792,7 @@ export default {
   "welcome.data.btn": "Got it",
   "songs.print.btn": "Print",
   "songs.print.foot": "Printed from Ukulele Coach · {url}",
+  "version.news.share": "<b>Sharing the app looks better</b>: the link shows a picture and a description on WhatsApp, Reddit or Discord.",
   "version.news.sheetPick": "<b>If no chord sheet matches the lyrics</b>, you now get the list to choose from instead of an empty one.",
   "version.news.words": "<b>Lyrics look right again</b>: no split words and no gaps where a chord falls.",
   "version.news.stageLabels": "<b>Stage mode explains its buttons</b>: each one says what it does.",

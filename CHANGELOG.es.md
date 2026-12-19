@@ -5,6 +5,11 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 1.3.2 · 19 de diciembre de 2026
+
+- Al compartir el enlace de la app (WhatsApp, Reddit, Discord, X…) ahora sale una vista previa con
+  la imagen, un título y una descripción corta.
+
 ## 1.3.1 · 19 de diciembre de 2026
 
 - Al agregar una canción, si ningún cifrado encontrado se parece a la letra (por ejemplo porque el

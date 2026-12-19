@@ -5,6 +5,11 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 1.3.2 · December 19, 2026
+
+- Sharing the app's link (WhatsApp, Reddit, Discord, X…) now shows a preview with the picture,
+  a title and a short description.
+
 ## 1.3.1 · December 19, 2026
 
 - When adding a song, if no chord sheet found matches the lyrics at all (for example because the site
