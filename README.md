@@ -57,7 +57,7 @@ it yourself? *Songs* also lets you download a backup file.
   the version as long as the video, and if the lyrics run early or late, one tap on the line being sung
   lines them up. When you confirm it's in time, anyone who adds that video gets it already lined up.
 - **Follow my voice**: if there's no video, you sing and the lyrics follow you.
-- **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords. Every button says what it does.
+- **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords. Use `Space` to play or pause, `Esc` to exit, `+`/`-` to change the lyric size, `D` to switch the view, and `V` to show or hide the video.
 - **Print it**: *Settings → Page → Print* (or Ctrl+P) gives a clean black-and-white page with just the lyrics and chords.
 - **Strum pattern** with arrows that light up on the beat, and the song's **tempo**
   (taken from Deezer).
