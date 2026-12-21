@@ -1248,7 +1248,21 @@ function setupStage(el, api) {
   $('#sPlay').onclick = togglePlay;
   $('#sVid') && ($('#sVid').onclick = () => document.body.classList.toggle('stage-novid'));
   $('#sClose').onclick = () => close();
-  const onKey = e => { if (open && e.code === 'Space' && !e.target.closest('input,select,textarea')) { e.preventDefault(); togglePlay(); } if (open && e.key === 'Escape') close(); };
+  const onKey = e => {
+    if (!open) return;
+    const target = e.target;
+    if (target instanceof Element && (target.closest('input,select,textarea') || target.isContentEditable)) return;
+
+    if (e.code === 'Space') { e.preventDefault(); togglePlay(); return; }
+    if (e.key === 'Escape') { close(); return; }
+    if (e.key === '+' || e.code === 'NumpadAdd') { $('#sPlus').click(); return; }
+    if (e.key === '-' || e.code === 'NumpadSubtract') { $('#sMinus').click(); return; }
+    if (e.key.toLowerCase() === 'd') {
+      st.querySelector(`[data-sm="${mode === 'fit' ? 'scroll' : 'fit'}"]`)?.click();
+      return;
+    }
+    if (e.key.toLowerCase() === 'v') $('#sVid')?.click();
+  };
   const onResize = () => { if (open) layout(); };
 
   async function openStage() {
