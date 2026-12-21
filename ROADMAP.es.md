@@ -11,7 +11,7 @@ Chicas, bien definidas, buenas para estrenarse:
 
 - [ ] **Acordes que faltan**: F7, B7, Gm7, Bm7, Asus4, Esus4 ([#1](https://github.com/Meleangel28/ukulele-coach/issues/1))
 - [ ] **Afinador con G grave** (low G), para ukuleles con la 4.ª cuerda grave ([#2](https://github.com/Meleangel28/ukulele-coach/issues/2))
-- [ ] **Atajos de teclado en el modo escenario** para el tamaño y la vista ([#4](https://github.com/Meleangel28/ukulele-coach/issues/4))
+- [x] **Atajos de teclado en el modo escenario** para el tamaño y la vista ([#4](https://github.com/Meleangel28/ukulele-coach/issues/4))
 
 ## Lo que sigue
 

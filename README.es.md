@@ -57,7 +57,7 @@ guardarlo tú? En *Canciones* también descargas un archivo de respaldo.
   dura lo mismo que el video y, si la letra va corrida, un toque en la línea que están cantando la cuadra.
   Cuando confirmas que va a tiempo, quien agregue ese video la recibe ya cuadrada.
 - **Seguir mi voz**: si no hay video, cantas y la letra te sigue.
-- **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*. Usa `Espacio` para reproducir o pausar, `Esc` para salir, `+`/`-` para cambiar el tamaño de la letra, `D` para cambiar la vista y `V` para mostrar u ocultar el video.
+- **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*. Cada botón dice qué hace. Con teclado: `Espacio` para reproducir o pausar, `Esc` para salir, `+`/`-` para cambiar el tamaño de la letra, `D` para cambiar la vista y `V` para mostrar u ocultar el video.
 - **Imprímela**: *Ajustes → Página → Imprimir* (o Ctrl+P) da una hoja limpia en blanco y negro, solo con la letra y los acordes.
 - **Rasgueo** con flechas que se iluminan al compás y **tempo** de la canción
   (lo trae de Deezer).

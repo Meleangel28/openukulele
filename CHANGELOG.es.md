@@ -5,6 +5,15 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 1.4.0 · 21 de diciembre de 2026
+
+- **Atajos de teclado en el modo escenario**, de [@dharamdan01](https://github.com/dharamdan01) en
+  [#5](https://github.com/Meleangel28/ukulele-coach/pull/5), el primer aporte de otra persona al proyecto:
+  `+`/`-` cambian el tamaño de la letra, `D` cambia entre Toda y Desplazar, `V` muestra u oculta el video
+  (además de `Espacio` y `Esc`). La ayuda de cada botón dice su tecla. Sirve con un pedal Bluetooth para pasar páginas.
+- Los atajos no se activan con Ctrl, Alt o Cmd apretados, así siguen funcionando los del navegador
+  (favoritos, pegar, zoom), y el botón Salir mantiene su nombre corto en el teléfono.
+
 ## 1.3.2 · 19 de diciembre de 2026
 
 - Al compartir el enlace de la app (WhatsApp, Reddit, Discord, X…) ahora sale una vista previa con

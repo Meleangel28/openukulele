@@ -372,7 +372,7 @@ export function renderSong(el, id) {
         ${song.sheet && voiceSupported() ? `<span class="vu" title="${t('songs.voice.volume')}" hidden><i></i></span><button class="btn tb" id="sVoice" title="${t('songs.voice.follow')}" aria-label="${t('songs.voice.follow')}">${icon('mic')}<small>${t('songs.stage.lblVoice')}</small></button>` : ''}
         <button class="btn primary tb" id="sPlay" title="${t('songs.stage.playTitle')}" aria-label="${t('songs.stage.playTitle')}"><span class="tb-i">${icon('play')}</span><small>${t('songs.stage.lblPlay')}</small></button>
         ${vid ? `<button class="btn tb" id="sVid" title="${t('songs.stage.toggleVideo')}" aria-label="${t('songs.stage.toggleVideo')}">${icon('canciones')}<small>${t('songs.stage.lblVideo')}</small></button>` : ''}
-        <button class="btn tb" id="sClose" title="${t('songs.stage.exit')}" aria-label="${t('songs.stage.exit')}">${icon('cerrar')}<small>${t('songs.stage.exit')}</small></button>
+        <button class="btn tb" id="sClose" title="${t('songs.stage.exitTitle')}" aria-label="${t('songs.stage.exit')}">${icon('cerrar')}<small>${t('songs.stage.exit')}</small></button>
       </div>
       <div class="stage-sheet sheet" id="stageSheet">${renderSheet(blocks, song.times)}</div>
     </div>`;
@@ -1250,6 +1250,7 @@ function setupStage(el, api) {
   $('#sClose').onclick = () => close();
   const onKey = e => {
     if (!open) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return; // Ctrl+D, Ctrl+V, Ctrl+/−… son del navegador
     const target = e.target;
     if (target instanceof Element && (target.closest('input,select,textarea') || target.isContentEditable)) return;
 

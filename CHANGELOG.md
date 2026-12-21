@@ -5,6 +5,15 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 1.4.0 · December 21, 2026
+
+- **Stage mode keyboard shortcuts**, by [@dharamdan01](https://github.com/dharamdan01) in
+  [#5](https://github.com/Meleangel28/ukulele-coach/pull/5), the project's first outside contribution:
+  `+`/`-` change the lyric size, `D` switches between Whole and Scroll, `V` shows or hides the video
+  (on top of `Space` and `Esc`). Each button's tooltip shows its key. Handy with a Bluetooth page-turner pedal.
+- The shortcuts don't fire with Ctrl, Alt or Cmd held, so the browser's own (bookmark, paste, zoom) keep working,
+  and the Exit button's label stays short on phones.
+
 ## 1.3.2 · December 19, 2026
 
 - Sharing the app's link (WhatsApp, Reddit, Discord, X…) now shows a preview with the picture,

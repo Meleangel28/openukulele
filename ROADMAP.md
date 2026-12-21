@@ -11,7 +11,7 @@ Small, well-defined, a nice way to start:
 
 - [ ] **Missing chords**: F7, B7, Gm7, Bm7, Asus4, Esus4 ([#1](https://github.com/Meleangel28/ukulele-coach/issues/1))
 - [ ] **Tuner: low G option**, for ukuleles tuned with a low 4th string ([#2](https://github.com/Meleangel28/ukulele-coach/issues/2))
-- [ ] **Stage mode keyboard shortcuts** for text size and view ([#4](https://github.com/Meleangel28/ukulele-coach/issues/4))
+- [x] **Stage mode keyboard shortcuts** for text size and view ([#4](https://github.com/Meleangel28/ukulele-coach/issues/4))
 
 ## Next
 
