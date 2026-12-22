@@ -14,10 +14,8 @@ import { PACKS } from '../packs.js';
 import { songsOf, chosen, choose } from '../isle-songs.js';
 import { openVerified } from '../verified.js';
 import { t, tn } from '../i18n.js';
+import { EAR, mic as ear, pairOf, listenPair } from '../cue.js'; // ear.ok = ya diste el permiso: los pasos empiezan a escuchar solos
 
-// Todos los acordes que enseña el curso, más los del libro: el micrófono compara contra estos
-const EAR = [...new Set([...CHORDS, ...Object.keys(LESSONS).flatMap(newChords).map(findChord)])];
-let micOk = false; // ya diste el permiso: los pasos que siguen empiezan a escuchar solos
 
 // La lección pasa dentro de la isla: la cámara se queda con tu personaje, que camina un tramo hacia
 // la parada siguiente con cada paso y salta cuando el micrófono te reconoce.
@@ -87,35 +85,25 @@ function lessonIn(el, world, id, walk) {
     // el sonido de muestra: el mismo botón dice «Parar» mientras suena
     const demoing = on => { const b = $('#demo'); if (!b) return; b.classList.toggle('on', on); b.innerHTML = icon(on ? 'pausa' : 'parlante') + t(on ? 'lesson.demoStop' : 'lesson.demo'); };
     const noMic = () => say(t('lesson.noMic'));
-    // «Seguir» también tocando: dos acordes que ya sabes, en ese orden. El primero no es el del ejercicio,
-    // para no pasar de paso sin querer si sigues practicando.
-    const pair = () => {
-      const now = [what].flat().filter(x => typeof x === 'string' && findChord(x)), all = [...new Set([...knownChords(), ...steps.slice(0, p + 1).filter(s => s[0] === 'chord').map(s => s[1])])].filter(c => !c.includes('('));
-      const pick = (list, no) => { const l = list.filter(c => !no || !sameSound(findChord(c), findChord(no))); return l.length ? l[(p * 3 + Number(id[2]) * 5 + Number(id[0])) % l.length] : null; };
-      const a = pick(all.filter(c => !now.includes(c))) || pick(all), b = a && ((kind === 'chord' && pick(now.filter(c => all.includes(c)), a)) || pick(all, a));
-      return b ? [a, b] : null;
-    };
-    const byChords = go => {
-      const two = pair(), btn = $('.les-foot .go-btn'); if (!two) return;
-      const row = document.createElement('div'), box = document.createElement('button'); row.className = 'les-sig'; btn.replaceWith(row); row.append(btn, box); btn.focus({ preventScroll: true });
-      box.type = 'button'; box.className = 'les-toca'; box.setAttribute('aria-label', t('lesson.byChords', { a: nameChord(two[0]), b: nameChord(two[1]) }));
-      box.innerHTML = `<small>${icon('mic')}<span>${t('lesson.orPlay')}</span></small>${two.map(c => `<span class="toca-c"><b>${c}</b>${fingerDiagram(c)}</span>`).join('')}${$('.les-mic') ? '' : '<span class="les-mic oculto" hidden><s></s><s></s><s></s><s></s></span>'}`;
-      if (box.querySelector('.les-mic')) meter(box.querySelector('.les-mic'));
-      let k = 0, live = true, timer = 0;
-      const l = createListener({ again: true, candidates: EAR, expect: () => findChord(two[Math.min(k, 1)]), onChord: c => {
-        if (k > 1 || !sameSound(c, findChord(two[k]))) return;
-        recordDetection(two[k]); box.querySelectorAll('.toca-c')[k++].classList.add('ok'); world.cheer(); if (k === 2) timer = setTimeout(go, 450);
-      } });
-      const open = async () => { try { await l.start(); if (!live) return; micOk = true; box.classList.add('oye'); } catch { micOk = false; if (live) box.remove(); } };
-      const old = clean; clean = () => { live = false; clearTimeout(timer); l.stop(); old(); };
-      box.onclick = () => { if (!l.running) open(); };
-      if (micOk) timer = setTimeout(open, 700); // que se apague lo último que sonó
+    // los botones también se tocan: dos acordes que ya sabes, en ese orden
+    const taught = () => steps.slice(0, p + 1).filter(s => s[0] === 'chord').map(s => s[1]);
+    const byChords = (go, starts = false) => {
+      const now = [what].flat().filter(x => typeof x === 'string' && findChord(x)), two = pairOf({ more: starts ? taught().filter(c => !now.includes(c)) : taught(), now, repeat: !starts && kind === 'chord', seed: p * 3 + Number(id[2]) * 5 + Number(id[0]) + (starts ? 2 : 0) });
+      const btn = $('.les-foot .go-btn'); if (!two || !btn) return null;
+      const focus = document.activeElement === btn; let row = btn.closest('.les-sig'); if (!row) { row = document.createElement('div'); row.className = 'les-sig'; btn.replaceWith(row); row.append(btn); }
+      const box = document.createElement('button'), own = !$('.les-mic'); row.append(box); row.classList.toggle('empieza', starts); if (focus) btn.focus({ preventScroll: true });
+      const cue = listenPair(box, two, go, { onHit: () => world.cheer(), label: starts ? 'lesson.startChords' : 'lesson.byChords', extra: own ? '<span class="les-mic oculto" hidden><s></s><s></s><s></s><s></s></span>' : '' });
+      if (own) meter(box.querySelector('.les-mic'));
+      const old = clean; clean = () => { cue.stop(); old(); };
+      return cue;
     };
     // paso logrado: «Seguir» y, si tiene sentido, «Otra vez»
     const ready = (txt, again) => {
       say(txt); $('.les-foot').innerHTML = `<button class="go-btn ready" id="next">${t('lesson.next')}</button>${again ? `<button class="les-skip" id="again">${t('lesson.redo')}</button>` : ''}`;
       $('#next').onclick = next; $('#next').focus({ preventScroll: true }); if (again) $('#again').onclick = () => step(p);
-      byChords(next); world.cheer();
+      // si todavía no sabes ningún acorde (al terminar de afinar) sigue sola
+      if (!byChords(next) && ear.ok) { const x = setTimeout(next, 3500), old = clean; clean = () => { clearTimeout(x); old(); }; }
+      world.cheer();
     };
     // escucha acordes; si ya diste permiso en un paso anterior, empieza sola
     const hear = (onChord, onOpen, expect) => {
@@ -142,8 +130,8 @@ function lessonIn(el, world, id, walk) {
         if (sound >= 0) { sound = sound || now; if (now - sound > 1100 && f.level > .006) { sound = -1; told = true; say((f.ask && why(f.ask)) || t('lesson.almost')); } }
       } });
       clean = () => { live = false; l.stop(); };
-      const open = async () => { try { await l.start(); if (!live) return; micOk = true; $('#mic')?.remove(); onOpen?.(); } catch { micOk = false; if (live) noMic(); } };
-      $('#mic').onclick = open; if (micOk && !onOpen) open();
+      const open = async () => { try { await l.start(); if (!live) return; ear.ok = true; $('#mic')?.remove(); onOpen?.(); } catch { ear.ok = false; if (live) noMic(); } };
+      $('#mic').onclick = open; if (ear.ok && !onOpen) open();
       return l;
     };
 
@@ -156,10 +144,10 @@ function lessonIn(el, world, id, walk) {
       cs.forEach((b, i) => b.onclick = () => { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); mute = performance.now() + 1900; playTone(midiToFreq(STRINGS[i].midi), 1.8); });
       const stop = () => { cancelAnimationFrame(raf); if (open) { open = false; stopMic(); } };
       clean = () => { gone = true; stop(); };
-      $('#mic').onclick = async () => {
+      const tune = async () => {
         try { await startMic(); } catch { return noMic(); }
         if (gone) return stopMic(); // te fuiste mientras el navegador pedía el permiso
-        micOk = open = true; $('#mic').remove(); say(t('lesson.tune.one'));
+        ear.ok = open = true; $('#mic').remove(); say(t('lesson.tune.one'));
         const loop = () => {
           raf = requestAnimationFrame(loop); if (performance.now() < mute) return;
           const r = readPitch(); if (!r?.freq) return;
@@ -174,6 +162,7 @@ function lessonIn(el, world, id, walk) {
           if (ok.size === 4) { stop(); markTuned(); ready(t('lesson.tune.all')); }
         }; loop();
       };
+      $('#mic').onclick = tune; if (ear.ok) tune();
     }
 
     if (kind === 'chord') {
@@ -222,27 +211,50 @@ function lessonIn(el, world, id, walk) {
           ready(v >= GOAL ? tn('lesson.race.won', v) : tn('lesson.race.more', v, { goal: GOAL }), true);
         }; tick();
       }, () => findChord(S[v % 2]));
-      const stop = clean; clean = () => { cancelAnimationFrame(raf); stop(); };
+      const stop = clean, begin = $('#mic').onclick; clean = () => { cancelAnimationFrame(raf); stop(); };
+      const cue = byChords(() => $('#mic').click(), true); $('#mic').onclick = () => { cue?.leave(); begin(); };
     }
 
     if (kind === 'ear') {
       const S = what, GOAL = 5; let v = 0, bad = 0, now = '', busy = false, timer = 0;
-      frame(t('lesson.ear.title'), [t('lesson.ear.p1'), tip], `<button class="les-hear" id="demo" aria-label="${t('lesson.ear.play')}">${icon('parlante')}</button><div class="les-picks">${S.map(c => `<button data-c="${c}">${c}</button>`).join('')}</div>${count(GOAL)}${SAY}<a class="ear-more" id="more" hidden>${icon('parlante')}<span>${t('lesson.ear.practice')}</span></a>`,
-        `<button class="les-skip" id="next">${t('lesson.skip')}</button>`);
+      frame(t('lesson.ear.title'), [tip], `<button class="les-hear" id="demo" aria-label="${t('lesson.ear.play')}">${icon('parlante')}</button><div class="les-picks">${S.map(c => `<button data-c="${c}">${c}</button>`).join('')}</div>${count(GOAL)}${SAY}<a class="ear-more" id="more" hidden>${icon('parlante')}<span>${t('lesson.ear.practice')}</span></a>`,
+        `<button class="go-btn" id="go">${icon('parlante')}${t('lesson.ear.go')}</button><button class="les-skip" id="next">${t('lesson.skip')}</button>`);
       // equivocarse no cuesta nada, pero al tercer error se ofrece el juego de oído con estos mismos acordes
       const pack = PACKS.reduce((a, p) => p.chords.filter(c => S.includes(c)).length > a.chords.filter(c => S.includes(c)).length ? p : a);
       $('#more').href = `#/juego/oido/${pack.id}`; $('#more').onclick = () => sessionStorage.setItem(PAUSED, JSON.stringify({ id, p }));
-      const sound = () => { const b = $('#demo'); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); toneClock(); playChord(findChord(now)); };
-      const ask = () => { const old = now; do now = S[Math.floor(Math.random() * S.length)]; while (S.length > 2 && now === old); busy = false; $$('.les-picks button').forEach(b => b.className = ''); };
-      ask(); say(t('lesson.ear.tap')); clean = () => clearTimeout(timer);
-      $('#demo').onclick = () => { if (v < GOAL) sound(); };
-      $$('.les-picks button').forEach(b => b.onclick = () => {
-        if (busy || v >= GOAL) return;
-        if (b.dataset.c !== now) { if (++bad === 3 && $('#more').hidden) { $('#more').hidden = false; enter([$('#more')], 1, 0); } b.className = 'no'; toneClock(); playChord(findChord(b.dataset.c)); timer = setTimeout(sound, 1500); return say(t('lesson.ear.no', { a: nameChord(b.dataset.c) })); }
+      let l = null, idle = 0, slip = 0, reps = 0, cue = null;
+      const say5 = () => say(t(l?.running ? 'lesson.ear.orPlay' : 'lesson.ear.tap'));
+      const sound = () => {
+        const b = $('#demo'); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); l?.mute(2500); toneClock(); playChord(findChord(now));
+        clearTimeout(idle); if (l?.running && reps++ < 3) idle = setTimeout(() => { if (!busy && v < GOAL) sound(); }, 10000); // tienes las manos ocupadas: lo repite solo
+      };
+      const ask = () => { const old = now; do now = S[Math.floor(Math.random() * S.length)]; while (S.length > 2 && now === old); busy = false; reps = 0; $$('.les-picks button').forEach(b => b.className = ''); };
+      const answer = (c, played) => {
+        if (busy || v >= GOAL) return; const b = $$('.les-picks button').find(x => x.dataset.c === c); clearTimeout(timer); clearTimeout(idle);
+        if (c !== now) {
+          if (++bad === 3 && $('#more').hidden) { $('#more').hidden = false; enter([$('#more')], 1, 0); }
+          b.className = 'no'; if (!played) { l?.mute(4000); toneClock(); playChord(findChord(c)); } timer = setTimeout(sound, 1500); return say(t('lesson.ear.no', { a: nameChord(c) }));
+        }
         busy = true; b.className = 'yes'; $$('.les-count i')[v++].classList.add('on'); world.cheer();
-        if (v === GOAL) return ready(t(bad < 3 ? 'lesson.ear.done' : 'lesson.ear.doneMore'));
-        say(t('lesson.ear.yes', { a: nameChord(now) })); timer = setTimeout(() => { ask(); sound(); }, 1100);
-      });
+        if (v === GOAL) { l?.stop(); return ready(t(bad < 3 ? 'lesson.ear.done' : 'lesson.ear.doneMore')); }
+        say(t('lesson.ear.yes', { a: nameChord(now) })); timer = setTimeout(() => { ask(); sound(); }, played ? 1500 : 1100);
+      };
+      const begin = async () => {
+        const btn = $('#go'); if (!btn) return; const row = btn.closest('.les-sig') || btn; cue?.leave(); row.remove();
+        if (ear.ok) {
+          const mine = createListener({ again: true, candidates: EAR, onChord: c => {
+            const hit = S.find(x => sameSound(c, findChord(x))); if (!hit) return; clearTimeout(slip); // al entrar las cuerdas puede parecer otro
+            if (hit === now) answer(hit, true); else slip = setTimeout(() => answer(hit, true), 400);
+          } });
+          l = mine; const old = clean; clean = () => { mine.stop(); old(); };
+          try { await mine.start(); } catch { ear.ok = false; } if (!$('.les-hear')) return;
+        }
+        say5(); sound();
+      };
+      ask(); say5(); clean = () => { clearTimeout(timer); clearTimeout(idle); clearTimeout(slip); };
+      $('#demo').onclick = () => { if ($('#go')) return begin(); if (v < GOAL && !busy) { reps = 0; sound(); } };
+      $$('.les-picks button').forEach(b => b.onclick = () => $('#go') ? begin() : answer(b.dataset.c));
+      cue = byChords(begin, true); $('#go').onclick = begin;
     }
 
     // ---- ritmo: todo se programa con el reloj del audio para que no se atrase ----
@@ -272,34 +284,36 @@ function lessonIn(el, world, id, walk) {
 
     if (kind === 'strum') {
       const pat = parseStrum(what), n = pat.length, hits = pat.flatMap((k, i) => k === '-' ? [] : [i]), bars = n === 8 ? 2 : 3, opts = { n, bpm: o.bpm, six: o.six, swing: o.swing };
-      let band = null, raf = 0, open = false, live = true, demo = false, mine = false, tried = false, turns = 0;
+      let band = null, raf = 0, open = false, live = true, demo = false, mine = false, tried = 0, turns = 0, cue = null;
       frame(own[0], [tip], `${strumHTML(what, true, o.six)}${DEMO}${HEARD}`, go(t('lesson.strum.go')) + skip);
-      const stop = () => { band?.stop(); band = null; cancelAnimationFrame(raf); if (open) { open = false; stopMic(); } arrow(-1); if (demo) hush(); demo = false; demoing(false); turns++; label(); };
+      const stop = () => { band?.stop(); band = null; cancelAnimationFrame(raf); if (open) { open = false; stopMic(); } arrow(-1); if (demo) hush(); if (demo) cue?.hold(false); demo = false; demoing(false); turns++; label(); };
       // el botón nunca se bloquea: mientras es tu turno sirve para parar
       const label = on => { const b = $('#mic'); if (b) b.innerHTML = on ? icon('pausa') + t('lesson.play.stop') : icon('mic') + t(tried ? 'lesson.redo' : 'lesson.strum.go'); };
       clean = () => { live = false; stop(); };
       $('#demo').onclick = () => {
         if (demo) { stop(); return say(''); }
-        stop(); mine = false; demo = true; demoing(true);
+        stop(); mine = false; demo = true; demoing(true); cue?.hold(true);
         band = run({ ...opts, bars: 8, each: (b, s, at) => strumAt(findChord('C'), pat[s], at), light: (b, s, c) => { say(b < 0 ? String(c) : ''); arrow(b < 0 ? -1 : s); }, end: stop });
       };
       const turn = async () => {
-        if (mine) { mine = false; stop(); return say(''); }
-        stop(); mine = true; say(''); label(true); const my = turns; let mic = true; try { await startMic(); } catch { mic = false; }
+        if (mine) { mine = false; stop(); arm(); return say(''); }
+        stop(); cue?.leave(); cue = null; mine = true; say(''); label(true); const my = turns; let mic = true; try { await startMic(); } catch { mic = false; }
         if (!live || my !== turns) { if (mic) stopMic(); return; } // te fuiste o paraste mientras el navegador pedía el permiso
-        if (mic) micOk = open = true; const got = [], watch = hitWatcher();
+        if (mic) ear.ok = open = true; const got = [], watch = hitWatcher();
         const loop = () => { raf = requestAnimationFrame(loop); const h = watch(); if (h) got.push(band ? band.now() - (performance.now() - h) / 1000 - .012 : 0); }; if (mic) loop();
         band = run({
           ...opts, bars, each: () => { }, light: (b, s, c) => { say(b < 0 ? String(c) : t('lesson.strum.you')); arrow(b < 0 ? -1 : s); }, end: () => {
-            const due = Array.from({ length: bars }, (_, b) => hits.map(h => band.when(b, h))).flat(), half = 60 / o.bpm / 4, r = mic ? timing(due, got, half) : null; tried = true; mine = false; stop();
-            if (!r) return mic ? say(t('lesson.strum.none')) : noMic();
+            const due = Array.from({ length: bars }, (_, b) => hits.map(h => band.when(b, h))).flat(), half = 60 / o.bpm / 4, r = mic ? timing(due, got, half) : null; tried++; mine = false; stop();
+            if (!r) { arm(); return mic ? say(t('lesson.strum.none')) : noMic(); }
             const txt = t('lesson.strum.score', { n: r.on, total: due.length });
-            if (r.on >= due.length * .6) return ready(txt, true);
+            if (r.on >= due.length * .6 || tried > 3) return ready(txt, true); // al cuarto intento ya puedes seguir, para no quedarte sin salida con las manos en el ukulele
+            arm();
             say(`${txt} ${t('lesson.strum.retry')}`);
           },
         });
       };
-      $('#mic').onclick = turn;
+      const arm = () => { cue = byChords(turn, true); };
+      $('#mic').onclick = turn; arm();
     }
 
     if (kind === 'tab') {
@@ -316,28 +330,29 @@ function lessonIn(el, world, id, walk) {
         mute = performance.now() + at * 1000 + 700; timers.push(setTimeout(() => { quiet(); mark(i); }, at * 1000 + 300));
       };
       const listen = async () => {
-        try { await startMic(); } catch { micOk = false; return live && noMic(); }
+        try { await startMic(); } catch { ear.ok = false; return live && noMic(); }
         if (!live) return stopMic();
-        micOk = open = true; $('#mic')?.remove(); say(t('lesson.tab.wait')); const heard = noteWatcher();
+        ear.ok = open = true; $('#mic')?.remove(); say(t('lesson.tab.wait')); const heard = noteWatcher();
         const loop = () => {
           raf = requestAnimationFrame(loop); if (performance.now() < mute || !heard(pitch(notes[i]))) return;
           mark(++i); if (i % 4 === 0) world.cheer(); if (i === 1) say('');
           if (i === notes.length) { cancelAnimationFrame(raf); open = false; stopMic(); ready(t('lesson.tab.done'), true); }
         }; loop();
       };
-      $('#mic').onclick = listen; if (micOk) listen();
+      $('#mic').onclick = listen; if (ear.ok) listen();
     }
 
     if (kind === 'song') {
       const list = songsOf(isle);
       frame(t('lesson.song.title'), [tip], `<div class="les-songs" role="radiogroup" aria-label="${t('lesson.song.title')}">${list.map((q, i) => `<button role="radio" data-song="${q.id}" aria-checked="${q.id === tune.id}"><span><b>${esc(q.title)}</b>${q.artist ? `<small>${esc(q.artist)}</small>` : ''}</span>${i ? '' : `<em>${t('lesson.song.rec')}</em>`}<i>${[...new Set(barsOf(q.steps.at(-1)[1]).flat())].join(' ')}</i></button>`).join('')}</div>`,
         `<button class="go-btn" id="next">${t('lesson.song.go')}</button>`);
+      byChords(next, true);
       $$('[data-song]').forEach(b => b.onclick = () => { choose(isle, b.dataset.song); setTune(); $$('[data-song]').forEach(o => o.setAttribute('aria-checked', o === b)); $('.les-steps').innerHTML = steps.map((_, i) => `<i class="${i <= p ? 'on' : ''}"></i>`).join(''); });
     }
 
     if (kind === 'play') {
       const bars = barsOf(what), pat = parseStrum(o.strum || ''), arp = o.arp && [...o.arp].map(Number), n = arp ? arp.length : pat.length, beats = n === 8 ? 4 : o.six ? 2 : 3, flat = bars.flat();
-      let slow = false, band = null;
+      let slow = false, band = null, cue = null;
       const chordAt = (b, s) => bars[b][Math.floor(s * bars[b].length / n)], short = c => c.replace(' (alto)', '');
       frame(own ? own[0] : '', [tip], `<div class="les-bars ${bars.length > 8 ? 'many' : ''}">${bars.map(b => `<div class="${b.length > 1 ? 'two' : ''} ${b.some(c => c.length > 4) ? 'long' : ''}"><em>${b.map(c => `<b>${short(c)}</b>`).join('')}</em><span>${'<i></i>'.repeat(beats)}</span></div>`).join('')}</div>
         <div class="les-now"><div class="now-c"></div><div class="now-p">${arp ? tabHTML(arp.map(s => ({ at: [[s, 0]] })), n).replace(/<text x="\d+" y="\d+">0<\/text>/g, '') : strumHTML(o.strum, false, o.six)}</div><div class="now-c next"></div></div>${SAY}`,
@@ -350,9 +365,11 @@ function lessonIn(el, world, id, walk) {
       };
       const idle = () => { band?.stop(); band = null; $('#go').innerHTML = icon('play') + t('lesson.play.go'); cel.forEach(c => { c.classList.remove('on'); c.querySelectorAll('i').forEach(i => i.classList.remove('on')); }); arrow(-1); $$('.now-p [data-n]').forEach(g => g.setAttribute('class', '')); say(t('lesson.play.free')); now(0, 0); };
       now(0, 0); say(t('lesson.play.free')); clean = () => band?.stop();
-      $('#slow').onclick = e => { slow = !slow; e.currentTarget.setAttribute('aria-pressed', slow); if (band) idle(); };
+      $('#slow').onclick = e => { slow = !slow; e.currentTarget.setAttribute('aria-pressed', slow); if (band) { idle(); arm(); } };
+      const arm = () => { cue = byChords(() => $('#go').click(), true); };
       $('#go').onclick = () => {
-        if (band) return idle();
+        if (band) { idle(); return arm(); }
+        cue?.leave(); cue = null;
         $('#go').innerHTML = icon('pausa') + t('lesson.play.stop');
         band = run({
           bars: bars.length, n, bpm: o.bpm * (slow ? .7 : 1), six: o.six, swing: o.swing,
@@ -366,6 +383,7 @@ function lessonIn(el, world, id, walk) {
           end: () => { band = null; arrow(-1); cel.forEach(x => x.classList.remove('on')); ready(tn('lesson.play.done', bars.length), true); },
         });
       };
+      arm();
     }
 
     if (kind === 'end') {

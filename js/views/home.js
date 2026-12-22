@@ -8,6 +8,7 @@ import { ids, isDone, doneIn, whereAmI, fingerDiagram, tabHTML } from '../course
 import { LESSONS, TEXTS, notesOf } from '../lessons.js';
 import { strumHTML } from '../strum.js';
 import { show, swap, ghost, enter } from '../shell.js';
+import { pairOf, listenPair } from '../cue.js';
 
 // «Hoy» responde una sola pregunta: qué toco ahora. La isla con su lección, un repaso corto
 // (máximo 3 cosas) y la semana en un renglón, todo sin bajar la página: la lista de lecciones y el
@@ -34,7 +35,8 @@ export function renderHome(el) {
   const todo = review.filter(p => !p.done).length;
   const reviews = `<div class="review">${review.map(p => `<a href="${p.href}" class="${p.done ? 'done' : ''}"><i style="--c:${DOT[p.kind]}">${p.done ? icon('check') : ''}</i><span>${p.text}</span>${icon('flecha')}</a>`).join('')}</div>`;
   const lessons = k => `<ol class="stops-list">${Array.from({ length: 6 }, (_, i) => { const id = `${k}-${i + 1}`, done = isDone(id), now = !done && id === here; return `<li class="${done ? 'done' : now ? 'now' : ''}"><a href="#/leccion/${id}"><b>${done ? icon('check') : i + 1}</b><span>${TEXTS[id].n}<em>${TEXTS[id].r}</em></span>${done ? `<small>${t('course.lesson.again')}</small>` : now ? `<small>${t('course.now')}</small>` : icon('flecha')}</a></li>`; }).join('')}</ol>`;
-  show(el, { dir: -1, parts: p => [...p.querySelectorAll('#stage > *, .quick > *, .week, .wide-review > *')], draw: (panel, world) => {
+  let cue = null; // la lección también se empieza tocando dos acordes
+  return show(el, { dir: -1, parts: p => [...p.querySelectorAll('#stage > *, .quick > *, .week, .wide-review > *')], draw: (panel, world) => {
   panel.innerHTML = `<div class="front"><div class="stop-info" id="stage" aria-live="polite"></div>
     <div class="quick"><button data-sub="lessons">${t('home.lessons')}<b></b></button>${review.length ? `<button data-sub="review">${t('home.reviewBtn')}<b>${todo || icon('check')}</b></button>` : ''}<a class="quick-prog" href="#/progreso" aria-label="${t('home.progress')}" title="${t('home.progress')}">${icon('diana')}</a></div>
     <a class="week" href="#/progreso"><span class="week-dots" aria-hidden="true">${weekDots()}</span><span class="week-text">${wk.earned ? t('home.goalDone') : t('home.goalProgress', { n: Math.min(wk.days, wk.goal), goal: wk.goal })}</span><b>${t('home.progress')}</b></a>
@@ -62,11 +64,14 @@ export function renderHome(el) {
     const btn = panel.querySelector('[data-sub="lessons"]'); btn.querySelector('b').textContent = `${doneIn(n)}/6`; btn.setAttribute('aria-label', t('course.lessonsOf', { done: doneIn(n), n: 6 }));
     box.innerHTML = `<div class="stage-top"><div><h2>${full ? t('course.isleDone') : TEXTS[id].n}</h2><p>${full ? TEXTS[id].e : TEXTS[id].d}</p><a class="go-btn" href="#/leccion/${id}">${t(full ? 'course.lesson.redo' : 'course.lesson.go', { n: k })}</a></div>
       <div class="face f${face.length}">${face[0] === '~' ? strumHTML(face.slice(1)) : face[0] === '#' ? tabHTML(notesOf(face.slice(1)), 4) : fingerDiagram(face)}</div></div>`;
+    cue?.stop(); cue = null; const two = pairOf({ seed: n * 5 + Number(k) });
+    if (two) { const sig = document.createElement('button'); box.append(sig); cue = listenPair(sig, two, () => { location.hash = `#/leccion/${id}`; }, { patience: 8000, label: 'lesson.startChords', wait: 1100 }); }
     if (dir) enter(box.children, dir, 90);
   };
   const spots = ids.map(id => { const st = isDone(id) ? 'done' : id === here ? 'now' : 'soon'; return { stage: +id[0], n: +id[2], state: st, href: `#/leccion/${id}`, label: esc(`${t('course.lessonN', { n: id[2] })}: ${TEXTS[id].n}`), tag: esc(TEXTS[id].k) }; });
   const onMap = on => { panel.parentElement.classList.toggle('pensum', on); if (!on) return; flip('pensum'); sub.querySelectorAll('[data-isle]').forEach(b => b.onclick = () => world.look(+b.dataset.isle)); };
   world.home({ at, spots, onStage: showStage, onMap });
+  return () => cue?.stop();
   } });
 }
 

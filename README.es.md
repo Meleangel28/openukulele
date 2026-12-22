@@ -51,8 +51,9 @@ afiliado a ninguna institución de exámenes ni avalado por ella.
 **Tu personaje toca contigo.** Con el micrófono encendido rasguea cuando tú rasgueas, a tu velocidad, y descansa
 cuando paras o solo hablas. Tú eliges su piel, su ropa, su sombrero y su ukulele.
 
-**Sigue sin soltar el ukulele.** Al terminar un paso puedes tocar *Seguir* o los dos acordes que salen al lado:
-siempre son acordes que ya sabes.
+**Haz la lección entera sin soltar el ukulele.** Cada botón tiene al lado dos acordes: los tocas y la lección empieza,
+sigue o te devuelve a la isla. Siempre son acordes que ya sabes, así que funciona desde la segunda lección, cuando ya
+diste permiso al micrófono. ¿Prefieres usar la mano? Los botones siguen ahí.
 
 ### 🌎 En español y en inglés
 

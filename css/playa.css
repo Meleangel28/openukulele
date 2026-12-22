@@ -333,3 +333,15 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 .datos .data-now + section { border-top: 0; } .copy b::first-letter { text-transform: uppercase; } .copy b { display: block; }
 .copy b em { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 99px; background: var(--sun, #ffd04a); color: #06262d; font: 700 .78rem/1.4 var(--font-body); vertical-align: 2px; }
 @media (max-height: 500px) and (min-width: 640px) and (max-width: 1099px) { .isle-nav > b { font-size: 1rem; } }
+
+/* en Inicio la señal va en su propia línea, debajo de la lección */
+.stop-info > .les-toca { width: 100%; justify-content: center; margin: 0 0 12px; background: var(--surface2); min-height: 48px; } .stop-info > .les-toca small { display: flex; align-items: center; gap: 6px; font-size: .95rem; } .stop-info > .les-toca .toca-c { flex-direction: row; gap: 6px; }
+@media (max-height: 700px) { .stop-info > .les-toca { min-height: 40px; margin-bottom: 8px; } .stop-info > .les-toca .toca-c .fd { display: none; } }
+/* pantallas bajitas: para empezar bastan los nombres, y el paso cabe completo */
+@media (max-height: 700px) { .empieza .toca-c .fd { display: none; } .empieza .les-toca { gap: 6px; } .empieza .les-toca small { display: flex; align-items: center; } .empieza .toca-c { padding: 6px 7px; } .les-foot .empieza > .go-btn { min-height: 48px; padding-block: 4px; } }
+@media (max-height: 600px) { [data-paso="ear"] .les-hear { width: 72px; } [data-paso="ear"] .les-picks button { min-height: 46px; } [data-paso="ear"] .les-show { gap: 6px; } }
+@media (max-height: 500px) and (min-aspect-ratio: 23/20) { .les-foot > .les-sig.empieza { width: auto; } .empieza .les-toca small span { display: none; } .les-foot .empieza > .go-btn { min-height: 44px; } .les-foot .les-two { flex: none; } .les-foot .les-skip { white-space: nowrap; } }
+@media (max-width: 345px) { .quick button { font-size: .82rem; gap: 4px; } }
+/* el rasgueo entre los dos acordes nunca los tapa */
+.les-now > * { min-width: 0; } .les-now .strum { width: 100%; min-width: 0; } .les-now .strum .st { flex: 1 1 0; min-width: 0; width: auto; max-width: 40px; }
+@media (min-width: 640px) and (min-aspect-ratio: 23/20) and (max-height: 799px) { .les-now { grid-template-columns: minmax(46px, max-content) minmax(0, 1fr) minmax(46px, max-content); gap: 6px; } .les-now .strum { gap: 2px; } .les-now .strum .st { padding-inline: 0; } .les-now .strum .st svg { width: 100%; max-width: 24px; } }

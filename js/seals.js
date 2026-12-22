@@ -3,7 +3,7 @@
 // cambia un acorde, el video o la letra, el sello deja de valer hasta revisarla otra vez.
 export default {
   "riptide": {
-    "fp": "1jifado",
+    "fp": "1rkf0rh",
     "at": "2026-12-22",
     "off": -0.2
   }

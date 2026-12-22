@@ -50,8 +50,9 @@ from three, in a simple version. The lessons are our own, and the course isn't a
 **Your character plays along.** With the microphone on, it strums when you strum, at your speed, and rests when
 you stop or just talk. You choose its skin, clothes, hat and ukulele.
 
-**Move on without letting go of the ukulele.** When you finish a step, tap *Continue* or play the two chords shown
-next to it: they are always chords you already know.
+**Do a whole lesson without letting go of the ukulele.** Every button also has two chords next to it: play them and the
+lesson starts, moves on or takes you back to the island. They are always chords you already know, so this works from
+your second lesson on, once you've allowed the microphone. Rather tap? The buttons are still there.
 
 ### 🌎 In English and Spanish
 

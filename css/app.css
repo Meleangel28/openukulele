@@ -1059,3 +1059,8 @@ button.peg { color: var(--ink); padding: 0; }
   .tabbar a:hover { color: var(--ink); } .tabbar a.active { background: var(--surface2); }
   .tabbar a .ico { width: 21px; height: 21px; }
 }
+
+/* los avisos nunca se salen de la pantalla: si no caben, se desplazan por dentro */
+.welcome-card { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.news-card { display: flex; flex-direction: column; align-items: stretch; overflow: hidden; padding-bottom: 16px; } .news-card > * { flex: none; } .news-card ul { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 6px; line-height: 1.4; } .news-card .welcome-icon, .news-card h3 { align-self: center; }
+@media (max-height: 500px) { .news-card { padding-top: 14px; } .news-card .welcome-icon { display: none; } .news-card h3 { align-self: flex-start; font-size: 1.2rem; padding-right: 70px; } }

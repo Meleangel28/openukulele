@@ -7,6 +7,11 @@ Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 
 ## 2.4.0 · December 22, 2026
 
+- **All with your ukulele**: play the two chords shown next to the button and it's as if you tapped it. You can start
+  the lesson from *Home*, start each step, continue, finish and go back to the island without letting go of it.
+  *Which one was it?* can be answered by playing the chord, too. The buttons still work as always.
+- Fixed: the *What's new* window didn't scroll, so the end of the list couldn't be read.
+- Fixed: on wide, short screens the strumming pattern covered the current and next chords.
 - **The island song**: the last lesson of each island now lets you pick one of three songs, the first one suggested
   in your language (La Bamba, Cielito lindo, Guantanamera… or Riptide, You Are My Sunshine, Twist and Shout…). You
   practice its chord changes and play a simple version with a suggested strum. The traditional tunes are still there.

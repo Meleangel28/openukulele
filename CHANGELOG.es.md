@@ -7,6 +7,11 @@ Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENO
 
 ## 2.4.0 · 22 de diciembre de 2026
 
+- **Todo con el ukulele**: toca los dos acordes que salen al lado del botón y es como si lo pulsaras. Puedes empezar
+  la lección desde *Inicio*, empezar cada paso, seguir, terminar y volver a la isla sin soltarlo.
+  *¿Cuál sonó?* también se contesta tocando el acorde. Los botones siguen funcionando igual.
+- Arreglado: la ventana de *Novedades* no se desplazaba y el final de la lista no se podía leer.
+- Arreglado: en pantallas anchas y bajitas el rasgueo tapaba el acorde actual y el siguiente.
 - **La canción de la isla**: en la última lección de cada isla ahora escoges una de tres canciones, con la primera
   recomendada en tu idioma (La Bamba, Cielito lindo, Guantanamera… o Riptide, You Are My Sunshine, Twist and Shout…).
   Practicas sus cambios de acorde y tocas una versión sencilla con un rasgueo sugerido. Las piezas tradicionales siguen ahí.
