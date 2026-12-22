@@ -79,7 +79,8 @@ username nobody else has, and connect your Google account to get everything back
   the video, the timing, the chords and the strumming of the recording in place. After playing one you can say whether it works for you, or keep your own version.
 - **Follow my voice**: if there's no video, you sing and the lyrics follow you.
 - **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords. Every button says what it does. On a keyboard: `Space` to play or pause, `Esc` to exit, `+`/`-` to change the lyric size, `D` to switch the view, and `V` to show or hide the video.
-- **Print it**: *Settings → Page → Print* (or Ctrl+P) gives a clean black-and-white page with just the lyrics and chords.
+- **Print it**: *Settings → Page → Print* (or Ctrl+P) gives a clean page in the app's colors: chord diagrams, strumming
+  pattern, lyrics and chords, plus your username if you have one.
 - **Strum pattern** with arrows that light up on the beat, and the song's **tempo**
   (looked up on ReccoBeats).
 - Up to **5 ⭐** per song, from "you played it" to "mastered": finishing it in stage mode,

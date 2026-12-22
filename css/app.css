@@ -1012,24 +1012,33 @@ button.peg { color: var(--ink); padding: 0; }
 /* Imprimir una canción (#3): solo el nombre, el artista y el cifrado, en blanco y negro */
 #printSheet { display: none; }
 @media print {
-  @page { margin: 16mm 14mm; }
+  /* sin margen de página, el navegador no agrega su fecha ni su dirección; el margen lo pone la hoja */
+  @page { margin: 0; }
   body > *:not(#printSheet) { display: none !important; }
   :root { color-scheme: light !important; }
-  html, body { background: #fff !important; background-image: none !important; color: #000 !important; }
+  html, body { background: #fff !important; background-image: none !important; color: #06262d !important; padding: 0 !important; margin: 0 !important; min-height: 0 !important; }
+  #printSheet { --ink: #06262d; --muted: #41626a; --accent: #c23a19; --accent-ink: #fff; --surface: #fff; --surface2: #d9eff2; --line: #bfe0e5; --bg: #fff; --info: #0f7f95;
+    display: block; color: #06262d; font-family: var(--font-body), sans-serif; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #printSheet table { width: 100%; border-collapse: collapse; table-layout: fixed; } #printSheet td { padding: 0; border: 0; text-align: left; }
+  #printSheet .ps-top { display: flex; align-items: center; gap: 8pt; padding: 9pt 14mm; margin-bottom: 14pt; background: #8edcea; color: #06262d; font: 400 17pt/1 var(--font-title), serif; }
+  #printSheet .ps-top img { width: 30pt; height: 30pt; } #printSheet .ps-top b { font-weight: inherit; } #printSheet .ps-top span { margin-left: auto; font: 700 11pt/1 var(--font-body), sans-serif; }
+  #printSheet .ps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16pt; margin: 0 14mm 10pt; padding-bottom: 9pt; border-bottom: 2pt solid #ffd34f; }
+  #printSheet h1 { font: 400 25pt/1.05 var(--font-title), serif; margin: 0; color: #06262d; }
+  #printSheet .ps-artist { font-size: 12pt; color: #41626a; margin: 3pt 0 8pt; }
+  #printSheet .ps-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 6pt 12pt; font-size: 9.5pt; font-weight: 700; color: #41626a; }
+  #printSheet .ps-facts .st { padding: 2pt 3pt; min-width: 0; } #printSheet .ps-facts .st svg { height: 13pt; width: auto; }
+  #printSheet .ps-chords { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4pt 8pt; max-width: 56%; } #printSheet figure { margin: 0; text-align: center; } #printSheet figcaption { color: #c23a19; font-weight: 800; font-size: 10pt; }
+  #printSheet .sheet { margin: 0 14mm; padding: 0; background: none; border: 0; font-size: 12pt; line-height: 1.15; max-height: none; overflow: visible; }
+  #printSheet .sheet.two { columns: 2; column-gap: 9mm; column-rule: .75pt solid #bfe0e5; font-size: 10.5pt; }
   #printSheet .sheet * { background: none !important; box-shadow: none !important; border-color: transparent !important; }
-  #printSheet .sheet .w, #printSheet .sheet .wd { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; color: #000 !important; }
-  #printSheet { display: block; color: #000; font-family: var(--font-body), sans-serif; }
-  #printSheet h1 { font: 800 22pt/1.1 var(--font-title), sans-serif; margin: 0 0 2pt; color: #000; }
-  #printSheet .ps-artist { font-size: 12pt; color: #333; margin: 0 0 12pt; }
-  #printSheet .sheet { font-size: 12.5pt; line-height: 1.15; }
-  #printSheet .sheet .ln { padding: 1pt 0 3pt; margin: 0; border-radius: 0; background: none !important; outline: none !important; break-inside: avoid; page-break-inside: avoid; }
+  #printSheet .sheet .w, #printSheet .sheet .wd { padding: 0 !important; margin: 0 !important; border-radius: 0 !important; color: #06262d !important; }
+  #printSheet .sheet .ln { padding: 1pt 0 3pt; margin: 0; border-radius: 0; outline: none !important; break-inside: avoid; page-break-inside: avoid; }
   #printSheet .sheet .tm { display: none; }
-  #printSheet .sheet .section { color: #000; font-size: 12pt; margin: 12pt 0 3pt; break-after: avoid; page-break-after: avoid; }
-  #printSheet .sheet .seg .ch { color: #000 !important; background: none !important; font-weight: 900; font-size: 10.5pt; padding: 0; margin: 0; }
-  #printSheet .sheet .seg .ch.note, #printSheet .sheet .ch .note-x { color: #444 !important; }
-  #printSheet .sheet .w { background: none !important; }
-  #printSheet .sheet pre.tabl { font-size: 10pt; break-inside: avoid; }
-  #printSheet .ps-foot { margin-top: 18pt; font-size: 8.5pt; color: #666; }
+  #printSheet .sheet .section { color: #0b6477; font: 400 12.5pt/1.2 var(--font-title), serif; margin: 10pt 0 2pt; break-after: avoid; page-break-after: avoid; } #printSheet .sheet .section:first-child { margin-top: 0; }
+  #printSheet .sheet .seg .ch { color: #c23a19 !important; font-weight: 800; font-size: .88em; padding: 0; margin: 0; }
+  #printSheet .sheet .seg .ch.note, #printSheet .sheet .ch .note-x { color: #41626a !important; }
+  #printSheet .sheet pre.tabl { font-size: 8.5pt; break-inside: avoid; }
+  #printSheet .ps-foot { margin: 0; padding: 10pt 14mm 9mm; font-size: 8.5pt; color: #41626a; }
 }
 
 /* Canciones listas y su sello */

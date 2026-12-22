@@ -11,6 +11,9 @@ Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENO
   vez y cuál trae más. Si son iguales, la app ya no pregunta.
 - El **tempo de las canciones** ahora viene de ReccoBeats, que encuentra más canciones. Ya no usamos Deezer.
 - Borrar una canción y bajar el reconocedor de voz ahora se confirman dentro de la app, no en una ventana del navegador.
+- **Nueva hoja para imprimir**: con el logo de OpenUkulele, los colores de la app, los dibujos de los acordes y el
+  rasgueo, y tu nombre de usuario si tienes. En la computadora podía salir en blanco; ya está corregido.
+- Las canciones listas que nadie ha revisado ahora dicen **Sin verificar**.
 
 ## 2.3.0 · 22 de diciembre de 2026
 

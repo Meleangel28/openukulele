@@ -11,6 +11,9 @@ Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
   which one holds more. If both are identical, the app no longer asks.
 - **Song tempo** now comes from ReccoBeats, which finds more songs. Deezer is no longer used.
 - Deleting a song and downloading the voice recognizer are now confirmed inside the app, not in a browser window.
+- **New printed page**: the OpenUkulele logo, the app's colors, chord diagrams and the strumming pattern, plus your
+  username if you have one. On a computer it could come out blank; that's fixed.
+- Ready songs that nobody has checked yet now say **Not verified yet**.
 
 ## 2.3.0 · December 22, 2026
 

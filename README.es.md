@@ -80,7 +80,8 @@ código (si el puente tiene Google encendido). ¿Prefieres guardarlo tú? Descar
   el video, los tiempos, los acordes y el rasgueo de la grabación listos. Al tocar una puedes decir si te cuadra o quedarte con tu propia versión.
 - **Seguir mi voz**: si no hay video, cantas y la letra te sigue.
 - **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*. Cada botón dice qué hace. Con teclado: `Espacio` para reproducir o pausar, `Esc` para salir, `+`/`-` para cambiar el tamaño de la letra, `D` para cambiar la vista y `V` para mostrar u ocultar el video.
-- **Imprímela**: *Ajustes → Página → Imprimir* (o Ctrl+P) da una hoja limpia en blanco y negro, solo con la letra y los acordes.
+- **Imprímela**: *Ajustes → Página → Imprimir* (o Ctrl+P) da una hoja limpia con los colores de la app: los dibujos de los
+  acordes, el rasgueo, la letra y los acordes, y tu nombre de usuario si tienes.
 - **Rasgueo** con flechas que se iluminan al compás y **tempo** de la canción
   (lo busca en ReccoBeats).
 - Hasta **5 ⭐** por canción, de «la tocaste» a «dominada»: completarla en el modo escenario,

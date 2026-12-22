@@ -12,6 +12,7 @@ import { findSheet, searchVideos, songFromVideo, searchTabs, getVerified, opinio
 import { tidySheet } from '../cleanup.js';
 import { findTempo } from '../tempo.js';
 import { sure } from '../ask.js';
+import { status as accountOf } from '../sync.js';
 import { createVoiceFollower, guessLang, voiceSupported, releaseVoice } from '../voice.js';
 import { tabHead } from '../scenes.js';
 import { t, tn, date, num, lang } from '../i18n.js';
@@ -224,9 +225,12 @@ function setupSeal(el, song, redraw) {
   }
   const draw = () => {
     const s = sealOf(v), clean = !!intact(song);
-    slot.innerHTML = s ? `<details class="seal-box"><summary title="${t(clean ? 'seal.badge' : 'seal.yoursTitle')}">${clean ? sealSVG : sealTodoSVG}<span>${clean ? t('seal.chip', { when: date(s.at + 'T12:00:00', { day: 'numeric', month: 'short' }) }) : t('seal.yours')}</span></summary><div class="stars-pop seal-pop"></div></details>` : '';
+    slot.innerHTML = s ? `<details class="seal-box"><summary title="${t(clean ? 'seal.badge' : 'seal.yoursTitle')}">${clean ? sealSVG : sealTodoSVG}<span>${clean ? t('seal.chip', { when: date(s.at + 'T12:00:00', { day: 'numeric', month: 'short' }) }) : t('seal.yours')}</span></summary><div class="stars-pop seal-pop"></div></details>`
+      : owner ? `<button type="button" class="seal-go" title="${t('seal.title')}">${sealTodoSVG}<span>${t('seal.wait')}</span></button>` // el dueño: lo lleva a los puntos para sellar
+      : owner === false ? `<details class="seal-box"><summary title="${t('seal.none')}">${sealTodoSVG}<span>${t('seal.wait')}</span></summary><div class="stars-pop seal-pop"><b>${t('seal.wait')}</b><p>${t('seal.waitText')}</p></div></details>` : '';
     paint();
     slot.querySelector('details')?.addEventListener('toggle', async e => { if (e.target.open && clean && !others) { others = await opinions(v.id, fp); paintOthers(); } });
+    slot.querySelector('.seal-go')?.addEventListener('click', () => box?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
     if (!box) return;
     box.hidden = !owner || !!(s && clean);
     if (box.hidden) { box.innerHTML = ''; return; }
@@ -241,7 +245,7 @@ function setupSeal(el, song, redraw) {
     box.querySelector('[data-seal]')?.addEventListener('click', () => put(true));
   };
   draw();
-  canSeal().then(o => { if (!slot.isConnected) return; owner = o; if (o) draw(); else if (review() && !review().sent) send(); });
+  canSeal().then(o => { if (!slot.isConnected) return; owner = o; if (o || !sealOf(v)) draw(); if (!o && review() && !review().sent) send(); });
   if (ask) {
     ask.querySelector('[data-yes]').onclick = () => answer('yes');
     ask.querySelector('[data-no]').onclick = () => { answer('no'); const d = slot.querySelector('details'); setTimeout(() => { d.open = true; d.scrollIntoView({ block: 'nearest' }); }, 0); };
@@ -841,7 +845,7 @@ export function renderSong(el, id) {
   $('#sheet').addEventListener('click', onVoiceClick);
   stage?.sheet.addEventListener('click', onVoiceClick);
 
-  const mq = matchMedia(WIDE); const onMq = () => { if (!stage?.isOpen()) redraw(); };
+  const mq = matchMedia(WIDE); const onMq = () => { if (!stage?.isOpen() && !document.getElementById('printSheet')) redraw(); }; // al imprimir la página se angosta: no es otra pantalla
   mq.addEventListener('change', onMq);
   // Imprimir (botón o Ctrl+P): una hoja limpia con el nombre, el artista y el cifrado; nada más
   const beforePrint = () => {
@@ -850,9 +854,15 @@ export function renderSong(el, id) {
     document.getElementById('printSheet')?.remove();
     const page = document.createElement('div');
     page.id = 'printSheet';
-    page.innerHTML = `<h1>${esc(song.title)}</h1><p class="ps-artist">${esc(song.artists.join(', '))}</p>
-      <div class="sheet">${src.innerHTML}</div>
-      <p class="ps-foot">${t('songs.print.foot', { url: location.host + location.pathname.replace(/index\.html$/, '') })}</p>`;
+    // la franja de arriba y el pie van en una tabla: así el navegador los repite en cada hoja
+    const user = accountOf().name, wide = Math.max(0, ...lines.map(l => l.lyric.length)) > 66;
+    const facts = [song.capo ? t('ready.capoShort', { n: song.capo }) : '', song.bpm ? t('songs.print.bpm', { n: song.bpm > 140 ? Math.round(song.bpm / 2) : song.bpm }) : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+    page.innerHTML = `<table><thead><tr><td><div class="ps-top"><img src="logo.svg" alt=""><b>${t('app.name')}</b>${user ? `<span>${esc(user)}</span>` : ''}</div></td></tr></thead>
+      <tbody><tr><td><div class="ps-head"><div><h1>${esc(song.title)}</h1><p class="ps-artist">${esc(song.artists.join(', '))}</p>
+          <div class="ps-facts">${song.strum ? strumHTML(song.strum) : ''}${facts}</div></div>
+        <div class="ps-chords">${chords.slice(0, 8).map(c => `<figure>${diagramSVG(c, 50)}<figcaption>${esc(c.name)}</figcaption></figure>`).join('')}</div></div>
+      <div class="sheet ${wide ? '' : 'two'}">${src.innerHTML}</div></td></tr></tbody>
+      <tfoot><tr><td><p class="ps-foot">${t('songs.print.foot', { url: location.host + location.pathname.replace(/index\.html$/, '') })}</p></td></tr></tfoot></table>`;
     page.querySelectorAll('button, #tabPick, #tabMsg').forEach(n => n.remove());
     document.body.appendChild(page);
   };
