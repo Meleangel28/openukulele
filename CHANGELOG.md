@@ -5,6 +5,12 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.0.1 · December 22, 2026
+
+- **No more cramped menus**: every menu, window and lesson was checked at phone, tablet and computer sizes, in both
+  languages. Fixed the settings menu, the *Sort by* menu (it was cut off at the bottom), the chord book tabs, the stage
+  mode buttons, the score in the games and the strumming in lessons on small phones.
+
 ## 2.0.0 · December 22, 2026
 
 - **New name: OpenUkulele** (it was Ukulele Coach), with a new logo. The app now lives at

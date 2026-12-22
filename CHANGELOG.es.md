@@ -5,6 +5,12 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.0.1 · 22 de diciembre de 2026
+
+- **Menús sin textos apretados**: cada menú, ventana y lección se revisó en tamaños de teléfono, tableta y computadora,
+  en los dos idiomas. Se arreglaron el menú de ajustes, el de *Ordenar por* (quedaba cortado abajo), las pestañas de los
+  libros de acordes, los botones del modo escenario, el marcador de los juegos y el rasgueo de las lecciones en teléfonos chicos.
+
 ## 2.0.0 · 22 de diciembre de 2026
 
 - **Nombre nuevo: OpenUkulele** (antes Ukulele Coach), con logo nuevo. La app ahora vive en

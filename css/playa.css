@@ -246,3 +246,30 @@ body.staging .sd.wide .sd-sticky { position: static; overflow: visible; max-heig
 @media (min-width: 2100px) and (min-aspect-ratio: 23/20) and (min-height: 960px) { .today:not(.close) .today-panel > * { zoom: 1.15; } }
 @media (min-width: 2400px) and (min-aspect-ratio: 23/20) and (min-height: 1100px) { .today:not(.close) .today-panel > * { zoom: 1.32; } }
 @media (min-width: 3000px) and (min-aspect-ratio: 23/20) and (min-height: 1400px) { .today:not(.close) .today-panel > * { zoom: 1.6; } }
+/* ---- Menús sin apretar: revisados uno por uno con un detector de textos salidos, encimados o cortados ---- */
+button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se aplasta para hacerle sitio al texto */
+.settings-pop { width: min(24rem, calc(100vw - 24px)); box-sizing: border-box; max-height: calc(100dvh - var(--topbar-h, 64px) - 8px); overflow-y: auto; }
+.segctl { grid-auto-columns: minmax(max-content, 1fr); } .segctl button { padding-inline: clamp(6px, 2.4vw, 12px); white-space: nowrap; }
+@media (max-width: 359px) { .settings-pop { padding-inline: 12px; } .segctl { gap: 2px; } .segctl button { font-size: .84rem; padding-inline: 5px; } }
+.sort-pop { overflow-y: auto; overscroll-behavior: contain; }
+.rush-hud .rush-stat { position: relative; } .rush-hud .rush-stat em { position: absolute; top: 100%; } /* así «Puntos» y «Racha» quedan a la misma altura */
+.stage-bar .stage-strum:has(select) { background: none; align-self: center; padding: 0; }
+.stage-bar .btn.tb { justify-content: center; } .stage-bar .tb-i { font-size: 1rem; }
+.les-race { grid-template-columns: auto minmax(40px, 200px) auto; max-width: 100%; } .les-race > * { white-space: nowrap; }
+.les-oido { max-width: 100%; } .les-oido .les-heard { min-width: 0; } .les-show > .les-heard { max-width: 100%; }
+.les-now { grid-template-columns: minmax(78px, max-content) minmax(0, 1fr) minmax(78px, max-content); } .now-c b { white-space: nowrap; }
+@media (max-width: 480px) {
+  .now-c b { font-size: 1.05rem; } .les-race { gap: 8px; } .les-duo.n4 { gap: 5px; } .les-duo.n4 > div { padding-inline: 2px; } .les-duo.n4 b { font-size: clamp(.95rem, 4.3vw, 1.3rem); }
+  .pestanas:has(small) { grid-auto-columns: auto; gap: 4px; } .pestanas:has(small) > * { padding-inline: 4px; font-size: clamp(.74rem, 3.5vw, .98rem); }
+  .me-parts { gap: 2px; } .me-parts button { font-size: clamp(.72rem, 3.2vw, .82rem); }
+}
+@media (max-width: 379px) {
+  .quick { gap: 6px; } .quick button { padding-inline: 6px; gap: 5px; font-size: .9rem; white-space: nowrap; } .quick b { padding-inline: 6px; min-width: 22px; }
+  .week { gap: 8px; } .week-dots { gap: 3px; } .week-dots i { width: 25px; height: 25px; font-size: .8rem; } .week > b { font-size: .92rem; }
+  .sd-set-pop .sens-ctl { border-radius: 18px; } .sd-set-pop .sens-ctl .sens-info { flex-basis: 100%; }
+  .pl-post { width: 62px; } .pl-post b { font-size: 1.15rem; } .pl-in h2 { font-size: 1.6rem; }
+}
+@media (max-width: 480px) { /* el rasgueo cabe entre el acorde de ahora y el de luego */
+  .les-now { grid-template-columns: minmax(50px, max-content) minmax(0, 1fr) minmax(50px, max-content); gap: 6px; } .les-now .strum { gap: 2px !important; width: 100%; min-width: 0; } .les-now .strum .st { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; padding-inline: 0 !important; }
+}
+@media (max-width: 359px) { .sd-actions .btn, .sd-actions .sd-settings > summary { padding-inline: 6px; gap: 5px; font-size: .92rem; } }

@@ -764,6 +764,7 @@ export default {
   "welcome.data.btn": "Entendido",
   "songs.print.btn": "Imprimir",
   "songs.print.foot": "Impreso desde OpenUkulele · {url}",
+  "version.news.menus": "<b>Menús sin textos apretados</b>: revisados uno por uno en teléfono, tableta y computadora, en los dos idiomas.",
   "version.news.name": "<b>Ahora se llama OpenUkulele</b>, con logo nuevo y la app rediseñada como un archipiélago. Tus datos siguen aquí.",
   "version.news.course": "<b>Un curso guiado</b>: 36 lecciones en 6 islas, de tu primer acorde al concierto en el volcán. El micrófono te escucha.",
   "version.news.jam": "<b>Tu personaje toca contigo</b>: rasguea al ritmo de tu ukulele, y tú eliges sus colores.",

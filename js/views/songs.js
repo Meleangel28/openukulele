@@ -120,8 +120,15 @@ export function renderSongList(el) {
     sortBtn.innerHTML = `⇅ ${SORTS.find(x => x[0] === sortBy)?.[1] || t('songs.sort.label')}${n ? ` <span class="sort-n">+${n}</span>` : ''} <i>▾</i>`;
   };
   paintSort();
+  // el menú termina antes de la barra de abajo (y si hay poco sitio, sube la lista para que quepa)
+  const fitPop = () => {
+    const bar = document.querySelector('.tabbar')?.getBoundingClientRect(), end = bar && bar.top > innerHeight / 2 ? bar.top : innerHeight;
+    pop.style.maxHeight = '';
+    const miss = pop.getBoundingClientRect().top + pop.scrollHeight + 14 - end; if (miss > 0) scrollBy(0, Math.min(miss, sortBtn.getBoundingClientRect().top - (document.querySelector('.topbar')?.offsetHeight || 0) - 8));
+    pop.style.maxHeight = Math.max(160, end - pop.getBoundingClientRect().top - 12) + 'px';
+  };
   const closePop = () => { pop.hidden = true; sortBtn.setAttribute('aria-expanded', 'false'); };
-  sortBtn.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; sortBtn.setAttribute('aria-expanded', String(!pop.hidden)); };
+  sortBtn.onclick = e => { e.stopPropagation(); pop.hidden = !pop.hidden; sortBtn.setAttribute('aria-expanded', String(!pop.hidden)); if (!pop.hidden) fitPop(); };
   pop.onclick = e => e.stopPropagation();
   const outside = () => closePop();
   document.addEventListener('click', outside);

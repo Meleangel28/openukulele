@@ -764,6 +764,7 @@ export default {
   "welcome.data.btn": "Got it",
   "songs.print.btn": "Print",
   "songs.print.foot": "Printed from OpenUkulele · {url}",
+  "version.news.menus": "<b>No more cramped menus</b>: checked one by one on phone, tablet and computer, in both languages.",
   "version.news.name": "<b>Now it’s called OpenUkulele</b>, with a new logo and the app redesigned as an archipelago. Your data is still here.",
   "version.news.course": "<b>A guided course</b>: 36 lessons on 6 islands, from your first chord to a concert on the volcano. The microphone listens to you.",
   "version.news.jam": "<b>Your character plays along</b>: it strums in time with your ukulele, and you pick its colors.",
