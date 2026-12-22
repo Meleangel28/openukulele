@@ -24,7 +24,9 @@ export function renderEar(el, packId) {
   const badgeFor = id => { const n = levelOf(state.earRecords[id]); return n ? `<span title="${t('ear.badge.levelTitle')}">${t('ear.badge.level', { n })}</span>` : ''; };
   const grid = list => `<div class="rush-packs">${list.map(p => packCard(p, p.id === pack.id, badgeFor(p.id))).join('')}</div>`;
 
-  el.innerHTML = `
+  let paused = null; try { paused = JSON.parse(sessionStorage.getItem('mi-ukulele-leccion')); } catch { }
+  const back = paused ? `<a class="btn ear-lesson" href="#/leccion/${esc(paused.id)}">${icon('volver')} ${t('ear.toLesson')}</a>` : '';
+  el.innerHTML = `${back}
     <div class="card rush ear" data-stage="setup">
       <div class="rush-setup">
         <p class="muted small">${t('ear.intro', { lives: LIVES, per: PER_LEVEL })}</p>

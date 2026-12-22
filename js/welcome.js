@@ -39,9 +39,11 @@ export function showWelcome() {
       <button class="btn primary big" data-act>${s.btn}</button>
       ${s.other ? `<button class="btn ghost" data-other>${s.other}</button>` : ''}
       ${i < STEPS.length - 1 && s.act !== 'next' ? `<button class="btn ghost" data-next>${t('welcome.later')}</button>` : ''}
+      ${i === 0 ? `<button class="linkish small" data-back>${t('welcome.back')}</button>` : ''}
       <div class="welcome-dots">${STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     </div>`;
     box.querySelector('[data-skip]').onclick = close;
+    box.querySelector('[data-back]')?.addEventListener('click', () => { close(); location.hash = '#/datos'; });
     box.querySelector('[data-next]')?.addEventListener('click', () => { i++; draw(); });
     box.querySelector('[data-other]')?.addEventListener('click', () => { close(); location.hash = '#/editar/nueva'; });
     box.querySelector('[data-act]').onclick = async () => {

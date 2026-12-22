@@ -1,7 +1,7 @@
 import './jam.js';
 import { face } from './islands.js';
 import { streak, applyFreezes, state, importJSON } from './store.js';
-import { initSync } from './sync.js';
+import { initSync, catchGoogle, status as syncStatus } from './sync.js';
 import { VERSION } from './version.js';
 import { SENS_HELP } from './listen.js';
 import { wear } from './character.js';
@@ -14,9 +14,11 @@ const V = {
   game: () => import('./views/game.js'),
   lesson: () => import('./views/lesson.js'),
   me: () => import('./views/me.js'),
+  data: () => import('./views/data.js'),
 };
 
 import { icon } from './icons.js';
+import { esc as safe } from './ui.js';
 import { maybeWelcome } from './welcome.js';
 import { playFanfare, SENS, getSens, setSens } from './audio.js';
 import { setMode, getMode, applyMetaColor } from './theme.js';
@@ -37,7 +39,7 @@ function showNews() {
   box.innerHTML = `<div class="welcome-card news-card">
     <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
     <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
-    <ul>${[t('version.news.play'), t('version.news.strum'), t('version.news.night'), t('version.news.menus'), t('version.news.name'), t('version.news.course'), t('version.news.jam'), t('version.news.checked')].map(x => `<li>${x}</li>`).join('')}</ul>
+    <ul>${[t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.names'), t('version.news.ear'), t('version.news.play'), t('version.news.strum'), t('version.news.night'), t('version.news.menus'), t('version.news.name'), t('version.news.course'), t('version.news.jam'), t('version.news.checked')].map(x => `<li>${x}</li>`).join('')}</ul>
     <a class="small" href="https://github.com/Meleangel28/openukulele/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
   box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); };
   document.body.appendChild(box); box.querySelector('[data-close]').focus();
@@ -61,6 +63,7 @@ function openSettings() {
     <h4>${t('settings.mode')}</h4>${seg('mode', [['claro', `${icon('sol')} ${t('settings.light')}`], ['oscuro', `${icon('luna')} ${t('settings.dark')}`], ['auto', t('settings.auto')]], getMode())}
     <h4>${t('settings.sens')}</h4>${seg('sens', Object.entries(SENS).map(([k, v]) => [k, v.label]), getSens())}
     <p class="small muted settings-hint" id="sensHint">${SENS_HELP[getSens()]}</p>
+    <a class="settings-ver" href="#/datos"><span>${t('sync.page')}</span><span class="linkish">${syncStatus().code ? safe(syncStatus().name) || t('sync.set.on') : t('sync.set.off')}</span></a>
     <button type="button" class="settings-ver" data-news><span>${t('settings.version')} <b>${VERSION}</b></span><span class="linkish">${t('version.title')}${gear.classList.contains('new') ? ' <i class="dotnew-inline"></i>' : ''}</span></button>`;
   pop.onclick = e => {
     const l = e.target.closest('[data-lang]'), m = e.target.closest('[data-mode]'), h = e.target.closest('[data-sens]');
@@ -82,7 +85,7 @@ function closeSettings() {
 }
 gear.onclick = openSettings;
 addEventListener('hashchange', closeSettings);
-initSync({ get: () => JSON.stringify(state), apply: text => { importJSON(text); wear(); } });
+initSync({ get: () => JSON.stringify(state), apply: text => { importJSON(text); wear(); }, choose: x => V.data().then(v => v.chooseCopy(x)) });
 // textos que pone el CSS (content: var(--t-…))
 document.documentElement.style.setProperty('--t-paused', JSON.stringify(t('app.css.paused')));
 const TABS = [['inicio', 'hoy', t('app.tab.home')], ['afinador', 'afinador', t('app.tab.tuner')], ['canciones', 'canciones', t('app.tab.songs')], ['acordes', 'acordes', t('app.tab.chords')], ['juego', 'juego', t('app.tab.game')]];
@@ -91,6 +94,7 @@ document.getElementById('tabbar').innerHTML = TABS.map(([t, i, l]) => `<a href="
 const routes = [
   [/^inicio$/, 'home', (v, m) => v.renderHome(view), 'inicio'],
   [/^progreso$/, 'home', v => v.renderProgress(view), 'inicio'],
+  [/^datos$/, 'data', v => v.renderData(view), 'datos'],
   [/^personaje$/, 'me', v => v.renderMe(view), 'inicio'],
   [/^leccion\/(\d-\d)$/, 'lesson', (v, m) => v.renderLesson(view, m[1]), 'inicio'],
   [/^afinador$/, 'tuner', v => v.renderTuner(view), 'afinador'],
@@ -176,8 +180,12 @@ window.addEventListener('anuncio', e => { queue.push(e.detail); nextAnnounce(); 
     history.replaceState(null, '', location.pathname + '#/editar/nueva');
   }
 }
+catchGoogle();
 route();
 maybeWelcome();
+// al volver a «Inicio» con algo aprendido y sin copia guardada: un aviso, pocas veces
+const nudge = () => { if (/^#?\/?(inicio)?$/.test(location.hash)) setTimeout(() => { if (/^#?\/?(inicio)?$/.test(location.hash)) V.data().then(v => v.remind()); }, 1800); };
+nudge(); addEventListener('hashchange', nudge);
 
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => { });

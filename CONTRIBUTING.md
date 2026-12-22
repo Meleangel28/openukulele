@@ -40,7 +40,7 @@ The microphone works on `localhost`. If you change a file and don't see it, relo
 | `js/audio.js`, `js/listen.js` | microphone, tuner and chord recognition |
 | `js/sheet.js`, `js/cleanup.js` | reading, tidying and drawing chord sheets |
 | `js/store.js` | what's saved in the browser, stars, achievements and streak |
-| `js/sync.js` | sync with a code (the bridge side is `bridge/sync.js`) |
+| `js/sync.js`, `js/views/data.js` | save, load and account (the bridge side is `bridge/sync.js` and `bridge/account.js`; `node test/cuentas.test.mjs` tests it) |
 | `css/app.css` | all the styles |
 | `bridge/worker.js` | the Cloudflare bridge that looks up videos and chord sheets |
 | `sw.js` | the offline copy: if you add a `.js` file, add it to `SHELL` |
@@ -70,7 +70,7 @@ The app is in Spanish and English from the same code.
 ## House rules
 
 - **No copyrighted lyrics or chord sheets** in the repository, not even in examples or tests. Use made-up songs.
-- **No accounts:** each person's data lives in their browser. Syncing with a code is optional.
+- **Accounts are optional:** each person's data lives in their browser. Saving a copy, the username and Google are up to them.
 - **Simple, friendly texts.** The person using the app is learning ukulele, not programming.
 - Buttons with their name, not just icons, and at least 44 px so they're easy to tap.
 

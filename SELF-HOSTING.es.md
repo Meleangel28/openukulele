@@ -53,13 +53,34 @@ Luego cambia dos archivos de `bridge/`:
 npx wrangler deploy                   # muestra la dirección de tu puente
 ```
 
-Las tablas (copias para sincronizar, fichas de canciones y opiniones) se crean solas la primera vez que se usan. Al final, pon la dirección de tu puente en
+Las tablas (copias guardadas, cuentas, fichas de canciones y opiniones) se crean solas la primera vez que se usan. Al final, pon la dirección de tu puente en
 [`js/config.js`](js/config.js) (`BRIDGE`), haz commit y push.
 
 **Qué lo protege:** solo responde a las direcciones de `ALLOWED`, limita los pedidos por persona por minuto
-(`[[ratelimits]]` en `wrangler.toml`), cada copia puede pesar hasta 300 KB y la base admite hasta 1.500
-códigos. En el plan gratis Cloudflare nunca te cobra: si se llega a un límite, el puente se pausa hasta las
+(`[[ratelimits]]` en `wrangler.toml`), cada copia puede pesar hasta 300 KB y no entran códigos nuevos
+cuando la base se acerca a los 500 MB gratis. En el plan gratis Cloudflare nunca te cobra: si se llega a un límite, el puente se pausa hasta las
 00:00 UTC y la app sigue funcionando con lo que hay en cada equipo.
+
+### Opcional: «Continuar con Google»
+
+Sin esto el botón no aparece y todo lo demás funciona.
+
+1. En [Google Auth Platform](https://console.cloud.google.com/auth/clients), crea un proyecto y llena **Branding**:
+   nombre, correo de soporte, la dirección de tu app y tu `privacy.html`.
+2. En **Clients → Create client → Web application**, agrega esta *Authorized redirect URI*:
+   `https://<tu puente>/auth/callback`. Copia el client ID y el client secret.
+3. Pon el client ID en `GOOGLE_CLIENT_ID` (`bridge/wrangler.toml`) y en `bridge/` corre:
+
+   ```bash
+   npx wrangler secret put GOOGLE_CLIENT_SECRET   # pega el client secret
+   npx wrangler secret put SECRET                 # pega un texto largo al azar; no lo cambies después
+   npx wrangler deploy
+   ```
+
+4. En **Audience**, toca *Publish app*. La app solo pide el identificador de la cuenta y el correo, que no necesitan
+   la verificación de permisos de Google.
+
+Si después cambias `SECRET`, las cuentas de Google ya conectadas dejan de servir y cada quien necesita su código.
 
 ## 3. Solo en tu computador
 
@@ -70,7 +91,8 @@ python serve.py                       # abre http://localhost:8790
 ```
 
 `serve.py` (Python 3, sin instalar nada) sirve la app y también es puente, así que la búsqueda funciona.
-Aquí no hay sincronización: usa *Canciones → Descargar respaldo* para llevar tu progreso.
+`serve.py` no guarda copias: van al puente que diga `js/config.js`. Si no tienes uno, usa
+*Ajustes → Mi progreso guardado → Descargar respaldo*.
 El micrófono funciona en `localhost`; desde otro equipo de tu red necesita `https`.
 
 ## Sobre las páginas de terceros

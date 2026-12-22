@@ -33,18 +33,22 @@ export function renderHome(el) {
   const at = whereAmI(), here = `${at.stage}-${at.lesson}`;
   const todo = review.filter(p => !p.done).length;
   const reviews = `<div class="review">${review.map(p => `<a href="${p.href}" class="${p.done ? 'done' : ''}"><i style="--c:${DOT[p.kind]}">${p.done ? icon('check') : ''}</i><span>${p.text}</span>${icon('flecha')}</a>`).join('')}</div>`;
-  const lessons = k => `<ol class="stops-list">${Array.from({ length: 6 }, (_, i) => { const id = `${k}-${i + 1}`, done = isDone(id), now = !done && id === here; return `<li class="${done ? 'done' : now ? 'now' : ''}"><a href="#/leccion/${id}"><b>${done ? icon('check') : i + 1}</b><span>${TEXTS[id].n}</span>${done ? `<small>${t('course.lesson.again')}</small>` : now ? `<small>${t('course.now')}</small>` : icon('flecha')}</a></li>`; }).join('')}</ol>`;
+  const lessons = k => `<ol class="stops-list">${Array.from({ length: 6 }, (_, i) => { const id = `${k}-${i + 1}`, done = isDone(id), now = !done && id === here; return `<li class="${done ? 'done' : now ? 'now' : ''}"><a href="#/leccion/${id}"><b>${done ? icon('check') : i + 1}</b><span>${TEXTS[id].n}<em>${TEXTS[id].r}</em></span>${done ? `<small>${t('course.lesson.again')}</small>` : now ? `<small>${t('course.now')}</small>` : icon('flecha')}</a></li>`; }).join('')}</ol>`;
   show(el, { dir: -1, parts: p => [...p.querySelectorAll('#stage > *, .quick > *, .week, .wide-review > *')], draw: (panel, world) => {
   panel.innerHTML = `<div class="front"><div class="stop-info" id="stage" aria-live="polite"></div>
     <div class="quick"><button data-sub="lessons">${t('home.lessons')}<b></b></button>${review.length ? `<button data-sub="review">${t('home.reviewBtn')}<b>${todo || icon('check')}</b></button>` : ''}<a class="quick-prog" href="#/progreso" aria-label="${t('home.progress')}" title="${t('home.progress')}">${icon('diana')}</a></div>
     <a class="week" href="#/progreso"><span class="week-dots" aria-hidden="true">${weekDots()}</span><span class="week-text">${wk.earned ? t('home.goalDone') : t('home.goalProgress', { n: Math.min(wk.days, wk.goal), goal: wk.goal })}</span><b>${t('home.progress')}</b></a>
     ${review.length ? `<div class="wide-review"><h3 class="island-h">${t('home.review')}</h3>${reviews}</div>` : ''}</div><div class="sub" hidden></div>`;
   const front = panel.querySelector('.front'), sub = panel.querySelector('.sub');
+  // el pensum: las 36 lecciones en orden, con lo que se aprende en cada una. Se abre junto con el mapa
+  const pensum = () => `<div class="pensum-list" tabindex="0" role="region" aria-label="${t('course.syllabus')}">${[1, 2, 3, 4, 5, 6].map(k => `<section><h3><button data-isle="${k}">${t('course.isle', { n: k, name: t(`course.isle.${k}`) })}</button><small>${doneIn(k)}/6</small></h3>
+    <ol>${ids.filter(id => +id[0] === k).map(id => { const done = isDone(id), now = !done && id === here; return `<li class="${done ? 'done' : now ? 'now' : ''}"><a href="#/leccion/${id}"><b>${done ? icon('check') : id[2]}</b><span><strong>${TEXTS[id].n}</strong>${TEXTS[id].r}</span></a></li>`; }).join('')}</ol></section>`).join('')}</div>`;
   let isle = at.stage;
   const flip = kind => swap(panel, () => {
     front.hidden = !!kind; sub.hidden = !kind;
-    if (kind) sub.innerHTML = `<div class="sub-head"><button class="les-ic" aria-label="${t('home.back')}">${icon('volver')}</button><h2>${kind === 'review' ? t('home.review') : t('home.lessonsTitle')}</h2></div>${kind === 'review' ? reviews : lessons(isle)}`;
-  }, () => kind ? sub.querySelectorAll('.sub-head, li, .review > a') : front.querySelectorAll('#stage > *, .quick > *, .week'), kind ? 1 : -1);
+    if (kind === 'pensum') { sub.innerHTML = `<div class="sub-head"><h2>${t('course.syllabus')}</h2><p>${t('course.syllabusCount', { n: ids.filter(isDone).length, total: ids.length })}</p></div>${pensum()}`; const box = sub.querySelector('.pensum-list'), row = box.querySelector('.now'); row?.closest('section').scrollIntoView({ block: 'start' }); row?.scrollIntoView({ block: 'nearest' }); }
+    else if (kind) sub.innerHTML = `<div class="sub-head"><button class="les-ic" aria-label="${t('home.back')}">${icon('volver')}</button><h2>${kind === 'review' ? t('home.review') : t('home.lessonsTitle')}</h2></div>${kind === 'review' ? reviews : lessons(isle)}`;
+  }, () => kind === 'pensum' ? [sub] : kind ? sub.querySelectorAll('.sub-head, li, .review > a') : front.querySelectorAll('#stage > *, .quick > *, .week'), kind ? 1 : -1);
   panel.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => {
     flip(b.dataset.sub); const back = sub.querySelector('.les-ic'); back.onclick = () => { flip(''); b.focus({ preventScroll: true }); }; back.focus({ preventScroll: true });
   });
@@ -60,8 +64,9 @@ export function renderHome(el) {
       <div class="face f${face.length}">${face[0] === '~' ? strumHTML(face.slice(1)) : face[0] === '#' ? tabHTML(notesOf(face.slice(1)), 4) : fingerDiagram(face)}</div></div>`;
     if (dir) enter(box.children, dir, 90);
   };
-  const spots = ids.map(id => { const st = isDone(id) ? 'done' : id === here ? 'now' : 'soon'; return { stage: +id[0], n: +id[2], state: st, href: `#/leccion/${id}`, label: esc(`${t('course.lessonN', { n: id[2] })}: ${TEXTS[id].n}`) }; });
-  world.home({ at, spots, onStage: showStage });
+  const spots = ids.map(id => { const st = isDone(id) ? 'done' : id === here ? 'now' : 'soon'; return { stage: +id[0], n: +id[2], state: st, href: `#/leccion/${id}`, label: esc(`${t('course.lessonN', { n: id[2] })}: ${TEXTS[id].n}`), tag: esc(TEXTS[id].k) }; });
+  const onMap = on => { panel.parentElement.classList.toggle('pensum', on); if (!on) return; flip('pensum'); sub.querySelectorAll('[data-isle]').forEach(b => b.onclick = () => world.look(+b.dataset.isle)); };
+  world.home({ at, spots, onStage: showStage, onMap });
   } });
 }
 

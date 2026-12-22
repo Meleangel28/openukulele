@@ -10,6 +10,7 @@ import { state, recordDetection, songChords, markTuned } from '../store.js';
 import { show, ghost, enter, petals } from '../shell.js';
 import { icon } from '../icons.js';
 import { esc } from '../ui.js';
+import { PACKS } from '../packs.js';
 import { t, tn } from '../i18n.js';
 
 // Todos los acordes que enseña el curso, más los del libro: el micrófono compara contra estos
@@ -18,6 +19,8 @@ let micOk = false; // ya diste el permiso: los pasos que siguen empiezan a escuc
 
 // La lección pasa dentro de la isla: la cámara se queda con tu personaje, que camina un tramo hacia
 // la parada siguiente con cada paso y salta cuando el micrófono te reconoce.
+// si saliste a entrenar el oído, al volver sigues en el mismo paso
+export const PAUSED = 'mi-ukulele-leccion';
 export function renderLesson(root, id) {
   if (!LESSONS[id]) { location.hash = '#/inicio'; return; }
   const [stage, lesson] = id.split('-').map(Number);
@@ -213,18 +216,21 @@ function lessonIn(el, world, id, walk) {
     }
 
     if (kind === 'ear') {
-      const S = what, GOAL = 5; let v = 0, now = '', busy = false, timer = 0;
-      frame(t('lesson.ear.title'), [t('lesson.ear.p1'), tip], `<button class="les-hear" id="demo" aria-label="${t('lesson.ear.play')}">${icon('parlante')}</button><div class="les-picks">${S.map(c => `<button data-c="${c}">${c}</button>`).join('')}</div>${count(GOAL)}${SAY}`,
+      const S = what, GOAL = 5; let v = 0, bad = 0, now = '', busy = false, timer = 0;
+      frame(t('lesson.ear.title'), [t('lesson.ear.p1'), tip], `<button class="les-hear" id="demo" aria-label="${t('lesson.ear.play')}">${icon('parlante')}</button><div class="les-picks">${S.map(c => `<button data-c="${c}">${c}</button>`).join('')}</div>${count(GOAL)}${SAY}<a class="ear-more" id="more" hidden>${icon('parlante')}<span>${t('lesson.ear.practice')}</span></a>`,
         `<button class="les-skip" id="next">${t('lesson.skip')}</button>`);
+      // equivocarse no cuesta nada, pero al tercer error se ofrece el juego de oído con estos mismos acordes
+      const pack = PACKS.reduce((a, p) => p.chords.filter(c => S.includes(c)).length > a.chords.filter(c => S.includes(c)).length ? p : a);
+      $('#more').href = `#/juego/oido/${pack.id}`; $('#more').onclick = () => sessionStorage.setItem(PAUSED, JSON.stringify({ id, p }));
       const sound = () => { const b = $('#demo'); b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); toneClock(); playChord(findChord(now)); };
       const ask = () => { const old = now; do now = S[Math.floor(Math.random() * S.length)]; while (S.length > 2 && now === old); busy = false; $$('.les-picks button').forEach(b => b.className = ''); };
       ask(); say(t('lesson.ear.tap')); clean = () => clearTimeout(timer);
       $('#demo').onclick = () => { if (v < GOAL) sound(); };
       $$('.les-picks button').forEach(b => b.onclick = () => {
         if (busy || v >= GOAL) return;
-        if (b.dataset.c !== now) { b.className = 'no'; toneClock(); playChord(findChord(b.dataset.c)); timer = setTimeout(sound, 1500); return say(t('lesson.ear.no', { a: nameChord(b.dataset.c) })); }
+        if (b.dataset.c !== now) { if (++bad === 3 && $('#more').hidden) { $('#more').hidden = false; enter([$('#more')], 1, 0); } b.className = 'no'; toneClock(); playChord(findChord(b.dataset.c)); timer = setTimeout(sound, 1500); return say(t('lesson.ear.no', { a: nameChord(b.dataset.c) })); }
         busy = true; b.className = 'yes'; $$('.les-count i')[v++].classList.add('on'); world.cheer();
-        if (v === GOAL) return ready(t('lesson.ear.done'));
+        if (v === GOAL) return ready(t(bad < 3 ? 'lesson.ear.done' : 'lesson.ear.doneMore'));
         say(t('lesson.ear.yes', { a: nameChord(now) })); timer = setTimeout(() => { ask(); sound(); }, 1100);
       });
     }
@@ -357,7 +363,8 @@ function lessonIn(el, world, id, walk) {
       $('#more').onclick = () => step(N - 1); byChords(() => { location.hash = '#/inicio'; });
     }
   }
-  step(0);
+  let from = 0; try { const x = JSON.parse(sessionStorage.getItem(PAUSED)); if (x?.id === id && x.p < N) from = x.p; sessionStorage.removeItem(PAUSED); } catch { }
+  step(from);
   return () => clean();
 }
 

@@ -1,4 +1,4 @@
-import { state, save, STATUSES, statusLabel, getSong, upsertSong, deleteSong, songPlayed, songChords, exportJSON, importJSON, chordInfo, CHORD_STATUS_LABEL, songStars, starsHTML, announce, songCompleted, syncStatus, STAR_MAX } from '../store.js';
+import { state, save, STATUSES, statusLabel, getSong, upsertSong, deleteSong, songPlayed, songChords, chordInfo, CHORD_STATUS_LABEL, songStars, starsHTML, announce, songCompleted, syncStatus, STAR_MAX } from '../store.js';
 import { parseSheet, renderSheet, lyricLines, fetchSyncedAll, fetchSyncedById, pickSynced, alignTimes, fmt, migrateTimes } from '../sheet.js';
 import { findChord, diagramSVG } from '../chords.js';
 import { videoId, createPlayer } from '../youtube.js';
@@ -15,7 +15,6 @@ import { createVoiceFollower, guessLang, voiceSupported, releaseVoice } from '..
 import { tabHead } from '../scenes.js';
 import { t, tn, date, num, lang } from '../i18n.js';
 import { VERIFIED, entry, sealOf, chordsOf, mine, intact, openVerified, restoreMine, canSeal, fingerprint, seal, sealSVG, sealTodoSVG } from '../verified.js';
-import { available as syncAvailable, status as syncStatus2, onStatus as onSyncStatus, createCode, peek, join as joinSync, forget as forgetSync, syncNow } from '../sync.js';
 
 let filter = 'todas', query = '';
 let sortBy = localStorage.getItem('mi-ukulele-orden') || 'estado';
@@ -50,15 +49,7 @@ export function renderSongList(el) {
       </div>
     </div>
     <div class="card" style="padding:0" id="list"></div>
-    <details class="pliego"><summary>${t('songs.data')}${icon('flecha')}</summary>
-      <div class="sync-card" id="syncCard"></div>
-      <h3>${t('songs.backup.title')}</h3>
-      <p class="small muted">${t('songs.backup.text')}</p>
-      <div class="row sync-btns">
-        <button class="btn" id="exp">${icon('bajar')} ${t('songs.backup.download')}</button>
-        <label class="btn" style="margin:0">${icon('subir')} ${t('songs.backup.restore')}<input type="file" id="imp" accept=".json" hidden></label>
-      </div>
-    </details>`;
+    <a class="pliego data-link" href="#/datos"><span>${t('songs.data')}</span>${icon('flecha')}</a>`;
 
   const order = { 'en-proceso': 0, puliendo: 1, 'por-comenzar': 2, aprendida: 3 };
   const draw = () => {
@@ -138,18 +129,7 @@ export function renderSongList(el) {
     paintSort(); draw(); closePop();
   });
   pop.querySelectorAll('[data-only]').forEach(c => c.onchange = () => { only[c.dataset.only] = c.checked; paintSort(); draw(); });
-  el.querySelector('#exp').onclick = () => {
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([exportJSON()], { type: 'application/json' }));
-    a.download = `mi-ukulele-respaldo-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-  };
-  el.querySelector('#imp').onchange = async e => {
-    try { importJSON(await e.target.files[0].text()); toast(t('songs.backup.restored')); refresh(); }
-    catch (err) { toast(t('songs.backup.readError', { msg: err.message })); }
-  };
-  const unSync = renderSyncCard(el.querySelector('#syncCard'));
-  return () => { removeEventListener('resize', onResize); document.removeEventListener('click', outside); unSync(); };
+  return () => { removeEventListener('resize', onResize); document.removeEventListener('click', outside); };
 }
 
 // ----- Canciones verificadas (en «Nueva»): un toque y a tocar -----
@@ -268,48 +248,6 @@ function setupSeal(el, song, redraw) {
   }
   // después de oírla un rato, una sola vez: ¿contigo también está bien?
   return { played(secs) { if (asked || !ask || owner !== false || secs < 60 || review() || !sealOf(v) || !intact(song)) return; asked = true; ask.hidden = false; } };
-}
-
-// ----- Tus datos en todos tus equipos (código de sincronización) -----
-function renderSyncCard(box) {
-  if (!syncAvailable()) { box.remove(); return () => { }; }
-  let joining = false;
-  const ago = ms => { const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? t('sync.justNow') : m < 60 ? t('sync.minAgo', { n: m }) : date(ms, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
-  const draw = (st = syncStatus2()) => {
-    box.innerHTML = st.code ? `
-      <h3 style="margin-top:0">${icon('check')} ${t('sync.titleOn')}</h3>
-      <p class="small muted">${t('sync.textOn')}</p>
-      <div class="sync-code"><code>${st.code}</code><button class="btn" data-copy>${t('sync.copy')}</button></div>
-      <p class="small ${st.error ? 'bad' : 'muted'}" id="syncState">${st.error || (st.pending ? t('sync.pending') : st.last ? t('sync.ok', { when: ago(st.last) }) : '')}</p>
-      <div class="row"><button class="btn" data-now>${t('sync.now')}</button><span class="spacer"></span><button class="linkish small" data-forget>${t('sync.forget')}</button></div>`
-    : `
-      <h3 style="margin-top:0">${t('sync.title')}</h3>
-      <p class="small muted sync-short">${t('sync.textOff')}</p>
-      ${joining ? `<div class="tab-link"><input type="text" id="syncIn" placeholder="UKE-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary" data-join>${t('sync.join')}</button></div>
-        <p class="small muted" id="syncMsg"></p>`
-      : `<div class="row sync-btns"><button class="btn primary" data-create>${t('sync.create')}</button><button class="btn" data-have>${t('sync.have')}</button></div>`}`;
-    const $ = s => box.querySelector(s);
-    $('[data-create]')?.addEventListener('click', async e => {
-      e.currentTarget.disabled = true;
-      try { const code = await createCode(); toast(t('sync.created', { code }), 6000); }
-      catch (err) { forgetSync(); toast(err.message); }
-      draw();
-    });
-    $('[data-have]')?.addEventListener('click', () => { joining = true; draw(); $('#syncIn').focus(); });
-    $('[data-join]')?.addEventListener('click', async () => {
-      const msg = $('#syncMsg'); msg.textContent = t('sync.looking');
-      try {
-        const p = await peek($('#syncIn').value);
-        if (!confirm(t('sync.joinConfirm', { songs: p.songs, when: date(p.updated, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) }))) { msg.textContent = ''; return; }
-        joinSync(p); // recarga la app con lo que llegó
-      } catch (err) { msg.textContent = err.message; }
-    });
-    $('[data-copy]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(st.code); toast(t('sync.copied')); } catch { toast(st.code); } });
-    $('[data-now]')?.addEventListener('click', () => { $('#syncState').textContent = t('sync.working'); syncNow(); });
-    $('[data-forget]')?.addEventListener('click', () => { if (confirm(t('sync.forgetConfirm'))) { forgetSync(); joining = false; draw(); } });
-  };
-  draw();
-  return onSyncStatus(st => { if (box.isConnected) draw(st); });
 }
 
 // ================= Diseños de la página de canción =================

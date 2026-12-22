@@ -8,6 +8,11 @@ binding = "DB"
 database_name = "ukulele-sync"
 database_id = "1abc28f2-b451-41d5-807f-602f72ccdf3f"
 
+# «Continuar con Google» (ver account.js). Vacío = apagado; la app no muestra el botón.
+# Además hacen falta dos secretos: wrangler secret put GOOGLE_CLIENT_SECRET  y  wrangler secret put SECRET
+[vars]
+GOOGLE_CLIENT_ID = ""
+
 # Límites por persona (por IP), para que nadie solo gaste la cuota gratis del día (ver worker.js).
 # namespace_id es un número cualquiera, distinto para cada límite de la cuenta.
 [[ratelimits]]

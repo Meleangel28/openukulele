@@ -299,7 +299,7 @@ export function mountWorld(box, seen, panel) {
     ${E.map(([x, y], i) => `<button class="stop isle" data-stage="${i + 1}" style="left:${pct(x, W)};top:${pct(y + 120, H)}" aria-label="${t('course.isle', { n: i + 1, name: t(`course.isle.${i + 1}`) })}"><span>${i + 1}</span></button>`).join('')}</div></div>
     <div class="isle-nav"><button data-go="-1" aria-label="${t('course.prevIsle')}">${icon('volver')}</button><b></b><button data-go="1" aria-label="${t('course.nextIsle')}">${icon('flecha')}</button><button class="isle-map" data-map></button></div>`;
   const $ = q => box.querySelector(q), w = $('.world'), who = $('.me'), nav = $('.isle-nav');
-  let cur = 1, map = false, busy = false, near = false, at = null, onStage = () => { }, pos = null, posStage = 1, trek = 0, shotNow = 0, last = '';
+  let cur = 1, map = false, busy = false, near = false, at = null, onStage = () => { }, onMap = () => { }, drawn = '', pos = null, posStage = 1, trek = 0, shotNow = 0, last = '';
   // solo vive la isla que se mira (al navegar, la de salida y la de llegada); en el mapa, lo esencial
   const wake = (...n) => box.querySelectorAll('[data-isl]').forEach(b => b.classList.toggle('live', n.includes(+b.dataset.isl)));
   const paint = () => {
@@ -340,9 +340,38 @@ export function mountWorld(box, seen, panel) {
     if (k !== trek) return false;
     trek++; who.classList.remove('sailing', 'walking'); who.style.transition = ''; return true;
   };
-  const go = (n, ms = 900) => { const dir = n < cur ? -1 : 1; cur = n; map = false; paint(); onStage(n, dir); return fly(view(n), ms); };
+  // el nombre de cada lección va donde no tape otra parada, otro nombre ni a tu personaje; si no cabe, se
+  // queda guardado (sale al pasar el mouse y siempre está en el pensum)
+  const tags = () => {
+    const u = w.offsetWidth / W, hit = (a, b) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3], who0 = place(at);
+    for (const n of [1, 2, 3, 4, 5, 6]) {
+      const [ex, ey] = E[n - 1], S = [...box.querySelectorAll(`a.spot[data-in="${n}"]`)].map((a, i) => { const [x, y] = SPOTS[n - 1][i], tag = a.lastElementChild; return { a, tag, now: a.classList.contains('now'), x: (ex + x) * u, y: (ey + y) * u, r: a.firstElementChild.offsetWidth / 2 + 2, w: tag.offsetWidth, h: tag.offsetHeight }; });
+      const taken = S.map(s => [s.x - s.r, s.y - s.r, s.x + s.r, s.y + s.r]), edge = [(ex - 505) * u, (ey - 330) * u, (ex + 505) * u, (ey + 296) * u];
+      if (at.stage === n) taken.push([(who0[0] - 52) * u, (who0[1] - 178) * u, (who0[0] + 52) * u, (who0[1] + 4) * u]);
+      // cada nombre tiene varios lugares posibles, del mejor al peor; se queda la combinación más clara
+      const spots = S.map((s, i) => {
+        const g = s.r + 4, W2 = s.w / 2, H2 = s.h / 2, d = g * .7, k = W2 * .55, feet = at.stage === n ? (who0[1] + 9) * u - s.y + H2 : 0; // si tu personaje tapa la parada, el nombre va bajo sus pies o a su lado
+        const under = at.stage === n && Math.abs(who0[0] * u - s.x) < 56 * u + s.r && s.y > (who0[1] - 178) * u - s.r && s.y < who0[1] * u + s.r, lx = (who0[0] - 58) * u - s.x - W2, rx = (who0[0] + 58) * u - s.x + W2;
+        return [[0, g + H2], [k, g + H2], [-k, g + H2], [0, -g - H2], [g + W2, 0], [-g - W2, 0], [k, -g - H2], [-k, -g - H2], [d + W2, d + H2], [-d - W2, d + H2], [d + W2, -d - H2], [-d - W2, -d - H2], ...(feet > g && feet < g + 60 * u ? [[0, feet], [-k, feet], [k, feet], [-W2, feet], [W2, feet]] : []), [-g - W2, -H2], [-g - W2, H2], [g + W2, -H2], [g + W2, H2], ...(under ? [0, -H2, H2, -H2 * 3, H2 * 3].flatMap(y => [[lx, y], [rx, y]]) : [])].map(([dx, dy], c) => {
+          const q = [s.x + dx - W2 - 2, s.y + dy - H2 - 2, s.x + dx + W2 + 2, s.y + dy + H2 + 2], wide = [q[0] - 9, q[1] - 9, q[2] + 9, q[3] + 9];
+          return { dx, dy, q, cost: c + (taken.some((t, j) => j < S.length && j !== i && hit(wide, t)) ? 12 : 0) }; // pegado a otra parada confunde
+        }).filter(({ q }) => q[0] > edge[0] && q[2] < edge[2] && q[1] > edge[1] && q[3] < edge[3] && !taken.some(t => hit(q, t))).sort((a, b) => a.cost - b.cost);
+      });
+      let win = null, least = Infinity, tries = 0;
+      const pick = (i, got, cost) => {
+        if (cost >= least || ++tries > 30000) return;
+        if (i === S.length) { win = got; least = cost; return; }
+        for (const c of spots[i]) if (!got.some(o => o && hit(o.q, c.q))) pick(i + 1, [...got, c], cost + c.cost);
+        pick(i + 1, [...got, null], cost + (S[i].now ? 900 : 300));
+      };
+      pick(0, [], 0);
+      S.forEach((s, i) => { const c = win[i]; s.ok = !!c; s.tag.style.translate = `calc(-50% + ${(c ? c.dx : 0).toFixed(1)}px) calc(-50% + ${(c ? c.dy : s.r + 4 + s.h / 2).toFixed(1)}px)`; s.a.classList.toggle('mudo', !c); });
+      if (S.filter(s => !s.ok).length > 1) S.forEach(s => s.a.classList.add('mudo')); // todos o ninguno: en el teléfono se leen en «Lecciones» y en el pensum
+    }
+  };
+  const go = (n, ms = 900) => { const dir = n < cur ? -1 : 1; cur = n; if (map) onMap(false); map = false; paint(); onStage(n, dir); return fly(view(n), ms); };
   box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (!busy) go(Math.min(6, Math.max(1, cur + +b.dataset.go))); });
-  $('[data-map]').onclick = () => { if (busy) return; if (map) return go(cur, 700); map = true; paint(); fly(all(), 700); };
+  $('[data-map]').onclick = () => { if (busy) return; if (map) return go(cur, 700); map = true; paint(); onMap(true); fly(all(), 700); };
   box.querySelectorAll('.isle').forEach(b => b.onclick = () => go(+b.dataset.stage, 700));
 
   // deslizar con el dedo (o arrastrar con el mouse) cambia de isla
@@ -374,6 +403,7 @@ export function mountWorld(box, seen, panel) {
   let size = 0;
   const refit = () => {
     if (!pos || !box.isConnected) return;
+    if (!near) tags();
     if (busy || drag || w.classList.contains('moving')) { clearTimeout(size); size = setTimeout(refit, 250); return; }
     const to = near ? portrait() : map ? all() : view(cur); if (to !== last) fly(to, 350);
   };
@@ -384,14 +414,15 @@ export function mountWorld(box, seen, panel) {
   return {
     // at {stage, lesson} = dónde vas; spots = [{stage, n, state, href, label}]; onStage(n, dir) al cambiar de isla
     async home(o) {
-      const first = !pos, was = near; ({ at, onStage } = o); near = map = false;
-      const old = $('.spots').innerHTML;
-      $('.spots').innerHTML = o.spots.map(p => { const [a, b] = E[p.stage - 1], [x, y] = SPOTS[p.stage - 1][p.n - 1]; return `<a class="stop spot ${p.state}" data-in="${p.stage}" style="left:${pct(a + x, W)};top:${pct(b + y, H)}" href="${p.href}" aria-label="${p.label}"><span>${p.state === 'done' ? icon('check') : p.n}</span></a>`; }).join('');
+      const first = !pos, was = near; ({ at, onStage, onMap = () => { } } = o); near = map = false;
+      const old = drawn;
+      $('.spots').innerHTML = drawn = o.spots.map(p => { const [a, b] = E[p.stage - 1], [x, y] = SPOTS[p.stage - 1][p.n - 1]; return `<a class="stop spot ${p.state}" data-in="${p.stage}" style="left:${pct(a + x, W)};top:${pct(b + y, H)}" href="${p.href}" aria-label="${p.label}"><span>${p.state === 'done' ? icon('check') : p.n}</span><em class="tag">${p.tag}</em></a>`; }).join('');
+      tags(); document.fonts?.ready.then(() => { if (box.isConnected) tags(); });
       // si avanzaste desde la última vez, el personaje hace el camino delante de ti
       let seenAt = null; try { const m = (localStorage.getItem(SEEN) || '').match(/^([1-6])-([1-6])$/); if (m) seenAt = { stage: +m[1], lesson: +m[2] }; } catch { }
       try { localStorage.setItem(SEEN, `${at.stage}-${at.lesson}`); } catch { }
       if (first) { const p = seenAt && (seenAt.stage < at.stage || (seenAt.stage === at.stage && seenAt.lesson < at.lesson)) ? seenAt : at; posStage = p.stage; stand(pos = place(p)); }
-      if (old && old !== $('.spots').innerHTML) box.querySelectorAll('.spot.done').forEach(x => x.classList.add('fresh'));
+      if (old && old !== drawn) box.querySelectorAll('.spot.done').forEach(x => x.classList.add('fresh'));
       const from = posStage, to = place(at), far = Math.hypot(to[0] - pos[0], to[1] - pos[1]);
       cur = from; paint(); onStage(at.stage, 0);
       if (first) { w.style.transform = view(from, .8); fly(view(from), 1300); }
@@ -407,7 +438,7 @@ export function mountWorld(box, seen, panel) {
       const ok = await travel(to, at.stage, from !== at.stage ? 4200 : Math.min(1300, 400 + far * 6));
       busy = false; if (ok && !near) { cur = at.stage; paint(); }
     },
-    back: () => go(at.stage),
+    back: () => go(at.stage), look: n => { if (!busy) go(n || cur, 700); },
     // de cerca, en la lección que toca (sin lección: donde esté)
     close(p) {
       const first = !pos; if (first) { posStage = p?.stage || 1; pos = place(p || { stage: 1, lesson: 1 }); stand(pos); }

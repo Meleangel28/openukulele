@@ -52,13 +52,34 @@ Then edit two files in `bridge/`:
 npx wrangler deploy                   # prints your bridge's address
 ```
 
-The tables (sync copies, song cards and opinions) are created by themselves the first time they're used. Finally, put your bridge's address in
+The tables (saved copies, accounts, song cards and opinions) are created by themselves the first time they're used. Finally, put your bridge's address in
 [`js/config.js`](js/config.js) (`BRIDGE`), commit and push.
 
 **What protects it:** it only answers the addresses in `ALLOWED`, limits requests per person per minute
-(`[[ratelimits]]` in `wrangler.toml`), caps each copy at 300 KB and the database at 1,500 codes. On the
+(`[[ratelimits]]` in `wrangler.toml`), caps each copy at 300 KB, and takes no new codes when the database gets close to the free 500 MB. On the
 free plan Cloudflare never bills you: if a limit is reached, the bridge pauses until 00:00 UTC and the app
 keeps working with what's on each device.
+
+### Optional: "Continue with Google"
+
+Without this the button doesn't show up and everything else works.
+
+1. In the [Google Auth Platform](https://console.cloud.google.com/auth/clients), create a project and fill in
+   **Branding**: name, support email, your app's address and your `privacy.html`.
+2. In **Clients → Create client → Web application**, add this *Authorized redirect URI*:
+   `https://<your bridge>/auth/callback`. Copy the client ID and the client secret.
+3. Put the client ID in `GOOGLE_CLIENT_ID` (`bridge/wrangler.toml`), and in `bridge/` run:
+
+   ```bash
+   npx wrangler secret put GOOGLE_CLIENT_SECRET   # paste the client secret
+   npx wrangler secret put SECRET                 # paste a long random text; don't change it later
+   npx wrangler deploy
+   ```
+
+4. In **Audience**, tap *Publish app*. The app only asks for the account identifier and email, which don't need
+   Google's scope verification.
+
+If you change `SECRET` later, Google accounts already connected stop working and people need their code.
 
 ## 3. Only on your computer
 
@@ -69,7 +90,8 @@ python serve.py                       # open http://localhost:8790
 ```
 
 `serve.py` (Python 3, nothing to install) serves the app and is a bridge too, so search works.
-Sync isn't available here: use *Songs → Download backup* to move your progress.
+`serve.py` doesn't store copies: they go to the bridge in `js/config.js`. Without one, use
+*Settings → My saved progress → Download backup*.
 The microphone works on `localhost`; on another device on your network it needs `https`.
 
 ## About the third-party sites

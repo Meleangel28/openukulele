@@ -40,6 +40,7 @@ El micrófono funciona en `localhost`. Si cambias un archivo y no ves el cambio,
 | `js/audio.js`, `js/listen.js` | micrófono, afinador y reconocimiento de acordes |
 | `js/sheet.js`, `js/cleanup.js` | leer, ordenar y dibujar los cifrados |
 | `js/store.js` | lo que se guarda en el navegador, estrellas, logros y racha |
+| `js/sync.js`, `js/views/data.js` | guardar, cargar y cuenta (del lado del puente, `bridge/sync.js` y `bridge/account.js`; `node test/cuentas.test.mjs` lo prueba) |
 | `css/app.css` | todos los estilos |
 | `bridge/worker.js` | el puente en Cloudflare para buscar videos y cifrados |
 | `sw.js` | la copia sin internet: si agregas un archivo `.js`, súmalo a `SHELL` |
@@ -69,7 +70,7 @@ La app está en español e inglés con el mismo código.
 
 - **Nada de letras ni cifrados con derechos de autor** en el repositorio, ni en ejemplos ni en
   pruebas. Usa canciones inventadas.
-- **Sin cuentas:** los datos de cada persona viven en su navegador. Sincronizar con un código es opcional.
+- **La cuenta es opcional:** los datos de cada persona viven en su navegador. Guardar una copia, el nombre de usuario y Google los escoge cada quien.
 - **Textos simples y en tono cercano.** Quien usa la app está aprendiendo ukulele, no programación.
 - Botones con su nombre, no solo íconos, y de al menos 44 px para tocarlos con el dedo.
 

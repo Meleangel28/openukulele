@@ -59,7 +59,7 @@ export function show(el, { close = false, lesson = false, tall = false, dir = 1,
   const p0 = panel.getBoundingClientRect(), m0 = map.getBoundingClientRect();
   if (!first) ghost(panel, dir);
   // en el teléfono la lección esconde las barras: se mide antes y después para moverlo todo junto
-  document.documentElement.toggleAttribute('data-leccion', lesson); root.classList.toggle('close', close); root.classList.toggle('alto', tall);
+  document.documentElement.toggleAttribute('data-leccion', lesson); root.classList.remove('pensum'); root.classList.toggle('close', close); root.classList.toggle('alto', tall);
   scrollTo(0, 0);
   document.querySelector('.petals')?.remove();
   const out = draw(panel, world);

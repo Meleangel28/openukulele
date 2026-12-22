@@ -41,8 +41,8 @@ recognizes them, your songs with the lyrics synced to the video, games, and a st
 
 The beach, the village, the lighthouse, the jungle, the waterfall and the volcano: six lessons on each,
 from your first two chords to playing a whole concert. Each lesson takes about ten minutes, shows one thing
-at a time and **listens to you**: chords, strumming, single notes and tablature. The lessons are our own,
-and the course isn't affiliated with or endorsed by any exam board.
+at a time and **listens to you**: chords, strumming, single notes and tablature. Open *See map*
+for the whole syllabus, with what you learn in every lesson. The lessons are our own, and the course isn't affiliated with or endorsed by any exam board.
 
 <img src="docs/en/map.png" alt="The map with the six islands of the course" width="820">
 
@@ -60,9 +60,11 @@ and see the version and what's new.
 
 ### ☁️ Your progress on all your devices
 
-No accounts. In *Songs → Your data on all your devices* you create a code like `UKE-ABCD-EFGH-2345`
-and type it on your other phone or computer: from then on both stay in sync on their own. Rather keep
-it yourself? *Songs* also lets you download a backup file.
+No account needed. In *Settings → My saved progress* you tap **Save** and get a code like `UKE-ABCD-EFGH-2345`:
+type it on your other phone or computer and both stay in sync. **Load** shows your copies with their date and
+what's in them, so you can go back to an earlier one, and nothing is replaced without asking you. If you like, pick a
+username nobody else has, and connect your Google account to get everything back even if you lose the code
+(if the bridge has Google turned on). Rather keep it yourself? Download a backup file.
 
 ### 🎶 Your songs, with the lyrics in time with the video
 
@@ -162,7 +164,7 @@ uses a bridge:
 | `/api/ytsearch` | searches for videos on YouTube (by reading the results page) |
 | `/api/ytinfo` | title and channel of a video (YouTube oEmbed) |
 
-The online one also has `/api/sync`, `/api/verified` and `/api/opinion` (see [Privacy](#privacy)).
+The online one also has `/api/sync`, `/api/account`, `/api/verified` and `/api/opinion` (see [Privacy](#privacy)).
 
 There are two bridges with those routes: `serve.py`, on your computer, and `bridge/worker.js`, online,
 for the published version. The online one runs for free on
@@ -182,17 +184,21 @@ read directly, and you paste the chord sheet yourself.
 
 ## Privacy
 
-- Your data lives in your browser's `localStorage`. There are no accounts.
-- If you create a **sync code** (*Songs → Your data on all your devices*), a copy of your progress
-  is stored on the Cloudflare bridge (`bridge/sync.js`, D1 database) so your other devices can fetch it.
-  The code is the key: it isn't stored as is, only its SHA-256 fingerprint. Anyone who has the code
-  can see that progress. If you don't create a code, nothing leaves your browser.
+- Your data lives in your browser's `localStorage`. You don't need an account. The full policy is in
+  [privacy.html](https://meleangel28.github.io/openukulele/privacy.html).
+- If you tap **Save** (*Settings → My saved progress*), a copy of your progress is stored on the Cloudflare bridge
+  (`bridge/sync.js`, D1 database), along with a few earlier ones. The code is the key: the bridge finds your copy by
+  the code's SHA-256 fingerprint. Anyone who has the code can see that progress. If you don't save, no copy leaves
+  your browser.
+- The username and Google are optional (`bridge/account.js`). From Google we only use the account identifier, kept as a
+  fingerprint; your code is kept encrypted so it can be given back to you. Your email isn't stored on the server.
+- *Delete my online copies*, on the same screen, removes all of it.
 - When you tap **In time** under a video, the bridge stores a *song card* (`bridge/verified.js`): the
   YouTube video id, the LRCLIB version number, how many seconds to shift it and the ukulele-tabs link.
   No lyrics, no chords and nothing about you, so the next person who adds that video gets it lined up.
 - When you give your opinion on a **checked song**, the bridge stores the song, your answer and a fingerprint of your
   connection that is different for each song (`bridge/opinions.js`), so the same connection doesn't count twice. No name and no address.
-- *Songs → Backup* downloads a file with everything, just in case.
+- *Settings → My saved progress → Download backup* downloads a file with everything, just in case.
 - Once you've allowed the microphone, it turns on in the screens where you see your character, so it can play along, and
   turns off when you switch to another tab. That sound isn't recorded or sent.
 - Microphone sound is analyzed on your device. Chrome's speech recognition may

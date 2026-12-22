@@ -6,6 +6,7 @@
 //   /api/ytsearch?q=...   busca videos en YouTube (sin clave de API)
 //   /api/ytinfo?id=...    título y canal de un video (oEmbed de YouTube)
 //   /api/sync             guarda y trae el progreso con un código (ver sync.js; usa D1)
+//   /api/account          nombre de usuario y cuenta de Google (account.js); /auth/… va y vuelve de Google
 //   /api/verified?v=...   ficha de un video: qué letra de LRCLIB le queda y con cuánto desfase (verified.js)
 //   /api/opinion?id=...   qué dicen otras personas de una canción verificada (opinions.js)
 //
@@ -15,8 +16,9 @@
 import { handleSync } from './sync.js';
 import { handleVerified } from './verified.js';
 import { handleOpinion } from './opinions.js';
+import { handleAccount, handleAuth } from './account.js';
 
-const STORED = { '/api/sync': handleSync, '/api/verified': handleVerified, '/api/opinion': handleOpinion };
+const STORED = { '/api/sync': handleSync, '/api/verified': handleVerified, '/api/opinion': handleOpinion, '/api/account': handleAccount };
 
 const ALLOWED = [
   /^https:\/\/meleangel28\.github\.io$/,
@@ -97,6 +99,11 @@ async function ytInfo(id) {
 
 export default {
   async fetch(req, env = {}) {
+    const auth = new URL(req.url);
+    if (req.method === 'GET' && /^\/auth\/(google|callback)$/.test(auth.pathname)) { // se abre como página, no desde la app
+      if (env.LIMIT_ALL && !(await env.LIMIT_ALL.limit({ key: req.headers.get('CF-Connecting-IP') || 'sin-ip' })).success) return new Response('Too many requests. Wait a minute.', { status: 429 });
+      return handleAuth(req, env, auth, o => ALLOWED.some(re => re.test(o)));
+    }
     const origin = req.headers.get('Origin') || '';
     const ok = ALLOWED.some(re => re.test(origin));
     const cors = ok ? { 'Access-Control-Allow-Origin': origin, Vary: 'Origin' } : {};

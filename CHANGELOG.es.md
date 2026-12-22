@@ -5,6 +5,28 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.3.0 · 22 de diciembre de 2026
+
+- **Guardar y Cargar**, en *Ajustes → Mi progreso guardado*. Ves qué hay en este equipo y cuándo se guardó.
+  *Cargar* muestra tus copias con su fecha y cuántas lecciones, canciones y días trae cada una.
+- **Guardar ya no destruye la copia anterior**: quedan varias, y siempre la más completa. Si dos equipos no coinciden,
+  o una copia trae mucho menos que lo que tienes, la app te muestra las dos y tú escoges.
+- **Nombre de usuario**, opcional, que nadie más puede tener.
+- **Continuar con Google**, opcional: recupera tu progreso aunque borres el navegador y pierdas el código.
+  Aparece cuando el puente lo tiene configurado.
+- Si vas avanzando y no tienes una copia, la app te lo recuerda unas pocas veces. La bienvenida permite recuperar
+  tu progreso.
+- Arreglado: cerrar la pestaña marcaba cambios que no existían, y eso podía causar conflictos falsos entre equipos.
+- Nueva [página de privacidad](privacy.html), y un botón para borrar tus copias de internet.
+
+## 2.2.0 · 22 de diciembre de 2026
+
+- **El pensum completo**: *Ver mapa* abre ahora las 36 lecciones en orden, isla por isla, con lo que aprendes en cada una.
+- **Cada parada de la isla dice qué se aprende ahí** (Fa (F), Primer rasgueo, Blues…). En el teléfono, donde los nombres
+  no caben, están en *Lecciones* y en el pensum.
+- **Una ayuda en los pasos de oído**: equivocarse sigue sin costar nada, y al tercer error la lección te ofrece el juego
+  de oído con acordes que estás aprendiendo. *Volver a la lección* te deja en el mismo paso.
+
 ## 2.1.0 · 22 de diciembre de 2026
 
 - **Seguir tocando**: al terminar un paso de una lección aparecen, al lado de *Seguir*, dos acordes que ya sabes.

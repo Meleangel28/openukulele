@@ -26,7 +26,7 @@ globalThis.localStorage ??= { getItem: () => null, setItem() { } };
 const les = (await import('../js/lang/lessons.es.js')).default, len = (await import('../js/lang/lessons.en.js')).default, { LESSONS } = await import('../js/lessons.js');
 for (const id of Object.keys(LESSONS)) for (const [f, d] of [['es', les], ['en', len]]) {
   const x = d[id], N = LESSONS[id].steps.length;
-  if (!x?.n || !x.d || !x.e || x.s?.length !== N) { errors.push(`lección ${id} en ${f}: textos ${x?.s?.length} de ${N} pasos`); continue; }
+  if (!x?.n || !x.k || !x.r || !x.d || !x.e || x.s?.length !== N) { errors.push(`lección ${id} en ${f}: textos ${x?.s?.length} de ${N} pasos`); continue; }
   x.s.forEach((s, i) => { const k = LESSONS[id].steps[i][0], pair = ['strum', 'tab', 'play'].includes(k); if (Array.isArray(s) !== pair || (k !== 'tune' && !String(s).trim())) errors.push(`lección ${id} en ${f}, paso ${i + 1} (${k}): forma del texto`); });
 }
 

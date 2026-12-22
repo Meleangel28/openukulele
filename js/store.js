@@ -57,7 +57,8 @@ let saveTimer = 0, saveWarned = false;
 export function save() { if (!saveTimer) saveTimer = setTimeout(saveNow, 800); }
 export function saveNow() {
   clearTimeout(saveTimer); saveTimer = 0;
-  try { localStorage.setItem(KEY, JSON.stringify(state)); syncChanged(); return; }
+  const text = JSON.stringify(state);
+  try { if (localStorage.getItem(KEY) === text) return; localStorage.setItem(KEY, text); syncChanged(); return; } // sin cambios no hay nada que mandar
   catch { /* sin espacio: se recorta el historial y se intenta otra vez */ }
   try { state.log = state.log.slice(-300); localStorage.setItem(KEY, JSON.stringify(state)); syncChanged(); }
   catch {

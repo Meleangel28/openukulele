@@ -5,6 +5,28 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.3.0 · December 22, 2026
+
+- **Save and Load**, in *Settings → My saved progress*. You see what's on this device and when it was last saved.
+  *Load* lists your copies with their date and how many lessons, songs and days each one has.
+- **Saving no longer destroys the copy before it**: earlier copies are kept, and always the most complete one. If two
+  devices differ, or a copy has much less than what you have, the app shows both and you choose.
+- **Username**, optional, that nobody else can have.
+- **Continue with Google**, optional: it gets your progress back even if you clear the browser and lose the code.
+  It shows up once the bridge has it set up.
+- If you're making progress and have no saved copy, the app reminds you a few times. The welcome screen lets you
+  recover your progress.
+- Fixed: closing the tab marked changes that didn't exist, which could cause false conflicts between devices.
+- New [privacy page](privacy.html), and a button to delete your online copies.
+
+## 2.2.0 · December 22, 2026
+
+- **The whole syllabus**: *See map* now opens all 36 lessons in order, island by island, with what you learn in each.
+- **Every stop on the island says what it teaches** (F, First strum, Blues…). On phones, where the names don't fit,
+  they are in *Lessons* and in the syllabus.
+- **Ear steps lend a hand**: mistakes still cost nothing, and after the third one the lesson offers the ear training
+  game with chords you're learning. *Back to the lesson* returns you to the same step.
+
 ## 2.1.0 · December 22, 2026
 
 - **Continue by playing**: when you finish a step in a lesson, two chords you already know appear next to *Continue*.

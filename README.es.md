@@ -41,7 +41,8 @@ reconoce, tus canciones con la letra sincronizada al video, juegos y una racha q
 
 La playa, el pueblo, el faro, la selva, la cascada y el volcán: seis lecciones en cada una, de tus dos primeros
 acordes a tocar un concierto completo. Cada lección dura unos diez minutos, enseña una cosa a la vez y
-**te escucha**: acordes, rasgueo, notas sueltas y tablatura. Las lecciones son nuestras: el curso no está
+**te escucha**: acordes, rasgueo, notas sueltas y tablatura. *Ver mapa* abre el pensum completo, con lo que
+aprendes en cada lección. Las lecciones son nuestras: el curso no está
 afiliado a ninguna institución de exámenes ni avalado por ella.
 
 <img src="docs/es/map.png" alt="El mapa con las seis islas del curso" width="820">
@@ -60,9 +61,11 @@ y ver la versión y lo nuevo.
 
 ### ☁️ Tu progreso en todos tus equipos
 
-Sin cuentas. En *Canciones → Tus datos en todos tus equipos* creas un código como `UKE-ABCD-EFGH-2345`
-y lo escribes en tu otro teléfono o computador: desde ahí los dos se sincronizan solos. ¿Prefieres
-guardarlo tú? En *Canciones* también descargas un archivo de respaldo.
+No hace falta una cuenta. En *Ajustes → Mi progreso guardado* tocas **Guardar** y te da un código como
+`UKE-ABCD-EFGH-2345`: lo escribes en tu otro teléfono o computador y los dos se sincronizan. **Cargar** muestra tus
+copias con su fecha y lo que traen, para volver a una anterior, y nada se reemplaza sin preguntarte. Si quieres,
+escoge un nombre de usuario que nadie más tenga y conecta tu cuenta de Google, para recuperar todo aunque pierdas el
+código (si el puente tiene Google encendido). ¿Prefieres guardarlo tú? Descarga un archivo de respaldo.
 
 ### 🎶 Tus canciones, con la letra al ritmo del video
 
@@ -162,7 +165,7 @@ usa un puente:
 | `/api/ytsearch` | busca videos en YouTube (leyendo la página de resultados) |
 | `/api/ytinfo` | título y canal de un video (oEmbed de YouTube) |
 
-El de internet tiene además `/api/sync`, `/api/verified` y `/api/opinion` (ver [Privacidad](#privacidad)).
+El de internet tiene además `/api/sync`, `/api/account`, `/api/verified` y `/api/opinion` (ver [Privacidad](#privacidad)).
 
 Hay dos puentes con las mismas rutas: `serve.py`, en tu equipo, y `bridge/worker.js`, en internet,
 para la versión publicada. El de internet corre gratis en
@@ -182,17 +185,21 @@ leen directo, y el cifrado lo pegas tú.
 
 ## Privacidad
 
-- Tus datos viven en el `localStorage` de tu navegador. No hay cuentas.
-- Si creas un **código de sincronización** (*Canciones → Tus datos en todos tus equipos*), una copia
-  de tu progreso se guarda en el puente de Cloudflare (`bridge/sync.js`, base D1) para que tus otros
-  equipos la traigan. El código es la llave: no se guarda tal cual, solo su huella SHA-256. Quien
-  tenga el código puede ver ese progreso. Si no creas un código, no sale nada de tu navegador.
+- Tus datos viven en el `localStorage` de tu navegador. No necesitas una cuenta. La política completa está en
+  [privacy.html](https://meleangel28.github.io/openukulele/privacy.html#es).
+- Si tocas **Guardar** (*Ajustes → Mi progreso guardado*), una copia de tu progreso se guarda en el puente de
+  Cloudflare (`bridge/sync.js`, base D1), junto con algunas anteriores. El código es la llave: el puente encuentra tu
+  copia por la huella SHA-256 del código. Quien tenga el código puede ver ese progreso. Si no guardas, ninguna copia
+  sale de tu navegador.
+- El nombre de usuario y Google son opcionales (`bridge/account.js`). De Google solo usamos el identificador de la
+  cuenta, guardado como huella; tu código queda cifrado para poder devolvértelo. Tu correo no se guarda en el servidor.
+- *Borrar mis copias de internet*, en la misma pantalla, quita todo eso.
 - Cuando tocas **Va bien** bajo un video, el puente guarda una *ficha* (`bridge/verified.js`): el id del
   video de YouTube, el número de la versión de LRCLIB, cuántos segundos correrla y el enlace a
   ukulele-tabs. Ni letras, ni acordes, ni nada tuyo, para que quien agregue ese video la reciba cuadrada.
 - Cuando opinas sobre una **canción verificada**, el puente guarda la canción, tu respuesta y una huella de tu conexión,
   distinta en cada canción (`bridge/opinions.js`), para que una misma conexión no cuente dos veces. Ni nombre ni dirección.
-- *Canciones → Respaldo* descarga un archivo con todo, por si acaso.
+- *Ajustes → Mi progreso guardado → Descargar respaldo* descarga un archivo con todo, por si acaso.
 - Cuando ya diste permiso al micrófono, se enciende en las pantallas donde ves a tu personaje, para que toque contigo, y
   se apaga al cambiar de pestaña. Ese sonido no se graba ni se envía.
 - El sonido del micrófono se analiza en tu equipo. El reconocimiento de voz de Chrome puede
