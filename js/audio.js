@@ -141,22 +141,31 @@ export const midiToFreq = m => 440 * Math.pow(2, (m - 69) / 12);
 
 // ---------- Notas sueltas y golpes (para las lecciones) ----------
 // Con las cuerdas al aire todavía sonando, el tono más fuerte no siempre es el último que tocaste. Por
-// eso no se pregunta «qué nota suena» sino «¿acaba de sonar esta?»: su frecuencia tiene que subir de
-// golpe, estar entre lo más fuerte y ganarles a los semitonos vecinos.
+// eso no se pregunta «qué nota suena» sino «¿acaba de sonar esta, y no otra?»: se mira cuánto subió cada
+// nota en el último cuarto de segundo, y la pedida tiene que ser la que más subió. Así una cuerda vecina,
+// un rasgueo completo o una voz no cuentan. El instante del golpe ensucia todas las notas a la vez, así
+// que debe mantenerse unos cuadros. Medido con cuerdas reales grabadas y con el sonido de la app.
 const loud = (f, w = 1.4) => { const hz = ctx.sampleRate / analyser.fftSize, k = f / hz; let v = -200; for (let i = Math.floor(k - w); i <= Math.ceil(k + w); i++) v = Math.max(v, freqBuf[i]); return v; };
+const LOW = 55, HIGH = 85, HARM = [12, 19, 24, 28]; // de qué nota a cuál se compara; armónicos de una cuerda
 export function noteWatcher() {
-  let key = '', low = [], until = 0;
+  let key = '', past = [], since = 0, ok = 0, until = 0;
   return midis => {
     if (!analyser) return false;
     const now = performance.now(), k = midis.join();
     analyser.getFloatTimeDomainData(timeBuf); analyser.getFloatFrequencyData(freqBuf);
-    const lv = midis.map(m => loud(midiToFreq(m)));
-    if (k !== key || now < until) { if (k !== key) until = Math.max(until, now + 160); key = k; low = lv; return false; } // recién cambió la nota: se mide desde aquí
-    const level = rms(timeBuf);
-    let top = -200; for (let m = 58; m <= 82; m++) top = Math.max(top, loud(midiToFreq(m)));
-    const hit = level > .003 && midis.every((m, i) => lv[i] > low[i] + 4 && lv[i] > top - (midis.length > 1 ? 20 : 13) && lv[i] > loud(midiToFreq(m - 1), .6) && lv[i] > loud(midiToFreq(m + 1), .6));
-    if (hit) { until = now + 220; key = ''; } else low = lv.map((v, i) => Math.min(v, low[i]));
-    return hit;
+    const v = new Float32Array(HIGH - LOW + 1); for (let i = 0; i < v.length; i++) v[i] = loud(midiToFreq(LOW + i));
+    past.push([now, v]); while (now - past[0][0] > 300) past.shift();
+    if (k !== key) { key = k; since = now; ok = 0; }
+    const old = past.findLast(p => now - p[0] >= 210); // cómo sonaba todo hace un momento
+    if (!old || now < until || now - since < 60 || rms(timeBuf) < .003) { ok = 0; return false; }
+    const amp = x => 10 ** (x / 20), rise = i => Math.max(1e-9, amp(v[i]) - amp(old[1][i])), db = x => 20 * Math.log10(x);
+    const mine = midis.map(m => m - LOW), up = mine.map(rise), weak = Math.min(...up); let other = 1e-9;
+    for (let i = 0; i < v.length; i++) if (!midis.some(m => Math.abs(m - LOW - i) < 2 || HARM.includes(LOW + i - m))) other = Math.max(other, rise(i));
+    const good = db(weak / other) > (midis.length > 1 ? 3 : 9) && db(Math.max(...up) / weak) < 15
+      && mine.every((i, j) => v[i] > old[1][i] + 1.8 && v[i] > loud(midiToFreq(midis[j] - 1), .6) && v[i] > loud(midiToFreq(midis[j] + 1), .6));
+    ok = good ? ok || now : 0;
+    if (!ok || now - ok < 45) return false;
+    ok = 0; until = now + 240; return true;
   };
 }
 // Cuenta rasgueos uno por uno para que tu personaje los repita. Mira 24 ms seguidos: con menos, las cuerdas
@@ -174,35 +183,38 @@ export function strumWatcher() {
     return hit;
   };
 }
-// ¿Suenan cuerdas? Una cuerda deja sus notas quietas; una voz las mueve todo el tiempo. Devuelve qué parte
-// del sonido (0 a 1) sigue en las mismas notas que en la lectura anterior, unos 50 ms antes. Medido con
-// grabaciones reales: ukulele cerca de 1, voces cerca de 0.
+// ¿Suenan cuerdas o una voz? Una cuerda deja sus notas quietas; una voz las desliza todo el tiempo. Compara con
+// la lectura anterior, unos 50 ms antes, y devuelve qué parte del sonido (0 a 1) sigue igual (same) y qué parte
+// se deslizó menos de un semitono (glide). Medido con grabaciones: ukulele, same cerca de 1; voces, cerca de 0.
 export function toneWatcher() {
   let before = [], buf = null;
   return () => {
-    if (!quick) return 0;
+    if (!quick) return { same: 0, glide: 0 };
     buf = buf || new Float32Array(quick.frequencyBinCount); quick.getFloatFrequencyData(buf);
     const hz = ctx.sampleRate / quick.fftSize, found = [];
     for (let k = Math.ceil(180 / hz), end = Math.floor(1600 / hz); k < end; k++) {
       const l = buf[k - 1], c = buf[k], r = buf[k + 1];
       if (c > l && c >= r && c > -110) found.push([(k + .5 * (l - r) / (l - 2 * c + r || -1)) * hz, 10 ** (c / 10)]);
     }
+    const total = found.reduce((s, p) => s + p[1], 0);
     found.sort((a, b) => b[1] - a[1]); found.length = Math.min(6, found.length);
-    let all = 0, same = 0;
-    for (const [f, e] of found) { all += e; if (before.some(([g]) => Math.abs(1200 * Math.log2(f / g)) < 9)) same += e; }
+    let all = 0, same = 0, glide = 0;
+    for (const [f, e] of found) { all += e; const d = Math.min(...before.map(([g]) => Math.abs(1200 * Math.log2(f / g)))); if (d < 9) same += e; else if (d < 110) glide += e; }
     before = found;
-    return all ? same / all : 0;
+    // un ruido (ventilador, lluvia) reparte su sonido en muchos picos: eso no es una voz
+    return all ? { same: same / all, glide: all > total * .8 ? glide / all : 0 } : { same: 0, glide: 0 };
   };
 }
 // ¿Acabas de rasguear? El volumen de los últimos 11 ms salta sobre el de hace un momento.
-export function hitWatcher() {
+// min(volumen): por debajo de lo que devuelva no cuenta (lo que suena por el parlante de la app)
+export function hitWatcher(min = () => .005) {
   let past = [], last = 0;
   return () => {
     if (!analyser) return 0;
     analyser.getFloatTimeDomainData(timeBuf);
     const now = performance.now(), v = rms(timeBuf.subarray(timeBuf.length - 512));
     past = past.filter(p => now - p[0] < 110);
-    const base = past.length ? Math.min(...past.map(p => p[1])) : v, hit = now - last > 110 && v > .005 && past.length > 2 && v > base * 1.55 + .002;
+    const base = past.length ? Math.min(...past.map(p => p[1])) : v, low = min(v), hit = now - last > 110 && v > low && past.length > 2 && v > base * 1.55 + .002;
     past.push([now, v]); if (hit) { last = now; past = []; }
     return hit ? now : 0;
   };

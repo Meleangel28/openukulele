@@ -28,7 +28,7 @@ export const LESSONS = {
   '1-6': { face: '~' + ISLAND, steps: [['change', ['C', 'Am', 'F', 'G'], 8], ['ear', ['C', 'Am', 'F', 'G']], ['strum', ISLAND, { bpm: 76 }], ['song']] },
   // ---------- 2. El pueblito ----------
   '2-1': { face: 'Dm', steps: [['chord', 'Dm'], ['change', ['F', 'Dm'], 8], ['change', ['Dm', 'G'], 8], ['play', x('C F Dm G', 2), { bpm: 84, strum: SOFT }]] },
-  '2-2': { face: 'G7', steps: [['chord', 'G7'], ['ear', ['G', 'G7']], ['change', ['C', 'G7'], 8], ['play', 'C C G7 G7 F C G7 C', { bpm: 84, strum: SOFT }]] },
+  '2-2': { face: 'G7', steps: [['chord', 'G7'], ['ear', ['C', 'G7']], ['change', ['C', 'G7'], 8], ['play', 'C C G7 G7 F C G7 C', { bpm: 84, strum: SOFT }]] },
   '2-3': { face: 'C7', steps: [['chord', 'C7'], ['change', ['C7', 'F'], 8], ['change', ['C', 'C7', 'F'], 9], ['play', 'C C7 F F C G7 C C', { bpm: 88, strum: ISLAND }]] },
   '2-4': { face: '~' + WALTZ, steps: [['strum', 'D-D-D-', { bpm: 96 }], ['strum', WALTZ, { bpm: 88 }], ['race', ['C', 'G7'], 12], ['play', 'C C G7 G7 G7 G7 C C F F C C G7 G7 C C', { bpm: 104, strum: WALTZ }]] },
   '2-5': { face: '#C0 E0 E3 A3', steps: [['tab', 'C0 C2 E0 E1 E3 A0 A2 A3'], ['tab', 'E0*2 E0*2 E1*2 E3*2 E3*2 E1*2 E0*2 C2*2 C0*2 C0*2 C2*2 E0*2 E0*3 C2 C2*4', { u: .26 }], ['tab', 'E0*2 E0*2 E1*2 E3*2 E3*2 E1*2 E0*2 C2*2 C0*2 C0*2 C2*2 E0*2 C2*3 C0 C0*4', { u: .26 }], ['play', 'C G7 C G7 C G7 C G7/C', { bpm: 88, strum: 'D-D-D-D-' }]] },
@@ -44,7 +44,7 @@ export const LESSONS = {
   '4-1': { face: '#G0 C0 E0 A0', steps: [['tab', 'G0 C0 E0 A0 G0 C0 E0 A0'], ['tab', 'G0 C0 E0 A3 G0 C0 E0 A3', { chord: 'C' }], ['tab', 'G2 C0 E0 A0 G2 C0 E0 A0', { chord: 'Am' }], ['play', x('C Am F G', 2), { bpm: 66, arp: '01230123' }]] },
   '4-2': { face: 'Em', steps: [['chord', 'Em'], ['chord', 'D7'], ['change', ['G', 'Em'], 8], ['play', x('G Em C D7', 2), { bpm: 84, strum: ISLAND }]] },
   '4-3': { face: 'Bb', steps: [['chord', 'Bb'], ['change', ['F', 'Bb'], 8], ['race', ['F', 'Bb'], 8], ['play', x('F Bb C7 F', 2), { bpm: 80, strum: SOFT }]] },
-  '4-4': { face: 'Cmaj7', steps: [['chord', 'Cmaj7'], ['chord', 'Gm7'], ['ear', ['C', 'Cmaj7', 'C7']], ['change', ['C', 'Cmaj7', 'C7', 'F'], 8], ['play', 'C Cmaj7 C7 F Gm7 C7 F F', { bpm: 72, arp: '01230123' }]] },
+  '4-4': { face: 'Cmaj7', steps: [['chord', 'Cmaj7'], ['chord', 'Gm7'], ['ear', ['Cmaj7', 'Gm7', 'F']], ['change', ['C', 'Cmaj7', 'C7', 'F'], 8], ['play', 'C Cmaj7 C7 F Gm7 C7 F F', { bpm: 72, arp: '01230123' }]] },
   '4-5': { face: 'F#m', steps: [['chord', 'F#m'], ['change', ['A', 'F#m'], 8], ['change', ['A', 'F#m', 'D', 'E7'], 8], ['play', x('A F#m D E7', 2), { bpm: 88, strum: ISLAND }]] },
   '4-6': { face: '#G2 E0 A0 C0', steps: [['song']] },
   // ---------- 5. La cascada ----------

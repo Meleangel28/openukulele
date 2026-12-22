@@ -2,6 +2,7 @@
 // progreso». La cámara se mueve, el panel se desliza y solo cambia lo que hay adentro.
 import { mountWorld, face } from './islands.js';
 import { icon } from './icons.js';
+import { play } from './sfx.js';
 import { t } from './i18n.js';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -27,6 +28,7 @@ export function enter(nodes, dir = 1, wait = 60) {
 
 // pétalos de fiesta al terminar una lección
 export function petals() {
+  play('party', { after: .9 });
   if (calm()) return;
   const box = document.createElement('div'); box.className = 'petals'; box.setAttribute('aria-hidden', 'true');
   const C = ['var(--coral)', '#ffd34f', '#fff', 'var(--i-shallow)', 'var(--i-grass)'];

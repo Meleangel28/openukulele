@@ -22,6 +22,9 @@ export function bindSens(root) {
   });
 }
 
+// Mientras suena la app no se te escucha, para no confundir su sonido con el tuyo. Quien dibuja el micrófono lo mira aquí.
+export const app = { until: 0 };
+
 // expect: qué acorde se está pidiendo (lecciones): se busca ese, que es mucho más seguro que adivinar.
 // again: rasguear otra vez el mismo acorde también cuenta, sin esperar a que se apague (lecciones)
 export function createListener({ onChord = () => { }, onFrame = () => { }, candidates = CHORDS, capo = 0, again = false, expect = null } = {}) {
@@ -68,9 +71,9 @@ export function createListener({ onChord = () => { }, onFrame = () => { }, candi
       if (!want) { stopMic(); return; } // te fuiste mientras el navegador pedía el permiso
       running = true; rested = true; loop();
     },
-    stop() { want = false; if (!running) return; cancelAnimationFrame(raf); stopMic(); running = false; },
-    mute(ms) { muteUntil = performance.now() + ms; },
-    pause(p) { paused = p; if (p) rested = true; else pauseShown = false; },
+    stop() { want = false; if (app.until === Infinity) app.until = 0; if (!running) return; cancelAnimationFrame(raf); stopMic(); running = false; },
+    mute(ms) { app.until = muteUntil = performance.now() + ms; },
+    pause(p) { paused = p; app.until = p ? Infinity : 0; if (p) rested = true; else pauseShown = false; },
     get running() { return running; },
   };
 }

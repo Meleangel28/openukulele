@@ -47,18 +47,22 @@ from three, in a simple version. The lessons are our own, and the course isn't a
 
 <img src="docs/en/map.png" alt="The map with the six islands of the course" width="820">
 
-**Your character plays along.** With the microphone on, it strums when you strum, at your speed, and rests when
-you stop or just talk. You choose its skin, clothes, hat and ukulele.
+**Your character plays and sings along.** When you sing, it sings too. With the microphone on, it strums when you strum, at your speed, and its hand rests when
+you stop. Talking moves its mouth too. In lessons, a microphone next to it shows whether it hears you. You choose its skin, clothes,
+hat and ukulele.
 
 **Do a whole lesson without letting go of the ukulele.** Every button also has two chords next to it: play them and the
-lesson starts, moves on or takes you back to the island. They are always chords you already know, so this works from
-your second lesson on, once you've allowed the microphone. Rather tap? The buttons are still there.
+lesson starts, moves on or takes you back to the island. They are chords you already know, or C and A minor on your
+first day, always with their diagram. *Home* works this way too: the A string moves to another option, the G string goes
+back one, and the two chords open it. You only need to allow the microphone once. Everything with a beat starts with
+*1, 2, 3, go!* When you play a piece, each box turns green if its chord
+rang out: a guide, never an exam. Rather tap? The buttons are still there.
 
 ### 🌎 In English and Spanish
 
 The app comes in **English and Spanish**. It picks the language from your browser. The **⚙️ gear** in
-the top bar lets you switch it, choose **light, dark or automatic** mode (the same as your device)
-and see the version and what's new.
+the top bar lets you switch it, choose **light, dark or automatic** mode (the same as your device),
+pick which sounds you hear (all, no ambience or none) and see the version and what's new.
 
 ### ☁️ Your progress on all your devices
 
@@ -67,7 +71,8 @@ type it on your other phone or computer and both stay in sync. **Load** shows yo
 what's in them, so you can go back to an earlier one, and nothing is replaced without asking you. If two devices have different
 songs, **Combine both** keeps everything. If you like, pick a
 username nobody else has, and connect your Google account to get everything back even if you lose the code
-(if the bridge has Google turned on). Rather keep it yourself? Download a backup file.
+(if the bridge has Google turned on). Once it's connected, the screen keeps just the essentials and the rest moves to
+*More options*. Rather keep it yourself? Download a backup file.
 
 ### 🎶 Your songs, with the lyrics in time with the video
 

@@ -10,11 +10,35 @@ Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENO
 - **Todo con el ukulele**: toca los dos acordes que salen al lado del botón y es como si lo pulsaras. Puedes empezar
   la lección desde *Inicio*, empezar cada paso, seguir, terminar y volver a la isla sin soltarlo.
   *¿Cuál sonó?* también se contesta tocando el acorde. Los botones siguen funcionando igual.
+- **Todo *Inicio* se maneja con el ukulele**, desde el primer día: la cuerda La (A) te pasa a otra opción (lecciones,
+  repaso, isla siguiente, mapa, tu progreso, las otras pestañas), la Sol (G) a la anterior, y los dos acordes la abren.
+  Si todavía no has aprendido ninguno, usa Do y La menor y te enseña cómo se ponen.
+- **1, 2, 3, ¡ya!** Todo lo que lleva ritmo o reloj empieza con la misma cuenta, en pantalla y con sonido.
+- **La isla suena**: olas, pasos, el remo, los botones y lo que ves pasar, como un delfín que salpica o un coco que cae.
+  Cada isla tiene su ambiente, con grillos de noche. Se calla cuando te escucha para evaluarte y cuando abres una canción, y en
+  *Ajustes → Sonidos* puedes quitar el ambiente o todo.
+- En Juegos, en pantallas anchas, tu personaje camina hasta el juego que eliges y la página ya no empieza de nuevo.
+- **El contrarreloj aprieta antes**: nivel nuevo cada 5 acordes, reloj más rápido y premios de tiempo más pequeños. Cada
+  nivel vale más puntos, y los logros más difíciles se ajustaron a eso.
+- **Tu personaje canta cuando tú cantas**, con ukulele o sin él.
+- **El micrófono está siempre a la vista** en las lecciones, junto a tu personaje: apagado (tócalo para encenderlo),
+  oyéndote (se mueve con tu sonido) o esperando mientras suena la app.
+- **Al tocar una pieza sabes cómo te fue**: con el micrófono encendido, la app lleva el pulso y cada cuadro se pone
+  verde cuando sonó su acorde. Es una guía y nunca te frena. Con *Oír*, la app la toca primero.
+- ***Otra vez* también se toca**, con dos acordes distintos de los de *Seguir*.
+- **Las notas sueltas se oyen bien**: solo cuenta la cuerda que se te pide. Una cuerda vecina, un rasgueo completo o tu
+  voz ya no pasan por ella.
+- **Los ejercicios de rasgueo y de tablatura van tres vueltas**, y mientras rasgueas la app toca el patrón bajito para que
+  sigas el ritmo. Al abrir el ejercicio, el rasgueo suena solo dos veces, y *Oír cómo suena* empieza de una vez.
+- La tablatura va en un solo renglón cuando cabe en tu pantalla.
+- *¿Cuál sonó?* ya no pide distinguir acordes casi iguales, y los toca cuerda por cuerda.
 - Arreglado: la ventana de *Novedades* no se desplazaba y el final de la lista no se podía leer.
 - Arreglado: en pantallas anchas y bajitas el rasgueo tapaba el acorde actual y el siguiente.
 - **La canción de la isla**: en la última lección de cada isla ahora escoges una de tres canciones, con la primera
   recomendada en tu idioma (La Bamba, Cielito lindo, Guantanamera… o Riptide, You Are My Sunshine, Twist and Shout…).
   Practicas sus cambios de acorde y tocas una versión sencilla con un rasgueo sugerido. Las piezas tradicionales siguen ahí.
+- ***Mi progreso guardado* más simple con Google**: con tu cuenta conectada solo ves tu progreso, *Guardar*, tu nombre
+  de usuario y tu correo. Las copias anteriores, el código y el respaldo en archivo están en *Más opciones*.
 - **Juntar las dos copias**: si dos equipos tienen canciones o lecciones distintas, *Juntar las dos* se queda con todo.
   También aparece al escribir tu código en un equipo que ya tiene canciones.
 - **Dos equipos con progreso distinto**: el aviso ahora muestra qué trae cada uno, cuándo practicaste allí por última

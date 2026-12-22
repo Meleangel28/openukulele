@@ -1,7 +1,8 @@
+import { countIn } from '../count.js';
 import { findChord, diagramSVG } from '../chords.js';
 import { state, save, markPracticed, recordDetection, recordChange, today, rng, seedOf, checkAchievements } from '../store.js';
 import { startMic, stopMic, detectChord, sameSound, sens } from '../audio.js';
-import { tabHead } from '../scenes.js';
+import { tabHead, walkTo } from '../scenes.js';
 import { icon } from '../icons.js';
 import { toast, esc, keepAwake } from '../ui.js';
 import { PACKS, songPacks, hardPack, dailyPack, levelOf, packCard, packNameOf } from '../packs.js';
@@ -15,26 +16,36 @@ const LAST_MODE = 'mi-ukulele-juego';
 export function renderGame(el, mode, packId, memoria) {
   mode = MODES.some(m => m[0] === mode) ? mode : (localStorage.getItem(LAST_MODE) || 'reloj');
   localStorage.setItem(LAST_MODE, mode);
-  el.innerHTML = `
+  // de un juego a otro la cabecera se queda como está y tu personaje camina hasta el botón que elegiste
+  const stays = el.querySelector(':scope > .playa-juego h2')?.textContent === t('game.title');
+  if (!stays) el.innerHTML = `
     ${tabHead('juego', t('game.title'))}
-    <nav class="pestanas">${MODES.map(([id, ic, label]) => `<a href="#/juego/${id}" class="${id === mode ? 'on' : ''}">${icon(ic)}${label}${id === 'reto' && !state.daily[today()] ? '<i class="dotnew"></i>' : ''}</a>`).join('')}</nav>
+    <nav class="pestanas">${MODES.map(([id, ic, label]) => `<a href="#/juego/${id}" data-mode="${id}">${icon(ic)}${label}</a>`).join('')}</nav>
     <div id="gameBody"></div>`;
-  const body = el.querySelector('#gameBody');
-  if (mode === 'oido') return renderEar(body, packId);
-  return renderRush(body, { packId, memoria: memoria === 'memoria', daily: mode === 'reto' });
+  el.querySelectorAll('[data-mode]').forEach(a => {
+    a.classList.toggle('on', a.dataset.mode === mode);
+    a.querySelector('.dotnew')?.remove();
+    if (a.dataset.mode === 'reto' && !state.daily[today()]) a.insertAdjacentHTML('beforeend', '<i class="dotnew"></i>');
+  });
+  const body = document.createElement('div'); body.id = 'gameBody'; el.querySelector('#gameBody').replaceWith(body);
+  const done = mode === 'oido' ? renderEar(body, packId) : renderRush(body, { packId, memoria: memoria === 'memoria', daily: mode === 'reto' });
+  // en «Reto» se para en su sitio de siempre, junto a la palmera
+  const rest = walkTo(el.querySelector('.playa'), mode === 'reto' ? null : el.querySelector(`[data-mode="${mode}"]`), stays);
+  return () => { rest(); done(); };
 }
 
 // ---------- Contrarreloj (y Reto del día) ----------
 // Empiezas con 30 s. Sale un acorde (no sabes cuál viene después); cuando suena bien, ganas
-// segundos (más si fuiste rápido) y sale otro. Cada 8 acordes sube el nivel: el reloj corre más
+// segundos (más si fuiste rápido) y sale otro. Cada 5 acordes sube el nivel: el reloj corre más
 // rápido y los premios bajan, así que tarde o temprano se acaba aunque toques muy bien.
-const START = 30, MAX = 60, SKIP = 3, PER_LEVEL = 8;
+const START = 30, MAX = 40, SKIP = 3, PER_LEVEL = 5;
 const PREFS = 'mi-ukulele-reloj';
 const bonusFor = s => s < 2 ? [4, t('game.bonus.fastest')] : s < 3.5 ? [3, t('game.bonus.fast')] : s < 5 ? [2, t('game.bonus.good')] : [1, ''];
 const multFor = combo => Math.min(4, 1 + Math.floor(combo / 4));
 const levelFor = hits => 1 + Math.floor(hits / PER_LEVEL);
-const drainFor = L => 1 + 0.1 * (L - 1);       // nivel 4: el reloj va 1,3 veces más rápido
-const prizeFor = L => Math.pow(0.85, L - 1);    // nivel 4: premios al 61 %
+const drainFor = L => 1 + 0.2 * (L - 1);       // nivel 5: el reloj va 1,8 veces más rápido
+const prizeFor = L => Math.pow(0.7, L - 1);     // nivel 5: premios al 24 %
+const pointsFor = L => 1 + 1.5 * (L - 1);      // cada nivel vale bastante más: las partidas son más cortas
 const fmtS = x => num(Math.round(x * 2) / 2);
 const fmtN = n => num(n);
 
@@ -201,7 +212,7 @@ function renderRush(el, { packId, memoria, daily }) {
     const [base, word] = bonusFor(secs);
     const bonus = Math.max(0.5, Math.round(base * prizeFor(L) * 2) / 2);
     combo++; bestCombo = Math.max(bestCombo, combo); hits++; times.push(secs);
-    score += Math.round((100 + Math.max(0, 5 - secs) * 40) * multFor(combo) * (1 + 0.25 * (L - 1)));
+    score += Math.round((100 + Math.max(0, 5 - secs) * 40) * multFor(combo) * pointsFor(L));
     left = Math.min(MAX, left + bonus);
     if (levelFor(hits) > L) setTimeout(() => { pop(t('game.levelUp', { n: levelFor(hits) }), 'level'); root.classList.add('lvup'); setTimeout(() => root.classList.remove('lvup'), 700); }, 450);
     recordDetection(cur.name, Math.round(secs * 1000));
@@ -235,11 +246,9 @@ function renderRush(el, { packId, memoria, daily }) {
     stage('play');
     left = START; score = 0; combo = 0; bestCombo = 0; hits = 0; skips = 0; times = []; changes = []; cur = null; prev = null;
     paintHud(); paintClock(); $('#heard').textContent = '';
-    for (const n of ['3', '2', '1']) {
-      $('#card').innerHTML = `<div class="rush-count">${n}</div>`;
-      await new Promise(r => setTimeout(r, 650));
-      if (g !== gen) { starting = false; return; } // «Terminar» durante la cuenta: no se juega ni se gasta el reto
-    }
+    $('#card').innerHTML = '<div class="rush-count">&nbsp;</div>';
+    if (!await countIn(() => g === gen, $('#card'))) { starting = false; return; } // «Terminar» durante la cuenta: no se juega ni se gasta el reto
+    await new Promise(r => setTimeout(r, 420)); if (g !== gen) { starting = false; return; } // que el «¡ya!» no tape el acorde
     starting = false;
     wake = keepAwake(); // durante la partida la pantalla no se apaga
     cur = pick(); showCard();

@@ -5,7 +5,8 @@
 //   'Am0 G4:2 C7:4' = Am en la palabra 0, G en la 4 y C en la 7; «:2» = pulsos después de que
 //   empieza el renglón. Una palabra que no existe deja el acorde después del texto.
 // «sum» es la huella de esa versión de LRCLIB: si alguien la cambia allá, la app se da cuenta.
-import { fetchSyncedById } from './sheet.js';
+import { fetchSyncedById, parseSheet, lyricLines } from './sheet.js';
+import { fetchTab } from './tabs.js';
 import { state, save } from './store.js';
 import { videoId } from './youtube.js';
 import SEALS from './seals.js';
@@ -39,11 +40,11 @@ export const VERIFIED = [
 
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
 export const lyricSum = lrc => hash(lrc.map(x => x.t.toFixed(2) + x.text).join('\n'));
-export const fingerprint = v => hash(JSON.stringify([v.video, v.lrc, v.sum, v.capo || 0, v.intro || '', v.sections, v.fix || {}, v.chords, v.strum, v.pulse || v.bpm]));
+export const fingerprint = v => hash(JSON.stringify([v.video, v.lrc, v.sum, v.capo || 0, v.intro || '', v.sections, v.fix || {}, v.chords, v.strum, v.pulse || v.bpm, ...(v.tab ? [v.tab, v.at] : [])]));
 export const entry = id => VERIFIED.find(v => v.id === id);
 export const sealOf = v => { const s = SEALS[v.id]; return s && s.fp === fingerprint(v) ? s : null; };
 const SPEC = /^([A-G][#b]?(?:maj7|m7|m|7(?=\d))?)(\d+)(?::([\d.]+))?$/;
-export const chordsOf = v => [...new Set(v.chords.join(' ').split(' ').map(x => x.match(SPEC)[1]))];
+export const chordsOf = v => v.names || [...new Set(v.chords.join(' ').split(' ').filter(Boolean).map(x => x.match(SPEC)[1]))];
 
 // Arma el cifrado (acordes encima de la letra) y los tiempos con la letra recién bajada.
 export function build(v, lrc) {
@@ -54,7 +55,7 @@ export function build(v, lrc) {
     if (v.fix?.[i]) { const w = text.split(/\s+/); w[v.fix[i][0]] = v.fix[i][1]; text = w.join(' '); }
     const starts = [...text.matchAll(/\S+/g)].map(m => m.index);
     let line = ''; ct[i] = [];
-    for (const c of spec.split(' ')) {
+    for (const c of spec.split(' ').filter(Boolean)) {
       const [, name, word, late] = c.match(SPEC);
       const col = Math.max(starts[+word] ?? text.length + 3, line.length ? line.length + 1 : 0);
       line = line.padEnd(col) + name; ct[i].push(+(lrc[i].t + (+late || 0) * beat).toFixed(2));
@@ -63,6 +64,18 @@ export function build(v, lrc) {
     rows.push(line, text); times[i] = lrc[i].t;
   });
   return { sheet: rows.join('\n').trim(), times, ct };
+}
+
+// Las que usan un cifrado publicado en vez de LRCLIB: los tiempos van por renglón. null si la hoja no es esa.
+export function timed(v, sheet) {
+  const lines = lyricLines(parseSheet(sheet)).filter(l => !/^\W*(intro|coro|verso|puente|final)\W*$/i.test(l.lyric));
+  if (lines.length !== v.at.length) return null;
+  const times = {}, ct = {};
+  lines.forEach((l, i) => {
+    const words = l.lyric.trim().split(/\s+/).length, secs = Math.min((v.at[i + 1] ?? v.at[i] + 6) - v.at[i], Math.max(3, words * .95)), t0 = v.at[i];
+    times[l.idx] = t0; ct[l.idx] = l.chords.filter(c => !c.note).map(c => +(t0 + secs * Math.min(1, c.col / Math.max(1, l.lyric.length))).toFixed(2));
+  });
+  return { sheet, times, ct };
 }
 
 const same = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -84,20 +97,45 @@ const KEEP = ['sheet', 'times', 'offset', 'youtube', 'tabUrl', 'strum', 'bpm', '
 export async function openVerified(id) {
   const v = entry(id), old = mine(v);
   if (old && intact(old)) return old.id;
-  const f = await fetchSyncedById(v.lrc);
-  if (!f) throw new Error('sin-letra');
-  if (lyricSum(f.lrc) !== v.sum) throw new Error('letra-cambio');
+  let made;
+  if (v.tab) {
+    made = (old?.sheet && timed(v, old.sheet)) || timed(v, (await fetchTab(v.tab)).text);
+    if (!made) throw new Error('letra-cambio');
+  } else {
+    const f = await fetchSyncedById(v.lrc);
+    if (!f) throw new Error('sin-letra');
+    if (lyricSum(f.lrc) !== v.sum) throw new Error('letra-cambio');
+    made = build(v, f.lrc);
+  }
   const song = old || { id: v.id, title: v.title, artists: [v.artist], status: 'por-comenzar', notes: '', lastPlayed: null, playCount: 0 };
   // tu versión se guarda siempre, también si era la verificada con tus cambios (y dentro, la que tenías antes)
   if (old?.sheet) song.before = { ...Object.fromEntries(KEEP.filter(k => old[k] !== undefined).map(k => [k, old[k]])), ...(old.before ? { before: old.before } : {}) };
-  Object.assign(song, build(v, f.lrc), {
-    verified: v.id, vfp: fingerprint(v), youtube: 'https://www.youtube.com/watch?v=' + v.video, tabUrl: '', offset: sealOf(v)?.off || 0, // el tiempo con que se selló
-    lrcId: v.lrc, capo: v.capo || 0, strum: v.strum, bpm: v.pulse || v.bpm, bpmFrom: '', syncOk: true, sheetCheck: null, timesMarked: true, tablOk: true, ytNone: false, videoAlts: [], videoBad: [],
+  Object.assign(song, made, {
+    verified: v.id, vfp: fingerprint(v), youtube: 'https://www.youtube.com/watch?v=' + v.video, tabUrl: v.tab || '', offset: sealOf(v)?.off || 0, // el tiempo con que se selló
+    lrcId: v.lrc || null, capo: v.capo || 0, strum: v.strum, bpm: v.pulse || v.bpm, bpmFrom: '', syncOk: true, sheetCheck: null, timesMarked: true, tablOk: true, ytNone: false, videoAlts: [], videoBad: [],
   });
   song.vmark = mark(song);
   if (!old) { if (state.songs.some(s => s.id === song.id)) song.id += '-lista'; state.songs.push(song); }
   save();
   return song.id;
+}
+// Las canciones de tu lista pasan solas a la versión preparada, una sola vez cada una: si luego vuelves a
+// la tuya, se respeta. Solo en la copia del dueño, que es quien las revisa. Devuelve cuáles cambió.
+// Si el sitio del cifrado pidió una pausa, no se le vuelve a preguntar en 24 horas: esto corre cada vez que abres la app.
+const PAUSE = 'mi-ukulele-pausa';
+export async function bringReady() {
+  if (!await canSeal()) return [];
+  const done = [];
+  for (const v of VERIFIED) {
+    const s = mine(v); if (!s || (state.brought || []).includes(v.id)) continue;
+    if (!s.verified) {
+      if (v.tab && Date.now() < +localStorage.getItem(PAUSE) && !(s.sheet && timed(v, s.sheet))) continue;
+      try { await openVerified(v.id); done.push(s.title); }
+      catch (e) { if (e.code === 'pausa') localStorage.setItem(PAUSE, Date.now() + 864e5); continue; }
+    }
+    (state.brought = state.brought || []).push(v.id); save();
+  }
+  return done;
 }
 export function restoreMine(song) {
   const { before: older, ...mine } = song.before || {};

@@ -1,6 +1,7 @@
 // El archipiélago de «Hoy»: seis islitas, una por etapa, en un mundo de 3600 × 2700. La cámara mira
 // un pedazo de 1200 × 900 (una islita) o el mundo entero (el mapa). Tu personaje camina de lección
 // en lección y va en canoa a la isla siguiente. Los colores salen de css/curso.css (día y noche).
+import { play } from './sfx.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 
@@ -272,7 +273,7 @@ export const me = `<svg viewBox="0 0 130 176" aria-hidden="true"><ellipse class=
 <g class="me-body"><g class="me-legs" fill="var(--yo-piel2)"><path d="M46 124h15v40q-9 5-20 3q0-6 5-8zM69 124h15v35q5 2 5 8q-11 2-20-3z"/></g>
 <path d="M42 108h46l2 32H69l-4-12l-4 12H40z" fill="var(--yo-short)"/><path d="M38 84Q42 70 58 70h14q16 0 20 14l-3 32H41z" fill="var(--yo-camisa)"/><path d="M56 70q9 10 18 0l-3-6H59z" fill="var(--yo-piel2)"/>
 <path d="M40 78q-14 14-9 30l22 4" fill="none" stroke="var(--yo-piel2)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="65" cy="46" r="23" fill="var(--yo-piel)"/><path d="M42 48q-3-26 23-26t23 26q-4-10-10-12q-14 4-28 0q-5 4-8 12z" fill="#3b2418"/><circle cx="57" cy="49" r="2.800" fill="#24130c"/><circle cx="74" cy="49" r="2.800" fill="#24130c"/><path d="M58 57q8 8 15 0" fill="none" stroke="#24130c" stroke-width="3" stroke-linecap="round"/>
+<circle cx="65" cy="46" r="23" fill="var(--yo-piel)"/><path d="M42 48q-3-26 23-26t23 26q-4-10-10-12q-14 4-28 0q-5 4-8 12z" fill="#3b2418"/><circle cx="57" cy="49" r="2.800" fill="#24130c"/><circle cx="74" cy="49" r="2.800" fill="#24130c"/><path class="me-smile" d="M58 57q8 8 15 0" fill="none" stroke="#24130c" stroke-width="3" stroke-linecap="round"/><g class="me-mouth"><ellipse cx="65.500" cy="60" rx="5.800" ry="6.200" fill="#24130c"/><path d="M61.500 63.500q4-3.500 8 0q-4 4.500-8 0z" fill="#ee6a5a"/></g>
 <path d="M27 36q38-16 76 0q-6 8-38 6t-38-6z" fill="var(--yo-gorro2)"/><path d="M44 33q2-24 21-24t21 24q-21-7-42 0z" fill="var(--yo-gorro)"/><path d="M44 33q21-7 42 0l1-6q-22-7-44 0z" fill="var(--yo-camisa)"/>
 <g transform="rotate(-24 60 104)"><path d="M70 99h46v9H70z" fill="var(--yo-uke2)"/><path d="M114 95h13l3 8.500l-3 8.500h-13z" fill="var(--yo-uke2)"/><path d="M28 103.500c0-14 13-19 24-14c5 2 8 1 12-1c10-4 17 4 17 15s-7 19-17 15c-4-2-7-3-12-1c-11 5-24 0-24-14z" fill="var(--yo-uke)" stroke="var(--yo-uke2)" stroke-width="2"/><circle cx="62" cy="103.500" r="6.500" fill="var(--yo-uke2)"/><path d="M37 97v13" stroke="var(--yo-uke2)" stroke-width="4"/><path d="M38 101.500h86M38 105.500h86" stroke="#fff" stroke-width="1.200"/></g>
 <path d="M90 80q14 6 8 16l-6 2" fill="none" stroke="var(--yo-piel2)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/><g class="me-hand"><path d="M34 106l22 2" stroke="var(--yo-piel2)" stroke-width="11" stroke-linecap="round"/><circle cx="58" cy="107" r="7" fill="var(--yo-piel)"/></g></g>
@@ -303,7 +304,7 @@ export function mountWorld(box, seen, panel) {
   // solo vive la isla que se mira (al navegar, la de salida y la de llegada); en el mapa, lo esencial
   const wake = (...n) => box.querySelectorAll('[data-isl]').forEach(b => b.classList.toggle('live', n.includes(+b.dataset.isl)));
   const paint = () => {
-    box.classList.toggle('is-map', map); box.classList.toggle('is-near', near); wake(map ? 0 : cur); nav.inert = near;
+    box.classList.toggle('is-map', map); box.classList.toggle('is-near', near); box.dataset.isle = cur; wake(map ? 0 : cur); nav.inert = near;
     $('.isle-nav b').textContent = map ? t('course.map') : t('course.isle', { n: cur, name: t(`course.isle.${cur}`) });
     $('[data-go="-1"]').disabled = map || cur === 1; $('[data-go="1"]').disabled = map || cur === 6;
     $('[data-map]').textContent = map ? t('course.closeMap') : t('course.openMap');
@@ -369,9 +370,9 @@ export function mountWorld(box, seen, panel) {
       if (S.filter(s => !s.ok).length > 1) S.forEach(s => s.a.classList.add('mudo')); // todos o ninguno: en el teléfono se leen en «Lecciones» y en el pensum
     }
   };
-  const go = (n, ms = 900) => { const dir = n < cur ? -1 : 1; cur = n; if (map) onMap(false); map = false; paint(); onStage(n, dir); return fly(view(n), ms); };
+  const go = (n, ms = 900) => { play('whoosh'); const dir = n < cur ? -1 : 1; cur = n; if (map) onMap(false); map = false; paint(); onStage(n, dir); return fly(view(n), ms); };
   box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (!busy) go(Math.min(6, Math.max(1, cur + +b.dataset.go))); });
-  $('[data-map]').onclick = () => { if (busy) return; if (map) return go(cur, 700); map = true; paint(); onMap(true); fly(all(), 700); };
+  $('[data-map]').onclick = () => { if (busy) return; if (map) return go(cur, 700); play('whoosh'); map = true; paint(); onMap(true); fly(all(), 700); };
   box.querySelectorAll('.isle').forEach(b => b.onclick = () => go(+b.dataset.stage, 700));
 
   // deslizar con el dedo (o arrastrar con el mouse) cambia de isla
@@ -452,6 +453,14 @@ export function mountWorld(box, seen, panel) {
       const to = mix(place(p), p.lesson < 6 ? place({ ...p, lesson: p.lesson + 1 }) : place(p), k);
       if (Math.hypot(to[0] - pos[0], to[1] - pos[1]) < 2) return;
       travel(to, p.stage, 900); fly(portrait(), 1100);
+    },
+    // el micrófono va al lado de tu personaje y lo sigue
+    mic(el) {
+      if (el.parentNode !== box) box.append(el);
+      const a = who.getBoundingClientRect(), b = box.getBoundingClientRect(), [x0, y0, sw, sh] = seen(true), W = el.offsetWidth, H = el.offsetHeight, fits = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+      const left = a.left - b.left - W + a.width * .06, narrow = left < x0 + 6 && sh > 300; // si a su lado no cabe, va debajo de los pies
+      const x = fits(narrow ? a.left - b.left + (a.width - W) / 2 : left, x0 + 6, x0 + sw - W - 6), y = fits(a.top - b.top + (narrow ? a.height + 4 : a.height * .28), y0 + 5, y0 + sh - H - 5);
+      el.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
     },
     // en una lección con micrófono, toca solo cuando tú tocas (null: vuelve a tocar por su cuenta)
     hears(on) { who.classList.toggle('oyendo', on != null); who.classList.toggle('suena', !!on); },

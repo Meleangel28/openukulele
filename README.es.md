@@ -48,18 +48,20 @@ afiliado a ninguna institución de exámenes ni avalado por ella.
 
 <img src="docs/es/map.png" alt="El mapa con las seis islas del curso" width="820">
 
-**Tu personaje toca contigo.** Con el micrófono encendido rasguea cuando tú rasgueas, a tu velocidad, y descansa
-cuando paras o solo hablas. Tú eliges su piel, su ropa, su sombrero y su ukulele.
+**Tu personaje toca y canta contigo.** Cuando cantas, él también canta. Con el micrófono encendido rasguea cuando tú rasgueas, a tu velocidad, y su mano descansa
+cuando paras. Si hablas, también mueve la boca. En las lecciones, un micrófono a su lado te muestra si te oye. Tú eliges su piel, su ropa,
+su sombrero y su ukulele.
 
 **Haz la lección entera sin soltar el ukulele.** Cada botón tiene al lado dos acordes: los tocas y la lección empieza,
-sigue o te devuelve a la isla. Siempre son acordes que ya sabes, así que funciona desde la segunda lección, cuando ya
-diste permiso al micrófono. ¿Prefieres usar la mano? Los botones siguen ahí.
+sigue o te devuelve a la isla. Son acordes que ya sabes, o Do y La menor el primer día, siempre con su dibujo.
+*Inicio* también se maneja así: la cuerda La (A) te pasa a otra opción, la Sol (G) a la anterior y los dos acordes la
+abren. Solo tienes que permitir el micrófono una vez. Todo lo que lleva ritmo empieza con *1, 2, 3, ¡ya!* Al tocar una pieza, cada cuadro se pone verde si sonó su acorde: es una guía, no un examen. ¿Prefieres usar la mano? Los botones siguen ahí.
 
 ### 🌎 En español y en inglés
 
 La app también viene en **inglés**. Toma el idioma de tu navegador. La **tuerca ⚙️** de la barra
-de arriba te deja cambiarlo, elegir modo **claro, oscuro o automático** (el mismo de tu equipo)
-y ver la versión y lo nuevo.
+de arriba te deja cambiarlo, elegir modo **claro, oscuro o automático** (el mismo de tu equipo),
+escoger qué sonidos oyes (todos, sin ambiente o ninguno) y ver la versión y lo nuevo.
 
 ### ☁️ Tu progreso en todos tus equipos
 
@@ -68,7 +70,8 @@ No hace falta una cuenta. En *Ajustes → Mi progreso guardado* tocas **Guardar*
 copias con su fecha y lo que traen, para volver a una anterior, y nada se reemplaza sin preguntarte. Si dos equipos tienen canciones distintas,
 **Juntar las dos** se queda con todo. Si quieres,
 escoge un nombre de usuario que nadie más tenga y conecta tu cuenta de Google, para recuperar todo aunque pierdas el
-código (si el puente tiene Google encendido). ¿Prefieres guardarlo tú? Descarga un archivo de respaldo.
+código (si el puente tiene Google encendido). Una vez conectada, la pantalla deja solo lo esencial y lo demás pasa a
+*Más opciones*. ¿Prefieres guardarlo tú? Descarga un archivo de respaldo.
 
 ### 🎶 Tus canciones, con la letra al ritmo del video
 

@@ -10,11 +10,35 @@ Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 - **All with your ukulele**: play the two chords shown next to the button and it's as if you tapped it. You can start
   the lesson from *Home*, start each step, continue, finish and go back to the island without letting go of it.
   *Which one was it?* can be answered by playing the chord, too. The buttons still work as always.
+- **All of *Home* works with your ukulele**, from your very first day: pluck the A string to move to another option (lessons,
+  review, next island, map, your progress, the other tabs), the G string to go back one, and play the two chords to open it.
+  If you haven't learned any chords yet, it uses C and A minor and shows you how to play them.
+- **1, 2, 3, go!** Everything with a beat or a clock now starts with the same count, on screen and out loud.
+- **The island has sound**: waves, footsteps, the paddle, buttons, and whatever you see happening, like a dolphin splashing
+  or a coconut falling. Each island has its own ambience, with crickets at night. It goes quiet while it listens to grade you
+  and when a song is open, and *Settings → Sounds* turns off the ambience or everything.
+- In Games, on a wide screen, your character walks over to the game you pick instead of the whole page starting again.
+- **The time trial gets hard sooner**: a new level every 5 chords, a faster clock and smaller time prizes. Levels are worth
+  more points, and the hardest achievements were adjusted to match.
+- **Your character sings when you sing**, with or without your ukulele.
+- **The microphone is always in view** in lessons, next to your character: off (tap it to turn it on), listening (it
+  moves with your sound) or waiting while the app is playing.
+- **Playing a piece now tells you how it went**: with the microphone on, the app keeps the beat and each box turns
+  green when its chord rang out. It's a guide and never holds you back. *Hear it* plays the piece for you first.
+- ***Again* can be played too**, with two chords that aren't the ones for *Continue*.
+- **Single notes are heard properly**: only the string you were asked for counts. A neighboring string, a full strum or
+  your voice no longer pass for it.
+- **Strumming and tab exercises now go three rounds**, and while you strum the app plays the pattern softly to keep you on
+  time. The pattern plays twice by itself when you open the exercise, and *Hear how it sounds* starts right away.
+- Tablature uses a single line when it fits on your screen.
+- *Which one was it?* no longer asks you to tell apart chords that are almost the same, and plays them string by string.
 - Fixed: the *What's new* window didn't scroll, so the end of the list couldn't be read.
 - Fixed: on wide, short screens the strumming pattern covered the current and next chords.
 - **The island song**: the last lesson of each island now lets you pick one of three songs, the first one suggested
   in your language (La Bamba, Cielito lindo, Guantanamera… or Riptide, You Are My Sunshine, Twist and Shout…). You
   practice its chord changes and play a simple version with a suggested strum. The traditional tunes are still there.
+- **A simpler *My saved progress* with Google**: once your account is connected you only see your progress, *Save*, your
+  username and your email. Earlier copies, the code and the backup file are under *More options*.
 - **Combine both copies**: when two devices have different songs or lessons, *Combine both* keeps everything. It's
   also offered when you enter your code on a device that already has songs.
 - **Two devices with different progress**: the message now shows what each one has, when you last practiced on it and

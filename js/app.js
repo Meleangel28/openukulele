@@ -23,6 +23,7 @@ import { SUPPORT } from './config.js';
 import { maybeWelcome } from './welcome.js';
 import { playFanfare, SENS, getSens, setSens } from './audio.js';
 import { setMode, getMode, applyMetaColor } from './theme.js';
+import { startSounds, getSound, setSound, LEVELS } from './sfx.js';
 import { t, tn, lang, setLang, translateDom } from './i18n.js';
 
 const view = document.getElementById('view');
@@ -40,7 +41,7 @@ function showNews() {
   box.innerHTML = `<div class="welcome-card news-card">
     <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
     <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
-    <ul>${[t('version.news.hands'), t('version.news.isle'), t('version.news.both'), t('version.news.choose'), t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.print')].map(x => `<li>${x}</li>`).join('')}</ul>
+    <ul>${[t('version.news.sound'), t('version.news.hands'), t('version.news.mic'), t('version.news.isle'), t('version.news.both'), t('version.news.choose'), t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.print')].map(x => `<li>${x}</li>`).join('')}</ul>
     <a class="small" href="https://github.com/Meleangel28/openukulele/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
   box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); };
   document.body.appendChild(box); box.querySelector('[data-close]').focus();
@@ -55,20 +56,22 @@ gear.title = t('settings.open');
 }
 function openSettings() {
   if (document.getElementById('settingsPop')) return closeSettings();
-  const seg = (name, opts, cur) => `<div class="segctl" role="radiogroup" aria-label="${t({ lang: 'settings.lang', mode: 'settings.mode', sens: 'settings.sens' }[name])}">${opts.map(([v, l, ln]) =>
+  const seg = (name, opts, cur) => `<div class="segctl" role="radiogroup" aria-label="${t({ lang: 'settings.lang', mode: 'settings.mode', sens: 'settings.sens', sound: 'settings.sound' }[name])}">${opts.map(([v, l, ln]) =>
     `<button type="button" role="radio" data-${name}="${v}" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}"${ln ? ` lang="${ln}"` : ''}>${l}</button>`).join('')}</div>`;
   const pop = document.createElement('div');
   pop.id = 'settingsPop'; pop.className = 'settings-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', t('settings.title'));
   pop.innerHTML = `
     <h4>${t('settings.lang')}</h4>${seg('lang', [['es', 'Español', 'es'], ['en', 'English', 'en']], lang)}
     <h4>${t('settings.mode')}</h4>${seg('mode', [['claro', `${icon('sol')} ${t('settings.light')}`], ['oscuro', `${icon('luna')} ${t('settings.dark')}`], ['auto', t('settings.auto')]], getMode())}
+    <h4>${t('settings.sound')}</h4>${seg('sound', LEVELS.map(k => [k, t({ todo: 'settings.soundAll', toques: 'settings.soundTaps', nada: 'settings.soundOff' }[k])]), getSound())}
     <h4>${t('settings.sens')}</h4>${seg('sens', Object.entries(SENS).map(([k, v]) => [k, v.label]), getSens())}
     <p class="small muted settings-hint" id="sensHint">${SENS_HELP[getSens()]}</p>
     <a class="settings-ver" href="#/datos"><span>${t('sync.page')}</span><span class="linkish">${syncStatus().code ? safe(syncStatus().name) || t('sync.set.on') : t('sync.set.off')}</span></a>
     <button type="button" class="settings-ver" data-news><span>${t('settings.version')} <b>${VERSION}</b></span><span class="linkish">${t('version.title')}${gear.classList.contains('new') ? ' <i class="dotnew-inline"></i>' : ''}</span></button>
     ${SUPPORT ? `<a class="settings-ver" href="${SUPPORT}" target="_blank" rel="noopener"><span>${t('support.like')}</span><span class="linkish">${t('support.go')}</span></a>` : ''}`;
   pop.onclick = e => {
-    const l = e.target.closest('[data-lang]'), m = e.target.closest('[data-mode]'), h = e.target.closest('[data-sens]');
+    const l = e.target.closest('[data-lang]'), m = e.target.closest('[data-mode]'), h = e.target.closest('[data-sens]'), s = e.target.closest('[data-sound]');
+    if (s) { setSound(s.dataset.sound); pop.querySelectorAll('[data-sound]').forEach(b => { const on = b === s; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
     if (h) { setSens(h.dataset.sens); pop.querySelectorAll('[data-sens]').forEach(b => { const on = b === h; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); pop.querySelector('#sensHint').textContent = SENS_HELP[h.dataset.sens]; }
     if (l) setLang(l.dataset.lang);
     if (m) { setMode(m.dataset.mode); pop.querySelectorAll('[data-mode]').forEach(b => { const on = b === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
@@ -120,7 +123,7 @@ async function route() {
   const path = location.hash.replace(/^#\/?/, '') || 'inicio';
   if (typeof cleanup === 'function') { try { cleanup(); } catch (e) { console.error(e); } }
   cleanup = null;
-  const prevScroll = route.last === path ? scrollY : 0;
+  const prevScroll = route.last === path || (/^juego/.test(path) && /^juego/.test(route.last)) ? scrollY : 0; // entre juegos la página no salta
   route.last = path;
   applyFreezes(); paintStreak();
   let [re, mod, fn, tab] = routes.find(([re]) => re.test(path)) || routes[0];
@@ -183,8 +186,13 @@ window.addEventListener('anuncio', e => { queue.push(e.detail); nextAnnounce(); 
   }
 }
 catchGoogle();
+startSounds();
 route();
 maybeWelcome();
+// solo en la copia del dueño: sus canciones pasan a la versión preparada (la suya queda guardada)
+if (['localhost', '127.0.0.1'].includes(location.hostname)) import('./verified.js').then(m => m.bringReady()).then(l => {
+  if (!l?.length) return; import('./ui.js').then(u => u.toast(tn('ready.brought', l.length), 6000)); if (/^#\/cancion/.test(location.hash)) route();
+}).catch(() => { });
 // al volver a «Inicio» con algo aprendido y sin copia guardada: un aviso, pocas veces
 const nudge = () => { if (/^#?\/?(inicio)?$/.test(location.hash)) setTimeout(() => { if (/^#?\/?(inicio)?$/.test(location.hash)) V.data().then(v => v.remind()); }, 1800); };
 nudge(); addEventListener('hashchange', nudge);

@@ -47,33 +47,39 @@ export async function remind() {
 }
 
 export function renderData(el) {
-  let can = { names: false, google: false }, joining = false, naming = false, error = '', working = '';
+  let can = { names: false, google: false }, joining = false, naming = false, more = false, error = '', working = '';
   const draw = () => {
     if (!el.querySelector('.datos')) el.innerHTML = '<div class="datos"></div>';
     const st = S.status(), on = !!st.code, box = el.querySelector('.datos'), typed = box.querySelector('input[type="text"]')?.value;
     const state1 = working || error || (!on ? t('sync.none') : st.pending ? t('sync.pending') : t('sync.same', { when: when(st.last) }));
+    const short = on && st.google; // con Google el progreso vuelve solo: lo demás se guarda en «Más opciones»
+    const codeRow = `<div><dt>${t('sync.code')}</dt><dd><code>${st.code}</code><button class="linkish" data-copy>${t('sync.copy')}</button></dd></div>`;
     const google = can.google && !st.google ? `<button class="btn g-btn" data-google>${G}<span>${t('sync.google.btn')}</span></button>` : '';
     box.innerHTML = `<h2>${t('sync.page')}</h2>
       ${S.available() ? `<section class="data-now" data-ok="${on && !st.pending && !error}">
         <p class="data-state" role="status">${on && !st.pending && !error && !working ? icon('check') : ''}<span>${state1}</span></p>
         <p class="data-here">${t('sync.here', { what: what(S.here()) })}</p>
-        <div class="data-btns"><button class="btn primary big" data-save ${working ? 'disabled' : ''}>${icon('subir')} ${t('sync.save')}</button><button class="btn big" data-load ${working ? 'disabled' : ''}>${icon('bajar')} ${t('sync.load')}</button></div>
-        <p class="small muted">${on ? t('sync.auto') : t('sync.why')}</p>
+        <div class="data-btns"><button class="btn primary big" data-save ${working ? 'disabled' : ''}>${icon('subir')} ${t('sync.save')}</button>${short ? '' : `<button class="btn big" data-load ${working ? 'disabled' : ''}>${icon('bajar')} ${t('sync.load')}</button>`}</div>
+        <p class="small muted">${short ? t('sync.autoShort') : on ? t('sync.auto') : t('sync.why')}</p>
         ${!on ? `${google}${joining ? '' : `<button class="linkish" data-have>${t('sync.have')}</button>`}` : ''}
         ${joining && !on ? `<form class="data-form" data-join><label for="syncIn">${t('sync.typeCode')}</label><div><input type="text" id="syncIn" placeholder="UKE-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn primary">${t('sync.join')}</button></div></form>` : ''}
       </section>
       ${on ? `<section><h3>${t('sync.account')}</h3>
         <dl class="data-acc">
           ${can.names ? `<div><dt>${t('sync.name.label')}</dt><dd>${naming ? `<form class="data-form" data-nameform><div><input type="text" id="nameIn" maxlength="20" value="${esc(st.name)}" autocomplete="username" autocapitalize="off" spellcheck="false" aria-label="${t('sync.name.label')}"><button class="btn primary">${t('sync.name.save')}</button></div><small>${t('sync.name.rule')}</small></form>` : `${st.name ? `<b>${esc(st.name)}</b>` : ''}<button class="linkish" data-name>${st.name ? t('sync.change') : t('sync.name.pick')}</button>`}</dd></div>` : ''}
-          <div><dt>${t('sync.code')}</dt><dd><code>${st.code}</code><button class="linkish" data-copy>${t('sync.copy')}</button></dd></div>
-          ${st.google || can.google ? `<div><dt>Google</dt><dd>${st.google ? `<b>${esc(st.email) || t('sync.google.on')}</b><button class="linkish" data-unlink>${t('sync.google.off')}</button>` : google}</dd></div>` : ''}
+          ${short ? '' : codeRow}
+          ${st.google || can.google ? `<div><dt>Google</dt><dd>${st.google ? `<b>${esc(st.email) || t('sync.google.on')}</b>` : google}</dd></div>` : ''}
         </dl>
         <p class="small muted">${st.google ? t('sync.google.safe') : t('sync.keepCode')}</p></section>` : ''}` : ''}
+      ${short ? `<details class="pliego data-more" ${more ? 'open' : ''}><summary>${t('sync.more')}${icon('flecha')}</summary>
+        <section><h3>${t('sync.back')}</h3><p class="small muted">${t('sync.backText')}</p><button class="btn" data-load ${working ? 'disabled' : ''}>${icon('bajar')} ${t('sync.backBtn')}</button></section>
+        <section><dl class="data-acc">${codeRow}</dl><p class="small muted">${t('sync.codeSpare')}</p></section>` : ''}
       <section><h3>${t('songs.backup.title')}</h3><p class="small muted">${t('songs.backup.text')}</p>
         <div class="data-btns"><button class="btn" data-exp>${icon('bajar')} ${t('songs.backup.download')}</button><label class="btn">${icon('subir')} ${t('songs.backup.restore')}<input type="file" id="imp" accept=".json" class="visually-hidden"></label></div></section>
-      ${on ? `<section class="data-end"><button class="linkish small" data-forget>${t('sync.forget')}</button>${can.names ? `<button class="linkish small" data-delete>${t('sync.delete')}</button>` : ''}</section>` : ''}
+      ${on ? `<section class="data-end">${short ? `<button class="linkish small" data-unlink>${t('sync.google.off')}</button>` : ''}<button class="linkish small" data-forget>${t('sync.forget')}</button>${can.names ? `<button class="linkish small" data-delete>${t('sync.delete')}</button>` : ''}</section>` : ''}${short ? '</details>' : ''}
       <a class="small data-priv" href="privacy.html">${t('sync.privacy')}</a>`;
     const $ = s => box.querySelector(s), on2 = (s, f) => $(s)?.addEventListener('click', f);
+    $('.data-more')?.addEventListener('toggle', e => { more = e.target.open; });
     if (typed && $('input[type="text"]')) $('input[type="text"]').value = typed;
     const run = async (msg, f) => { error = ''; working = msg; draw(); try { await f(); } catch (e) { error = e.message; } finally { working = ''; if (box.isConnected) draw(); } };
     on2('[data-save]', () => { saveNow(); const first = !S.status().code; run(t('sync.saving'), async () => { if (await S.saveCopy()) toast(first ? t('sync.created') : t('sync.saved'), first ? 7000 : 3200); }); });
@@ -90,7 +96,7 @@ export function renderData(el) {
     on2('[data-copy]', async () => { try { await navigator.clipboard.writeText(st.code); toast(t('sync.copied')); } catch { toast(st.code); } });
     box.querySelectorAll('[data-google]').forEach(b => b.onclick = () => { saveNow(); run(t('sync.google.going'), S.goGoogle); });
     on2('[data-unlink]', async () => { if (await ask(t('sync.google.off'), t('sync.google.offText'), `<button class="btn primary" data-pick="1">${t('sync.google.off')}</button>`)) run(t('sync.saving'), S.unlinkGoogle); });
-    on2('[data-forget]', async () => { if (await ask(t('sync.forget'), t('sync.forgetConfirm'), `<button class="btn primary" data-pick="1">${t('sync.forget')}</button>`)) { S.forget(); joining = naming = false; draw(); } });
+    on2('[data-forget]', async () => { if (await ask(t('sync.forget'), t(short ? 'sync.forgetGoogle' : 'sync.forgetConfirm'), `<button class="btn primary" data-pick="1">${t('sync.forget')}</button>`)) { S.forget(); joining = naming = false; draw(); } });
     on2('[data-delete]', async () => { if (await ask(t('sync.delete'), t('sync.deleteText'), `<button class="btn primary" data-pick="1">${t('sync.deleteYes')}</button>`)) run(t('sync.saving'), async () => { await S.deleteOnline(); toast(t('sync.deleted')); }); });
     on2('[data-exp]', () => { saveNow(); download(); });
     $('#imp').onchange = async e => {

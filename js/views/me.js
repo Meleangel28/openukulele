@@ -2,6 +2,7 @@
 // salen sus colores, cada uno dibujado como la prenda (la piel, con círculos).
 import { LOOK, look, wear } from '../character.js';
 import { show } from '../shell.js';
+import { handsOn } from '../hands.js';
 import { whereAmI } from '../course.js';
 import { face } from '../islands.js';
 import { t } from '../i18n.js';
@@ -39,5 +40,7 @@ export function renderMe(el) {
     panel.querySelectorAll('[data-part]').forEach(b => b.onclick = () => open(b.dataset.part));
     panel.querySelector('#dice').onclick = () => { const l = look(); wear(Object.fromEntries(Object.keys(LOOK).map(k => { let i; do i = Math.floor(Math.random() * LOOK[k].length); while (i === l[k]); return [k, i]; }))); paint(); world.cheer(); };
     open(part);
+    const hands = handsOn({ host: () => panel.querySelector('.me-panel'), first: () => panel.querySelector('.go-btn'), items: () => [...panel.querySelectorAll('.me-foot > *, .me-parts button, .me-cols button')] });
+    return () => hands.stop();
   } });
 }

@@ -23,3 +23,27 @@ const swim = (cls) => `<i class="mar-fish ${cls}">${svg('', 66, 30, '<path d="M5
 const gull = `<i class="mar-gull">${svg('', 60, 30, '<path d="M4 16Q16 2 30 16Q44 2 56 16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>')}</i>`;
 // el afinador: tu canoa tiene que quedar justo en la bandera
 export const race = (low, high) => `<div class="mar"><i class="pl-sun"></i>${clouds}${gull}<i class="pl-sea"></i>${waves}${swim('')}${swim('b')}<div class="mar-goal">${flag}${flag}</div><div class="mar-boat"><span class="pl-me sailing">${me}</span>${notes}</div>${waves.replace('pl-waves', 'pl-waves front')}<small class="mar-l">${low}</small><small class="mar-r">${high}</small></div>`;
+
+// Tu personaje camina por la arena hasta quedar encima de «goal» (sin goal: a su sitio, a la derecha). Si estaba
+// caminando, cambia de rumbo desde donde va. En pantallas angostas no hay espacio y se queda en su sitio.
+export function walkTo(head, goal, walks) {
+  const who = head.querySelector('.pl-me'), title = head.querySelector('h2'); let timer = 0, wide = 0;
+  const go = walk => {
+    if (!head.offsetWidth) return; // escondida durante la partida
+    wide = head.offsetWidth;
+    const box = who.getBoundingClientRect(), now = parseFloat(getComputedStyle(who).translate) || 0, home = box.left - now;
+    let to = 0;
+    if (goal && innerWidth >= 640) {
+      const g = goal.getBoundingClientRect();
+      to = Math.min(0, Math.max(g.left + g.width / 2 - box.width / 2, title.getBoundingClientRect().right + 18) - home); // sin tapar el título
+    }
+    const ms = walk && !matchMedia('(prefers-reduced-motion: reduce)').matches && Math.abs(to - now) > 4 ? Math.min(2400, 500 + Math.abs(to - now) * 2.2) : 0;
+    clearTimeout(timer); who.classList.toggle('walking', ms > 0);
+    who.style.transition = ms ? `translate ${ms}ms cubic-bezier(.35, .1, .5, 1)` : 'none'; who.style.translate = `${to}px 0`;
+    if (ms) timer = setTimeout(() => who.classList.remove('walking'), ms);
+  };
+  go(walks);
+  const seen = new ResizeObserver(() => { if (head.offsetWidth !== wide) go(false); }); seen.observe(head);
+  document.fonts?.ready.then(() => { if (!walks && head.isConnected) go(false); });
+  return () => { seen.disconnect(); clearTimeout(timer); };
+}
