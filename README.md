@@ -42,7 +42,8 @@ recognizes them, your songs with the lyrics synced to the video, games, and a st
 The beach, the village, the lighthouse, the jungle, the waterfall and the volcano: six lessons on each,
 from your first two chords to playing a whole concert. Each lesson takes about ten minutes, shows one thing
 at a time and **listens to you**: chords, strumming, single notes and tablature. Open *See map*
-for the whole syllabus, with what you learn in every lesson. The lessons are our own, and the course isn't affiliated with or endorsed by any exam board.
+for the whole syllabus, with what you learn in every lesson. Each island ends with **a famous song you pick**
+from three, in a simple version. The lessons are our own, and the course isn't affiliated with or endorsed by any exam board.
 
 <img src="docs/en/map.png" alt="The map with the six islands of the course" width="820">
 
@@ -62,7 +63,8 @@ and see the version and what's new.
 
 No account needed. In *Settings → My saved progress* you tap **Save** and get a code like `UKE-ABCD-EFGH-2345`:
 type it on your other phone or computer and both stay in sync. **Load** shows your copies with their date and
-what's in them, so you can go back to an earlier one, and nothing is replaced without asking you. If you like, pick a
+what's in them, so you can go back to an earlier one, and nothing is replaced without asking you. If two devices have different
+songs, **Combine both** keeps everything. If you like, pick a
 username nobody else has, and connect your Google account to get everything back even if you lose the code
 (if the bridge has Google turned on). Rather keep it yourself? Download a backup file.
 

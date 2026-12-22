@@ -5,8 +5,13 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
-## 2.3.1 · December 22, 2026
+## 2.4.0 · December 22, 2026
 
+- **The island song**: the last lesson of each island now lets you pick one of three songs, the first one suggested
+  in your language (La Bamba, Cielito lindo, Guantanamera… or Riptide, You Are My Sunshine, Twist and Shout…). You
+  practice its chord changes and play a simple version with a suggested strum. The traditional tunes are still there.
+- **Combine both copies**: when two devices have different songs or lessons, *Combine both* keeps everything. It's
+  also offered when you enter your code on a device that already has songs.
 - **Two devices with different progress**: the message now shows what each one has, when you last practiced on it and
   which one holds more. If both are identical, the app no longer asks.
 - **Song tempo** now comes from ReccoBeats, which finds more songs. Deezer is no longer used.

@@ -332,3 +332,4 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .datos .data-now + section { border-top: 0; } .copy b::first-letter { text-transform: uppercase; } .copy b { display: block; }
 .copy b em { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 99px; background: var(--sun, #ffd04a); color: #06262d; font: 700 .78rem/1.4 var(--font-body); vertical-align: 2px; }
+@media (max-height: 500px) and (min-width: 640px) and (max-width: 1099px) { .isle-nav > b { font-size: 1rem; } }

@@ -40,7 +40,7 @@ function showNews() {
   box.innerHTML = `<div class="welcome-card news-card">
     <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
     <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
-    <ul>${[t('version.news.choose'), t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.names'), t('version.news.ear'), t('version.news.play'), t('version.news.strum'), t('version.news.night'), t('version.news.menus'), t('version.news.name'), t('version.news.course'), t('version.news.jam'), t('version.news.checked')].map(x => `<li>${x}</li>`).join('')}</ul>
+    <ul>${[t('version.news.isle'), t('version.news.both'), t('version.news.choose'), t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.names'), t('version.news.ear'), t('version.news.play'), t('version.news.strum'), t('version.news.night'), t('version.news.menus'), t('version.news.name'), t('version.news.course'), t('version.news.jam'), t('version.news.checked')].map(x => `<li>${x}</li>`).join('')}</ul>
     <a class="small" href="https://github.com/Meleangel28/openukulele/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
   box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); };
   document.body.appendChild(box); box.querySelector('[data-close]').focus();

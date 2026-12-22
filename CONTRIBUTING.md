@@ -39,6 +39,8 @@ The microphone works on `localhost`. If you change a file and don't see it, relo
 | `js/chords.js` | the chords and their diagrams (`frets` in G, C, E, A order) |
 | `js/audio.js`, `js/listen.js` | microphone, tuner and chord recognition |
 | `js/sheet.js`, `js/cleanup.js` | reading, tidying and drawing chord sheets |
+| `js/lessons.js`, `js/isle-songs.js` | the course and the songs that close each island (`node test/islas.test.mjs`) |
+| `js/merge.js` | combining two copies of someone's progress (`node test/juntar.test.mjs`) |
 | `js/store.js` | what's saved in the browser, stars, achievements and streak |
 | `js/sync.js`, `js/views/data.js` | save, load and account (the bridge side is `bridge/sync.js` and `bridge/account.js`; `node test/cuentas.test.mjs` tests it) |
 | `css/app.css` | all the styles |

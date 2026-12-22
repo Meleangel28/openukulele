@@ -42,7 +42,8 @@ reconoce, tus canciones con la letra sincronizada al video, juegos y una racha q
 La playa, el pueblo, el faro, la selva, la cascada y el volcán: seis lecciones en cada una, de tus dos primeros
 acordes a tocar un concierto completo. Cada lección dura unos diez minutos, enseña una cosa a la vez y
 **te escucha**: acordes, rasgueo, notas sueltas y tablatura. *Ver mapa* abre el pensum completo, con lo que
-aprendes en cada lección. Las lecciones son nuestras: el curso no está
+aprendes en cada lección. Cada isla termina con **una canción famosa que tú escoges** entre tres, en una versión
+sencilla. Las lecciones son nuestras: el curso no está
 afiliado a ninguna institución de exámenes ni avalado por ella.
 
 <img src="docs/es/map.png" alt="El mapa con las seis islas del curso" width="820">
@@ -63,7 +64,8 @@ y ver la versión y lo nuevo.
 
 No hace falta una cuenta. En *Ajustes → Mi progreso guardado* tocas **Guardar** y te da un código como
 `UKE-ABCD-EFGH-2345`: lo escribes en tu otro teléfono o computador y los dos se sincronizan. **Cargar** muestra tus
-copias con su fecha y lo que traen, para volver a una anterior, y nada se reemplaza sin preguntarte. Si quieres,
+copias con su fecha y lo que traen, para volver a una anterior, y nada se reemplaza sin preguntarte. Si dos equipos tienen canciones distintas,
+**Juntar las dos** se queda con todo. Si quieres,
 escoge un nombre de usuario que nadie más tenga y conecta tu cuenta de Google, para recuperar todo aunque pierdas el
 código (si el puente tiene Google encendido). ¿Prefieres guardarlo tú? Descarga un archivo de respaldo.
 

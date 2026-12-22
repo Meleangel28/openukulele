@@ -9,8 +9,10 @@ import { parseStrum, strumHTML } from '../strum.js';
 import { state, recordDetection, songChords, markTuned } from '../store.js';
 import { show, ghost, enter, petals } from '../shell.js';
 import { icon } from '../icons.js';
-import { esc } from '../ui.js';
+import { esc, toast } from '../ui.js';
 import { PACKS } from '../packs.js';
+import { songsOf, chosen, choose } from '../isle-songs.js';
+import { openVerified } from '../verified.js';
 import { t, tn } from '../i18n.js';
 
 // Todos los acordes que enseña el curso, más los del libro: el micrófono compara contra estos
@@ -30,7 +32,15 @@ const pieces = p => p.querySelectorAll('.les-guide > *, .les-show > *, .les-foot
 
 function lessonIn(el, world, id, walk) {
   const $ = s => el.querySelector(s), $$ = s => [...el.querySelectorAll(s)];
-  const steps = LESSONS[id].steps, N = steps.length, words = TEXTS[id];
+  const base = LESSONS[id].steps, isle = base.at(-1)[0] === 'song' ? id[0] : '';
+  let steps = base, words = TEXTS[id], N = steps.length, tune = null;
+  // la última lección sigue con los pasos de la canción que se elija
+  function setTune() {
+    if (!isle) return;
+    tune = chosen(isle); steps = [...base, ...tune.steps]; N = steps.length; const title = esc(tune.title), own = TEXTS[id].own;
+    words = { ...TEXTS[id], s: [...TEXTS[id].s, ...(tune.own ? own : [t('lesson.song.change', { title }), [title, t('lesson.song.play')]])] };
+  }
+  setTune();
   let clean = () => { }, was = -1;
 
   // El micrófono al lado del mensaje: aparece cuando está encendido y se mueve con tu sonido. Tu personaje
@@ -318,6 +328,13 @@ function lessonIn(el, world, id, walk) {
       $('#mic').onclick = listen; if (micOk) listen();
     }
 
+    if (kind === 'song') {
+      const list = songsOf(isle);
+      frame(t('lesson.song.title'), [tip], `<div class="les-songs" role="radiogroup" aria-label="${t('lesson.song.title')}">${list.map((q, i) => `<button role="radio" data-song="${q.id}" aria-checked="${q.id === tune.id}"><span><b>${esc(q.title)}</b>${q.artist ? `<small>${esc(q.artist)}</small>` : ''}</span>${i ? '' : `<em>${t('lesson.song.rec')}</em>`}<i>${[...new Set(barsOf(q.steps.at(-1)[1]).flat())].join(' ')}</i></button>`).join('')}</div>`,
+        `<button class="go-btn" id="next">${t('lesson.song.go')}</button>`);
+      $$('[data-song]').forEach(b => b.onclick = () => { choose(isle, b.dataset.song); setTune(); $$('[data-song]').forEach(o => o.setAttribute('aria-checked', o === b)); $('.les-steps').innerHTML = steps.map((_, i) => `<i class="${i <= p ? 'on' : ''}"></i>`).join(''); });
+    }
+
     if (kind === 'play') {
       const bars = barsOf(what), pat = parseStrum(o.strum || ''), arp = o.arp && [...o.arp].map(Number), n = arp ? arp.length : pat.length, beats = n === 8 ? 4 : o.six ? 2 : 3, flat = bars.flat();
       let slow = false, band = null;
@@ -356,11 +373,12 @@ function lessonIn(el, world, id, walk) {
       const mine = newChords(id), known = knownChords(), fits = (s, set) => { const c = songChords(s); return c.length && c.every(x => set.has(x.name || x)); };
       const song = first && mine.length ? state.songs.find(s => fits(s, known) && !fits(s, before)) : null, last = id[2] === '6';
       const strum = steps.findLast(s => s[0] === 'strum'), tab = steps.findLast(s => s[0] === 'tab');
-      frame(last ? t('lesson.end.isle') : t('lesson.end.title'), [words.e, song ? t('lesson.end.song', { id: song.id, title: esc(song.title) }) : ''],
+      frame(last ? t('lesson.end.isle') : t('lesson.end.title'), [tune ? t('lesson.song.learned', { title: `<b>${esc(tune.title)}</b>` }) : '', words.e, song ? t('lesson.end.song', { id: song.id, title: esc(song.title) }) : ''],
         mine.length ? `<div class="les-duo all n${mine.length}">${mine.map(n => `<div class="on"><b>${n.replace(' (alto)', '')}</b>${fingerDiagram(n)}</div>`).join('')}</div>`
           : strum ? strumHTML(strum[1], true, strum[2].six) : tab ? tabHTML(notesOf(tab[1]).slice(0, 8)) : '',
-        `<a class="go-btn" href="#/inicio">${t('lesson.end.map')}</a><button class="les-skip" id="more">${t('lesson.end.more')}</button>`);
-      $('#more').onclick = () => step(N - 1); byChords(() => { location.hash = '#/inicio'; });
+        `<a class="go-btn" href="#/inicio">${t('lesson.end.map')}</a>${tune?.verified ? `<button class="les-skip" id="lyrics">${t('lesson.song.open')}</button>` : ''}<button class="les-skip" id="more">${t(tune ? 'lesson.song.other' : 'lesson.end.more')}</button>`);
+      if ($('#lyrics')) $('#lyrics').onclick = async () => { try { location.hash = '#/cancion/' + await openVerified(tune.verified); } catch { toast(t('ready.offline')); } };
+      $('#more').onclick = () => step(tune ? base.length - 1 : N - 1); byChords(() => { location.hash = '#/inicio'; });
     }
   }
   let from = 0; try { const x = JSON.parse(sessionStorage.getItem(PAUSED)); if (x?.id === id && x.p < N) from = x.p; sessionStorage.removeItem(PAUSED); } catch { }

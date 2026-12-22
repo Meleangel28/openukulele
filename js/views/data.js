@@ -16,6 +16,7 @@ const what = i => [i.lessons && tn('sync.lessons', i.lessons), i.songs && tn('sy
 
 const option = (id, title, i, note = '') => `<button class="copy" data-pick="${id}"><b>${title}</b><span>${what(i)}</span>${note ? `<small>${note}</small>` : ''}</button>`;
 
+const bothCard = () => `<button class="copy both" data-pick="both"><b>${t('sync.both.title')} <em>${t('sync.both.tag')}</em></b><span>${t('sync.both.text')}</span></button>`;
 // Dos copias distintas: ¿con cuál sigues? La otra no se pierde.
 // Dice cuál trae más y cuándo practicaste por última vez en cada una, para no escoger a ciegas.
 export const chooseCopy = ({ mine, theirs }) => {
@@ -24,7 +25,7 @@ export const chooseCopy = ({ mine, theirs }) => {
   const day = i => i.lastDay ? t('sync.choose.lastDay', { day: date(i.lastDay + 'T12:00', { day: 'numeric', month: 'long' }) }) : '';
   const card = (id, i, other, title, saved = '') => option(id, `${title}${more(i, other) ? ` <em>${t('sync.choose.more')}</em>` : ''}`, i, [day(i), saved].filter(Boolean).join('<br>'));
   return ask(t('sync.choose.title'), `${t('sync.choose.text')}${same ? ' ' + t('sync.choose.same') : ''}`,
-    `<div class="copies">${card('mine', mine, theirs, t('sync.choose.mine'))}${card('theirs', theirs, mine, t('sync.choose.theirs'), t('sync.savedAt', { when: when(theirs.updated) }))}</div><p class="small muted">${t('sync.choose.safe')}</p>`, t('sync.choose.later'));
+    `<div class="copies">${card('mine', mine, theirs, t('sync.choose.mine'))}${card('theirs', theirs, mine, t('sync.choose.theirs'), t('sync.savedAt', { when: when(theirs.updated) }))}${bothCard()}</div><p class="small muted">${t('sync.choose.safe')}</p>`, t('sync.choose.later'));
 };
 
 export function download() {
@@ -80,8 +81,9 @@ export function renderData(el) {
     on2('[data-have]', () => { joining = true; draw(); $('#syncIn'); el.querySelector('#syncIn').focus(); });
     $('[data-join]')?.addEventListener('submit', e => { e.preventDefault(); const v = $('#syncIn').value; run(t('sync.looking'), async () => {
       const p = await S.peek(v);
-      const ok = await ask(t('sync.loadThis'), t('sync.replaces'), `<div class="copies">${option('ok', t('sync.savedAt', { when: when(p.updated) }), p)}</div>`);
-      if (ok) S.join(p);
+      // si aquí ya hay algo tuyo, se puede juntar con lo de esa cuenta en vez de reemplazarlo
+      const ok = await ask(t('sync.found'), t('sync.found.text', { what: what(S.here()) }), `<div class="copies">${bothCard()}${option('ok', t('sync.onlyThat'), p, t('sync.savedAt', { when: when(p.updated) }))}</div><p class="small muted">${t('sync.found.safe')}</p>`);
+      if (ok === 'both') S.joinBoth(p); else if (ok) S.join(p);
     }); });
     on2('[data-name]', () => { naming = true; draw(); el.querySelector('#nameIn').focus(); });
     $('[data-nameform]')?.addEventListener('submit', e => { e.preventDefault(); const v = $('#nameIn').value.trim(); run(t('sync.saving'), async () => { await S.setName(v); naming = false; toast(t('sync.name.done', { name: v })); }); });

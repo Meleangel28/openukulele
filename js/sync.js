@@ -10,6 +10,7 @@
 //  - Antes de reemplazar lo de este equipo queda una copia aquí mismo (las últimas 3).
 import { BRIDGE } from './config.js';
 import { t } from './i18n.js';
+import { merge } from './merge.js';
 
 const K = 'mi-ukulele-sync', OLD = 'mi-ukulele-v1-antes-de-sincronizar', LOCAL = 'mi-ukulele-copias', PASS = 'mi-ukulele-google';
 const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin I, O, 0 ni 1
@@ -120,6 +121,7 @@ async function conflict(r) {
   let pick; try { pick = await hooks.choose({ mine: here(), theirs: { ...info(r.data), updated: r.updated } }); } finally { asking = false; }
   if (pick === 'theirs') return useCopy(r);
   if (pick === 'mine') { later = false; return push({ force: true }); }
+  if (pick === 'both') return useBoth(r);
   later = true; // «Decidir después»: no se manda ni se trae nada hasta que abra la app otra vez o toque Guardar
   emit({ error: t('sync.undecided') });
   return false;
@@ -180,6 +182,16 @@ export async function loadCopy(c) {
 }
 
 // Mira qué hay guardado con un código, sin tocar nada todavía.
+// Las dos juntas: queda aquí y se manda a internet. La copia de antes sigue en Cargar, por si acaso.
+function useBoth(r) {
+  const all = JSON.stringify(merge(r.data, hooks.get()));
+  keepHere(); applying = true; hooks.apply(all); later = false;
+  Object.assign(cfg, { base: r.updated, dirty: true, keep: true }); write();
+  location.reload(); // al abrir otra vez se manda sola
+  return true;
+}
+export function joinBoth(p, extra = {}) { cfg = { code: p.code, base: null, dirty: false, ...extra }; return useBoth(p); }
+
 export async function peek(code) {
   const c = clean(code);
   if (!validCode(c)) throw new Error(t('sync.badCode'));
@@ -244,6 +256,7 @@ export async function finishGoogle(ask) {
     const their = await peek(r.code), mine = here();
     const pick = !mine.lessons && !mine.days ? 'theirs' : await ask({ mine, theirs: { ...their, data: undefined } });
     if (pick === 'theirs') { join(their, extra); return 'joined'; }
+    if (pick === 'both') { joinBoth(their, extra); return 'joined'; }
     if (pick !== 'mine') return 'cancel';
     if (!cfg.code && !await saveCopy()) return 'cancel';
     r = await enter({ move: true }); if (r.status !== 200) throw new Error(problem(r));

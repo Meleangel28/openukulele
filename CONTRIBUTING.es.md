@@ -39,6 +39,8 @@ El micrófono funciona en `localhost`. Si cambias un archivo y no ves el cambio,
 | `js/chords.js` | los acordes y sus diagramas (`frets` en orden G, C, E, A) |
 | `js/audio.js`, `js/listen.js` | micrófono, afinador y reconocimiento de acordes |
 | `js/sheet.js`, `js/cleanup.js` | leer, ordenar y dibujar los cifrados |
+| `js/lessons.js`, `js/isle-songs.js` | el curso y las canciones que cierran cada isla (`node test/islas.test.mjs`) |
+| `js/merge.js` | juntar dos copias del progreso de alguien (`node test/juntar.test.mjs`) |
 | `js/store.js` | lo que se guarda en el navegador, estrellas, logros y racha |
 | `js/sync.js`, `js/views/data.js` | guardar, cargar y cuenta (del lado del puente, `bridge/sync.js` y `bridge/account.js`; `node test/cuentas.test.mjs` lo prueba) |
 | `css/app.css` | todos los estilos |

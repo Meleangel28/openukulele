@@ -5,8 +5,13 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
-## 2.3.1 · 22 de diciembre de 2026
+## 2.4.0 · 22 de diciembre de 2026
 
+- **La canción de la isla**: en la última lección de cada isla ahora escoges una de tres canciones, con la primera
+  recomendada en tu idioma (La Bamba, Cielito lindo, Guantanamera… o Riptide, You Are My Sunshine, Twist and Shout…).
+  Practicas sus cambios de acorde y tocas una versión sencilla con un rasgueo sugerido. Las piezas tradicionales siguen ahí.
+- **Juntar las dos copias**: si dos equipos tienen canciones o lecciones distintas, *Juntar las dos* se queda con todo.
+  También aparece al escribir tu código en un equipo que ya tiene canciones.
 - **Dos equipos con progreso distinto**: el aviso ahora muestra qué trae cada uno, cuándo practicaste allí por última
   vez y cuál trae más. Si son iguales, la app ya no pregunta.
 - El **tempo de las canciones** ahora viene de ReccoBeats, que encuentra más canciones. Ya no usamos Deezer.
