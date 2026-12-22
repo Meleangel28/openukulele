@@ -272,4 +272,5 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 @media (max-width: 480px) { /* el rasgueo cabe entre el acorde de ahora y el de luego */
   .les-now { grid-template-columns: minmax(50px, max-content) minmax(0, 1fr) minmax(50px, max-content); gap: 6px; } .les-now .strum { gap: 2px !important; width: 100%; min-width: 0; } .les-now .strum .st { flex: 1 1 0 !important; min-width: 0 !important; width: auto !important; padding-inline: 0 !important; }
 }
-@media (max-width: 359px) { .sd-actions .btn, .sd-actions .sd-settings > summary { padding-inline: 6px; gap: 5px; font-size: .92rem; } }
+@media (max-width: 359px) { .sd .sd-actions > #played.btn, .sd .sd-actions .sd-settings > summary { padding-inline: 5px !important; gap: 4px !important; font-size: .86rem !important; } }
+.sd-phone .strum-edit { background: none !important; } /* sin recuadro propio: el texto no toca el borde */
