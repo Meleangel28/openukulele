@@ -1,6 +1,10 @@
+import './jam.js';
+import { face } from './islands.js';
 import { streak, applyFreezes, state, importJSON } from './store.js';
 import { initSync } from './sync.js';
 import { VERSION } from './version.js';
+import { SENS_HELP } from './listen.js';
+import { wear } from './character.js';
 // Cada pantalla se carga cuando la abres (antes se bajaban todas al abrir la app).
 const V = {
   home: () => import('./views/home.js'),
@@ -8,12 +12,14 @@ const V = {
   songs: () => import('./views/songs.js'),
   chords: () => import('./views/chords.js'),
   game: () => import('./views/game.js'),
+  lesson: () => import('./views/lesson.js'),
+  me: () => import('./views/me.js'),
 };
 
 import { icon } from './icons.js';
 import { maybeWelcome } from './welcome.js';
-import { playFanfare } from './audio.js';
-import { setMode, getMode } from './theme.js';
+import { playFanfare, SENS, getSens, setSens } from './audio.js';
+import { setMode, getMode, applyMetaColor } from './theme.js';
 import { t, tn, lang, setLang, translateDom } from './i18n.js';
 
 const view = document.getElementById('view');
@@ -23,6 +29,7 @@ setTopbarH(); addEventListener('resize', setTopbarH);
 let cleanup = null;
 
 translateDom();
+wear(); // los colores de tu personaje
 // Tuerca de ajustes (arriba a la derecha): idioma, claro/oscuro/automático y versión
 function showNews() {
   localStorage.setItem('mi-ukulele-version', VERSION); gear.classList.remove('new');
@@ -30,8 +37,8 @@ function showNews() {
   box.innerHTML = `<div class="welcome-card news-card">
     <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
     <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
-    <ul>${[t('version.news.keys'), t('version.news.share'), t('version.news.sheetPick'), t('version.news.verified')].map(x => `<li>${x}</li>`).join('')}</ul>
-    <a class="small" href="https://github.com/Meleangel28/ukulele-coach/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
+    <ul>${[t('version.news.name'), t('version.news.course'), t('version.news.jam'), t('version.news.checked')].map(x => `<li>${x}</li>`).join('')}</ul>
+    <a class="small" href="https://github.com/Meleangel28/openukulele/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
   box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); };
   document.body.appendChild(box); box.querySelector('[data-close]').focus();
 }
@@ -45,17 +52,19 @@ gear.title = t('settings.open');
 }
 function openSettings() {
   if (document.getElementById('settingsPop')) return closeSettings();
-  const seg = (name, opts, cur) => `<div class="segctl" role="radiogroup" aria-label="${name === 'lang' ? t('settings.lang') : t('settings.mode')}">${opts.map(([v, l, ln]) =>
+  const seg = (name, opts, cur) => `<div class="segctl" role="radiogroup" aria-label="${t({ lang: 'settings.lang', mode: 'settings.mode', sens: 'settings.sens' }[name])}">${opts.map(([v, l, ln]) =>
     `<button type="button" role="radio" data-${name}="${v}" aria-checked="${v === cur}" class="${v === cur ? 'on' : ''}"${ln ? ` lang="${ln}"` : ''}>${l}</button>`).join('')}</div>`;
   const pop = document.createElement('div');
   pop.id = 'settingsPop'; pop.className = 'settings-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', t('settings.title'));
   pop.innerHTML = `
     <h4>${t('settings.lang')}</h4>${seg('lang', [['es', 'Español', 'es'], ['en', 'English', 'en']], lang)}
     <h4>${t('settings.mode')}</h4>${seg('mode', [['claro', `${icon('sol')} ${t('settings.light')}`], ['oscuro', `${icon('luna')} ${t('settings.dark')}`], ['auto', t('settings.auto')]], getMode())}
-    <p class="small muted settings-hint">${t('settings.autoHint')}</p>
+    <h4>${t('settings.sens')}</h4>${seg('sens', Object.entries(SENS).map(([k, v]) => [k, v.label]), getSens())}
+    <p class="small muted settings-hint" id="sensHint">${SENS_HELP[getSens()]}</p>
     <button type="button" class="settings-ver" data-news><span>${t('settings.version')} <b>${VERSION}</b></span><span class="linkish">${t('version.title')}${gear.classList.contains('new') ? ' <i class="dotnew-inline"></i>' : ''}</span></button>`;
   pop.onclick = e => {
-    const l = e.target.closest('[data-lang]'), m = e.target.closest('[data-mode]');
+    const l = e.target.closest('[data-lang]'), m = e.target.closest('[data-mode]'), h = e.target.closest('[data-sens]');
+    if (h) { setSens(h.dataset.sens); pop.querySelectorAll('[data-sens]').forEach(b => { const on = b === h; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); pop.querySelector('#sensHint').textContent = SENS_HELP[h.dataset.sens]; }
     if (l) setLang(l.dataset.lang);
     if (m) { setMode(m.dataset.mode); pop.querySelectorAll('[data-mode]').forEach(b => { const on = b === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); }
     if (e.target.closest('[data-news]')) { closeSettings(); showNews(); }
@@ -73,7 +82,7 @@ function closeSettings() {
 }
 gear.onclick = openSettings;
 addEventListener('hashchange', closeSettings);
-initSync({ get: () => JSON.stringify(state), apply: text => importJSON(text) });
+initSync({ get: () => JSON.stringify(state), apply: text => { importJSON(text); wear(); } });
 // textos que pone el CSS (content: var(--t-…))
 document.documentElement.style.setProperty('--t-paused', JSON.stringify(t('app.css.paused')));
 const TABS = [['inicio', 'hoy', t('app.tab.home')], ['afinador', 'afinador', t('app.tab.tuner')], ['canciones', 'canciones', t('app.tab.songs')], ['acordes', 'acordes', t('app.tab.chords')], ['juego', 'juego', t('app.tab.game')]];
@@ -81,6 +90,9 @@ document.getElementById('tabbar').innerHTML = TABS.map(([t, i, l]) => `<a href="
 
 const routes = [
   [/^inicio$/, 'home', (v, m) => v.renderHome(view), 'inicio'],
+  [/^progreso$/, 'home', v => v.renderProgress(view), 'inicio'],
+  [/^personaje$/, 'me', v => v.renderMe(view), 'inicio'],
+  [/^leccion\/(\d-\d)$/, 'lesson', (v, m) => v.renderLesson(view, m[1]), 'inicio'],
   [/^afinador$/, 'tuner', v => v.renderTuner(view), 'afinador'],
   [/^canciones$/, 'songs', v => v.renderSongList(view), 'canciones'],
   [/^cancion\/(.+)$/, 'songs', (v, m) => v.renderSong(view, m[1]), 'canciones'],
@@ -93,7 +105,8 @@ const routes = [
 
 const paintStreak = () => {
   const n = streak();
-  document.getElementById('streak').textContent = n ? tn('app.streak', n) : '';
+  document.getElementById('streak').innerHTML = n ? `<svg viewBox="0 0 24 28" aria-hidden="true"><path d="M12 1c7 7 10 12 10 17a10 9.500 0 0 1-20 0c0-4 2-7 4-9 1 3 2 4 3 4 0-4 0-8 3-12z" fill="#f2613f"/><path d="M12 13c4 4 5 6 5 8a5 5 0 0 1-10 0c0-2 1-4 2-5 1 1 1 2 2 2 0-2 0-3 1-5z" fill="#ffd34f"/></svg>${tn('app.streak', n)}` : '';
+  const you = document.getElementById('tuyo'); you.innerHTML = `<i>${face}</i><span>${t('me.title')}</span>`; you.title = t('me.change'); you.setAttribute('aria-label', t('me.change'));
 };
 let routeGen = 0;
 async function route() {
@@ -110,11 +123,28 @@ async function route() {
   try { v = await V[mod](); }
   catch { if (g === routeGen) view.innerHTML = `<p class="card">${t('app.loadError')}</p>`; return; }
   if (g !== routeGen) return; // ya pediste otra pantalla mientras esta cargaba
+  // en las pantallas de la isla, data-leccion lo maneja shell.js
+  const root = document.documentElement, isle = ['home', 'lesson', 'me'].includes(mod);
+  root.dataset.tab = isle ? 'inicio' : tab;
+  if (!isle) root.removeAttribute('data-leccion');
+  setTopbarH();
+  applyMetaColor();
   cleanup = fn(v, path.match(re));
-  window.scrollTo(0, prevScroll);
+  if (!view.shell?.root.isConnected || prevScroll) window.scrollTo(0, prevScroll);
 }
 
 window.addEventListener('hashchange', route);
+// En tu computadora (serve.py): si la app cambió desde que abriste la pestaña, se recarga sola al cambiar de
+// pantalla o al volver a «Hoy». Nunca en medio de una lección o una canción.
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  const ask = () => fetch('api/huella').then(r => r.ok ? r.json() : null).then(d => d?.huella, () => null);
+  let first = null; ask().then(h => first = h);
+  const check = async () => { const h = await ask(); if (h && first && h !== first) location.reload(); else first ||= h; };
+  // se abrió con el servidor apagado (copia guardada, quizás vieja): al volver, trae lo nuevo
+  ask().then(h => { if (h) return; const wait = setInterval(async () => { if (await ask()) { clearInterval(wait); if (!first) first = -1; } }, 5000); });
+  addEventListener('hashchange', check);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && /^#?\/?(inicio)?$/.test(location.hash)) check(); });
+}
 window.addEventListener('racha', paintStreak);
 
 // Avisos grandes: logros, protectores de racha
@@ -122,6 +152,7 @@ const queue = [];
 let showing = false;
 function nextAnnounce() {
   if (showing || !queue.length) return;
+  if (document.querySelector('.jugando')) { setTimeout(nextAnnounce, 1500); return; } // en plena partida, no
   showing = true;
   const a = queue.shift();
   const n = document.createElement('div');

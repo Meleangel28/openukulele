@@ -1,4 +1,4 @@
-// Puente de Ukulele Coach en Cloudflare Workers: hace lo mismo que serve.py, pero en internet,
+// Puente de OpenUkulele en Cloudflare Workers: hace lo mismo que serve.py, pero en internet,
 // para que la app publicada (GitHub Pages, https) pueda buscar videos y cifrados sin programas.
 //
 //   /api/tab?url=...      cifrado de una página de ukulele-tabs.com, como texto
@@ -7,19 +7,23 @@
 //   /api/ytinfo?id=...    título y canal de un video (oEmbed de YouTube)
 //   /api/sync             guarda y trae el progreso con un código (ver sync.js; usa D1)
 //   /api/verified?v=...   ficha de un video: qué letra de LRCLIB le queda y con cuánto desfase (verified.js)
+//   /api/opinion?id=...   qué dicen otras personas de una canción verificada (opinions.js)
 //
 // AVISO: lee páginas de terceros. No está afiliado a ellas; quien lo publica decide si lo usa,
 // bajo su propia responsabilidad. Solo responde a las direcciones de la lista ALLOWED.
 
 import { handleSync } from './sync.js';
 import { handleVerified } from './verified.js';
+import { handleOpinion } from './opinions.js';
+
+const STORED = { '/api/sync': handleSync, '/api/verified': handleVerified, '/api/opinion': handleOpinion };
 
 const ALLOWED = [
   /^https:\/\/meleangel28\.github\.io$/,
   /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/,
 ];
 const SITE = 'https://www.ukulele-tabs.com';
-const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) UkuleleCoach/1.0', 'Accept-Language': 'es' };
+const UA = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) OpenUkulele/1.0', 'Accept-Language': 'es' };
 // error con un código que la app traduce (js/tabs.js): pausa, solo-ukulele-tabs, sin-cifrado
 const coded = (code, msg) => Object.assign(new Error(msg), { code });
 
@@ -105,8 +109,8 @@ export default {
     const ip = req.headers.get('CF-Connecting-IP') || 'sin-ip';
     if (env.LIMIT_ALL && !(await env.LIMIT_ALL.limit({ key: ip })).success) return send({ error: 'Muchos pedidos seguidos: espera un minuto', code: 'pausa' }, 429);
     try {
-      if (u.pathname === '/api/sync' || u.pathname === '/api/verified') { // nunca en caché: cambian
-        const [data, status] = await (u.pathname === '/api/sync' ? handleSync : handleVerified)(req, env, u);
+      if (Object.hasOwn(STORED, u.pathname)) { // nunca en caché: cambian
+        const [data, status] = await STORED[u.pathname](req, env, u);
         return new Response(JSON.stringify(data), { status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
       }
       switch (u.pathname) {

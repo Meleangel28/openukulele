@@ -2,72 +2,92 @@ import { state, dailyPlan, streak, chordInfo, weekProgress, ACHIEVEMENTS, MAX_FR
 import { dailyPack } from '../packs.js';
 import { CHORDS } from '../chords.js';
 import { esc } from '../ui.js';
-import { icon, UKE } from '../icons.js';
+import { icon } from '../icons.js';
 import { t, tn, num, date } from '../i18n.js';
+import { ids, isDone, doneIn, whereAmI, fingerDiagram, tabHTML } from '../course.js';
+import { LESSONS, TEXTS, notesOf } from '../lessons.js';
+import { strumHTML } from '../strum.js';
+import { show, swap, ghost, enter } from '../shell.js';
 
-const DOT = { rusty: 'var(--support)', learning: 'var(--warn)', new: 'var(--info)', song: 'var(--accent)', game: 'var(--good)' };
+// «Hoy» responde una sola pregunta: qué toco ahora. La isla con su lección, un repaso corto
+// (máximo 3 cosas) y la semana en un renglón, todo sin bajar la página: la lista de lecciones y el
+// repaso se abren en el mismo panel. Los números y los logros viven en #/progreso.
+const DOT = { rusty: 'var(--coral)', learning: 'var(--i-sun)', song: 'var(--support)', game: 'var(--done)' };
+
+// los 7 días de esta semana, de lunes a domingo
+function weekDots() {
+  const now = new Date(today() + 'T12:00:00'), mon = new Date(now); mon.setDate(now.getDate() - (now.getDay() + 6) % 7);
+  return Array.from({ length: 7 }, (_, i) => {
+    const d = new Date(mon); d.setDate(mon.getDate() + i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    return `<i class="${state.days.includes(key) ? 'on' : ''} ${key === today() ? 'hoy' : ''}">${date(d, { weekday: 'narrow' })}</i>`;
+  }).join('');
+}
 
 export function renderHome(el) {
-  const plan = dailyPlan();
-  const st = CHORDS.map(c => chordInfo(c.name).status);
-  const learned = state.songs.filter(s => s.status === 'aprendida' || s.status === 'puliendo').length;
-  const week = state.days.filter(d => Date.now() - new Date(d).getTime() < 7 * 86400000).length;
-  const recent = [...state.songs].filter(s => s.lastPlayed).sort((a, b) => b.lastPlayed - a.lastPlayed).slice(0, 4);
-  const noSheet = state.songs.filter(s => !s.sheet).length;
-  const n = streak();
-  const wk = weekProgress();
-  const reto = state.daily[today()], retoPack = dailyPack(today());
-  const got = ACHIEVEMENTS.filter(a => state.achievements[a.id]).length;
-  const shields = Array.from({ length: MAX_FREEZES }, (_, i) => `<i class="${i < state.freezes ? 'on' : ''}">🛡️</i>`).join('');
+  const wk = weekProgress(), reto = state.daily[today()];
+  // quien empieza de cero todavía no tiene nada que repasar: solo ve su lección
+  const started = isDone('1-1') || Object.keys(state.chords).length > 0;
+  const review = started ? [...dailyPlan().filter(p => p.kind !== 'lesson').slice(0, 2),
+    { kind: 'game', done: !!reto, href: '#/juego/reto', text: reto ? t('home.dailyDone', { score: num(reto.score) }) : t('home.daily', { pack: esc(dailyPack(today()).name) }) }] : [];
+  const at = whereAmI(), here = `${at.stage}-${at.lesson}`;
+  const todo = review.filter(p => !p.done).length;
+  const reviews = `<div class="review">${review.map(p => `<a href="${p.href}" class="${p.done ? 'done' : ''}"><i style="--c:${DOT[p.kind]}">${p.done ? icon('check') : ''}</i><span>${p.text}</span>${icon('flecha')}</a>`).join('')}</div>`;
+  const lessons = k => `<ol class="stops-list">${Array.from({ length: 6 }, (_, i) => { const id = `${k}-${i + 1}`, done = isDone(id), now = !done && id === here; return `<li class="${done ? 'done' : now ? 'now' : ''}"><a href="#/leccion/${id}"><b>${done ? icon('check') : i + 1}</b><span>${TEXTS[id].n}</span>${done ? `<small>${t('course.lesson.again')}</small>` : now ? `<small>${t('course.now')}</small>` : icon('flecha')}</a></li>`; }).join('')}</ol>`;
+  show(el, { dir: -1, parts: p => [...p.querySelectorAll('#stage > *, .quick > *, .week, .wide-review > *')], draw: (panel, world) => {
+  panel.innerHTML = `<div class="front"><div class="stop-info" id="stage" aria-live="polite"></div>
+    <div class="quick"><button data-sub="lessons">${t('home.lessons')}<b></b></button>${review.length ? `<button data-sub="review">${t('home.reviewBtn')}<b>${todo || icon('check')}</b></button>` : ''}<a class="quick-prog" href="#/progreso" aria-label="${t('home.progress')}" title="${t('home.progress')}">${icon('diana')}</a></div>
+    <a class="week" href="#/progreso"><span class="week-dots" aria-hidden="true">${weekDots()}</span><span class="week-text">${wk.earned ? t('home.goalDone') : t('home.goalProgress', { n: Math.min(wk.days, wk.goal), goal: wk.goal })}</span><b>${t('home.progress')}</b></a>
+    ${review.length ? `<div class="wide-review"><h3 class="island-h">${t('home.review')}</h3>${reviews}</div>` : ''}</div><div class="sub" hidden></div>`;
+  const front = panel.querySelector('.front'), sub = panel.querySelector('.sub');
+  let isle = at.stage;
+  const flip = kind => swap(panel, () => {
+    front.hidden = !!kind; sub.hidden = !kind;
+    if (kind) sub.innerHTML = `<div class="sub-head"><button class="les-ic" aria-label="${t('home.back')}">${icon('volver')}</button><h2>${kind === 'review' ? t('home.review') : t('home.lessonsTitle')}</h2></div>${kind === 'review' ? reviews : lessons(isle)}`;
+  }, () => kind ? sub.querySelectorAll('.sub-head, li, .review > a') : front.querySelectorAll('#stage > *, .quick > *, .week'), kind ? 1 : -1);
+  panel.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => {
+    flip(b.dataset.sub); const back = sub.querySelector('.les-ic'); back.onclick = () => { flip(''); b.focus({ preventScroll: true }); }; back.focus({ preventScroll: true });
+  });
 
-  // los ganados primero (el más nuevo antes), luego los que faltan de más fácil a más difícil
-  const achList = [...ACHIEVEMENTS.filter(a => state.achievements[a.id]).sort((a, b) => state.achievements[b.id] - state.achievements[a.id]),
-    ...ACHIEVEMENTS.filter(a => !state.achievements[a.id])];
-  const ACH_SHOWN = 8;
-  el.innerHTML = `
-    <section class="hero">
-      <div>
-        <h2>${n ? tn('home.streak', n) : t('home.noStreak')}</h2>
-        <div>${tn('home.weekLine', plan.length, { week })}</div>
-        <div class="hero-goal" title="${t('home.goalTitle', { n: wk.goal })}">
-          <span class="shields">${shields}</span>
-          ${wk.earned ? `<span>${t('home.goalDone')}</span>`
-            : `<span>${t('home.goalProgress', { n: Math.min(wk.days, wk.goal), goal: wk.goal })}</span><span class="goalbar"><i style="width:${Math.min(100, wk.days / wk.goal * 100)}%"></i></span>`}
-        </div>
-      </div>
-      ${UKE}
-    </section>
-    <div class="stats">
-      <div class="stat"><b>${learned}</b>${t('home.stat.learned')}</div>
-      <div class="stat"><b>${st.filter(s => s === 'mastered').length}<small class="muted">/${CHORDS.length}</small></b>${t('home.stat.mastered')}</div>
-      <div class="stat"><b>${st.filter(s => s === 'rusty').length}</b>${t('home.stat.rusty')}</div>
-      <div class="stat"><b>${state.songs.length}</b>${t('home.stat.songs')}</div>
-    </div>
-    <a class="card daily-card ${reto ? 'done' : ''}" href="#/juego/reto">
-      <span class="daily-ic">📅</span>
-      <span><b>${t('home.daily', { pack: retoPack.name })}</b><br>
-        <span class="small muted">${reto ? t('home.dailyDone', { score: num(reto.score), level: reto.level }) : t('home.dailyTodo')}</span></span>
-      <span class="go">${reto ? '✅' : icon('flecha')}</span>
-    </a>
-    <div class="card">
-      <h3 style="margin-top:0">${t('home.plan')}</h3>
-      ${plan.map(p => `<a class="plan-item" href="${p.href}"><span class="dot" style="--c:${DOT[p.kind]}"></span><span>${p.text}</span><span class="go">${icon('flecha')}</span></a>`).join('')}
-    </div>
-    <div class="grid two">
-      <a class="card plan-item" href="#/afinador">${icon('afinador')}<span><b>${t('home.tune')}</b><br><span class="small muted">${t('home.tuneSub')}</span></span></a>
-      ${state.songs.length ? `<a class="card plan-item" href="#/canciones">${icon('canciones')}<span><b>${tn('home.songs', state.songs.length)}</b><br><span class="small muted">${noSheet ? t('home.noSheet', { n: noSheet }) : t('home.allSheet')}</span></span></a>`
-        : `<a class="card plan-item" href="#/editar/nueva">${icon('mas')}<span><b>${t('home.firstSong')}</b><br><span class="small muted">${t('home.firstSongSub')}</span></span></a>`}
-    </div>
-    <div class="card">
-      <h3 style="margin-top:0">${t('home.achs')} <span class="muted small">${t('home.achCount', { n: got, total: ACHIEVEMENTS.length })}</span></h3>
-      <div class="achs">${achList.map((a, i) => { const at = state.achievements[a.id]; return `<div class="ach ${at ? 'got' : ''} ${i >= ACH_SHOWN ? 'extra' : ''}" title="${esc(a.text)}${at ? ' · ' + date(at) : ''}"><span>${at ? a.icon : '🔒'}</span><b>${esc(a.title)}</b><small>${esc(a.text)}</small></div>`; }).join('')}</div>
-      <button class="ach-more" id="achMore" aria-expanded="false">${t('home.achMore', { n: achList.length })} <i>▾</i></button>
-    </div>
-    ${recent.length ? `<div class="card"><h3 style="margin-top:0">${t('home.recent')}</h3>${recent.map(s => `<a class="btn" style="margin:3px" href="#/cancion/${s.id}">${esc(s.title)}</a>`).join('')}</div>` : ''}`;
-  const more = el.querySelector('#achMore');
-  more.onclick = () => {
-    const open = el.querySelector('.achs').classList.toggle('all');
-    more.setAttribute('aria-expanded', open);
-    more.innerHTML = open ? `${t('home.achLess')} <i>▾</i>` : `${t('home.achMore', { n: achList.length })} <i>▾</i>`;
+  // el panel cuenta la lección que sigue en la isla que estás mirando
+  const showStage = (n, dir) => {
+    const box = panel.querySelector('#stage'), mine = ids.filter(id => +id[0] === n), full = mine.every(isDone);
+    const id = n === at.stage && !at.all ? here : mine.find(x => !isDone(x)) || mine[5], k = id[2], face = LESSONS[id].face;
+    isle = n; if (dir && !sub.hidden) { front.hidden = false; sub.hidden = true; }
+    if (dir) ghost(box, dir);
+    const btn = panel.querySelector('[data-sub="lessons"]'); btn.querySelector('b').textContent = `${doneIn(n)}/6`; btn.setAttribute('aria-label', t('course.lessonsOf', { done: doneIn(n), n: 6 }));
+    box.innerHTML = `<div class="stage-top"><div><h2>${full ? t('course.isleDone') : TEXTS[id].n}</h2><p>${full ? TEXTS[id].e : TEXTS[id].d}</p><a class="go-btn" href="#/leccion/${id}">${t(full ? 'course.lesson.redo' : 'course.lesson.go', { n: k })}</a></div>
+      <div class="face f${face.length}">${face[0] === '~' ? strumHTML(face.slice(1)) : face[0] === '#' ? tabHTML(notesOf(face.slice(1)), 4) : fingerDiagram(face)}</div></div>`;
+    if (dir) enter(box.children, dir, 90);
   };
+  const spots = ids.map(id => { const st = isDone(id) ? 'done' : id === here ? 'now' : 'soon'; return { stage: +id[0], n: +id[2], state: st, href: `#/leccion/${id}`, label: esc(`${t('course.lessonN', { n: id[2] })}: ${TEXTS[id].n}`) }; });
+  world.home({ at, spots, onStage: showStage });
+  } });
+}
+
+// ================= Mi progreso =================
+export function renderProgress(el) {
+  const n = streak(), wk = weekProgress();
+  const st = CHORDS.map(c => chordInfo(c.name).status), count = s => st.filter(x => x === s).length;
+  const learned = state.songs.filter(s => s.status === 'aprendida').length;
+  const got = ACHIEVEMENTS.filter(a => state.achievements[a.id]).sort((a, b) => state.achievements[b.id] - state.achievements[a.id]);
+  const left = ACHIEVEMENTS.filter(a => !state.achievements[a.id]);
+  const ach = a => { const at = state.achievements[a.id]; return `<li class="${at ? 'got' : ''}"><span>${at ? a.icon : '🔒'}</span><div><b>${esc(a.title)}</b><small>${esc(a.text)}${at ? ` (${date(at)})` : ''}</small></div></li>`; };
+  show(el, { close: true, parts: p => [...p.querySelectorAll('.prog > :not(.prog-nums, .prog-ach), .prog-nums > div, .prog-ach > li')], draw: (panel, world) => {
+  panel.innerHTML = `<div class="prog">
+    <a href="#/inicio" class="prog-back">${icon('volver')} ${t('app.tab.home')}</a>
+    <h2 class="prog-h">${n ? tn('home.streak', n) : t('home.noStreak')}</h2>
+    <div class="week big"><span class="week-dots" aria-hidden="true">${weekDots()}</span><span>${wk.earned ? t('home.goalDone') : t('home.goalProgress', { n: Math.min(wk.days, wk.goal), goal: wk.goal })}</span></div>
+    <p class="prog-p">${t('home.goalTitle', { n: wk.goal })} ${t('home.shields', { n: state.freezes, max: MAX_FREEZES })}</p>
+    <dl class="prog-nums">
+      <div><dt>${t('home.stat.learned')}</dt><dd>${learned} / ${state.songs.length}</dd></div>
+      <div><dt>${t('home.stat.mastered')}</dt><dd>${count('mastered')} / ${CHORDS.length}</dd></div>
+      <div><dt>${t('home.stat.rusty')}</dt><dd>${count('rusty')}</dd></div>
+    </dl>
+    <h3 class="island-h">${t('home.achs')} ${t('home.achCount', { n: got.length, total: ACHIEVEMENTS.length })}</h3>
+    <ul class="prog-ach">${[...got, ...left.slice(0, 4)].map(ach).join('')}</ul>
+    ${left.length > 4 ? `<button class="les-skip" id="achMore">${t('home.achMore', { n: ACHIEVEMENTS.length })}</button>` : ''}</div>`;
+  el.querySelector('#achMore')?.addEventListener('click', e => { el.querySelector('.prog-ach').innerHTML = [...got, ...left].map(ach).join(''); e.currentTarget.remove(); });
+  world.close();
+  } });
 }

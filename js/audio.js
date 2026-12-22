@@ -3,12 +3,14 @@
 import { CHORDS, pitchClasses } from './chords.js';
 import { t } from './i18n.js';
 
-let ctx = null, stream = null, analyser = null, timeBuf = null, freqBuf = null;
+let ctx = null, stream = null, analyser = null, quick = null, timeBuf = null, freqBuf = null;
 let users = 0;
 
 // Varias pantallas pueden pedir el micrófono a la vez: se abre una sola vez y se comparte.
 // Si dos piden a la vez mientras el navegador pregunta el permiso, esperan la misma apertura.
 let opening = null;
+const micSubs = new Set(); // quién quiere saber cuándo se enciende y se apaga
+export const onMic = f => { micSubs.add(f); return () => micSubs.delete(f); };
 export async function startMic() {
   users++;
   try {
@@ -33,8 +35,10 @@ async function openMic() {
   analyser.fftSize = 8192;
   analyser.smoothingTimeConstant = 0.5;
   src.connect(analyser);
+  quick = ctx.createAnalyser(); quick.fftSize = 4096; quick.smoothingTimeConstant = 0; src.connect(quick);
   timeBuf = new Float32Array(analyser.fftSize);
   freqBuf = new Float32Array(analyser.frequencyBinCount);
+  micSubs.forEach(f => f(true));
 }
 
 // Copia del sonido del micrófono para reconocer la voz (Whisper), ya bajado a 16 kHz.
@@ -62,13 +66,25 @@ export async function tapAudio(onChunk) {
   return () => taps.delete(onChunk);
 }
 
+// Nombre del micrófono abierto, para decir cuál es cuando no llega sonido
+export const micName = () => stream?.getAudioTracks?.()[0]?.label || '';
+
+// Volumen de este instante (los últimos 40 ms), para mostrar que el micrófono sí te oye. null = apagado
+let lvBuf = null;
+export function micLevel() {
+  if (!analyser) return null;
+  lvBuf = lvBuf || new Float32Array(2048); analyser.getFloatTimeDomainData(lvBuf);
+  return rms(lvBuf);
+}
+
 export function stopMic() {
   users = Math.max(0, users - 1);
   if (users > 0) return;
   stream?.getTracks().forEach(t => t.stop());
   ctx?.close();
   tapNode = null; taps = new Set();
-  ctx = stream = analyser = null;
+  ctx = stream = analyser = quick = null;
+  micSubs.forEach(f => f(false));
 }
 
 function rms(buf) {
@@ -83,7 +99,7 @@ export function readPitch() {
   if (!analyser) return null;
   analyser.getFloatTimeDomainData(timeBuf);
   const level = rms(timeBuf);
-  if (level < 0.008) return { level, freq: null };
+  if (level < 0.004) return { level, freq: null };
   const sr = ctx.sampleRate;
   const N = 2048; // ventana corta = respuesta rápida
   const buf = timeBuf.subarray(timeBuf.length - N * 2);
@@ -122,6 +138,75 @@ export function freqToNote(freq) {
   return { midi, name: NOTES[(midi % 12 + 12) % 12], octave: Math.floor(midi / 12) - 1, cents: (midiF - midi) * 100 };
 }
 export const midiToFreq = m => 440 * Math.pow(2, (m - 69) / 12);
+
+// ---------- Notas sueltas y golpes (para las lecciones) ----------
+// Con las cuerdas al aire todavía sonando, el tono más fuerte no siempre es el último que tocaste. Por
+// eso no se pregunta «qué nota suena» sino «¿acaba de sonar esta?»: su frecuencia tiene que subir de
+// golpe, estar entre lo más fuerte y ganarles a los semitonos vecinos.
+const loud = (f, w = 1.4) => { const hz = ctx.sampleRate / analyser.fftSize, k = f / hz; let v = -200; for (let i = Math.floor(k - w); i <= Math.ceil(k + w); i++) v = Math.max(v, freqBuf[i]); return v; };
+export function noteWatcher() {
+  let key = '', low = [], until = 0;
+  return midis => {
+    if (!analyser) return false;
+    const now = performance.now(), k = midis.join();
+    analyser.getFloatTimeDomainData(timeBuf); analyser.getFloatFrequencyData(freqBuf);
+    const lv = midis.map(m => loud(midiToFreq(m)));
+    if (k !== key || now < until) { if (k !== key) until = Math.max(until, now + 160); key = k; low = lv; return false; } // recién cambió la nota: se mide desde aquí
+    const level = rms(timeBuf);
+    let top = -200; for (let m = 58; m <= 82; m++) top = Math.max(top, loud(midiToFreq(m)));
+    const hit = level > .003 && midis.every((m, i) => lv[i] > low[i] + 4 && lv[i] > top - (midis.length > 1 ? 20 : 13) && lv[i] > loud(midiToFreq(m - 1), .6) && lv[i] > loud(midiToFreq(m + 1), .6));
+    if (hit) { until = now + 220; key = ''; } else low = lv.map((v, i) => Math.min(v, low[i]));
+    return hit;
+  };
+}
+// Cuenta rasgueos uno por uno para que tu personaje los repita. Mira 24 ms seguidos: con menos, las cuerdas
+// que laten entre sí parecen dos golpes. Medido con grabaciones reales, de 60 a 300 golpes por minuto.
+export function strumWatcher() {
+  let past = [], last = 0;
+  return min => {
+    if (!analyser) return false;
+    analyser.getFloatTimeDomainData(timeBuf);
+    const now = performance.now(), v = rms(timeBuf.subarray(timeBuf.length - Math.round(ctx.sampleRate * .024)));
+    past = past.filter(p => now - p[0] < 95);
+    const hit = past.length > 2 && now - last > 130 && v > min && v > Math.min(...past.map(p => p[1])) * 2;
+    if (hit) last = now;
+    past.push([now, v]);
+    return hit;
+  };
+}
+// ¿Suenan cuerdas? Una cuerda deja sus notas quietas; una voz las mueve todo el tiempo. Devuelve qué parte
+// del sonido (0 a 1) sigue en las mismas notas que en la lectura anterior, unos 50 ms antes. Medido con
+// grabaciones reales: ukulele cerca de 1, voces cerca de 0.
+export function toneWatcher() {
+  let before = [], buf = null;
+  return () => {
+    if (!quick) return 0;
+    buf = buf || new Float32Array(quick.frequencyBinCount); quick.getFloatFrequencyData(buf);
+    const hz = ctx.sampleRate / quick.fftSize, found = [];
+    for (let k = Math.ceil(180 / hz), end = Math.floor(1600 / hz); k < end; k++) {
+      const l = buf[k - 1], c = buf[k], r = buf[k + 1];
+      if (c > l && c >= r && c > -110) found.push([(k + .5 * (l - r) / (l - 2 * c + r || -1)) * hz, 10 ** (c / 10)]);
+    }
+    found.sort((a, b) => b[1] - a[1]); found.length = Math.min(6, found.length);
+    let all = 0, same = 0;
+    for (const [f, e] of found) { all += e; if (before.some(([g]) => Math.abs(1200 * Math.log2(f / g)) < 9)) same += e; }
+    before = found;
+    return all ? same / all : 0;
+  };
+}
+// ¿Acabas de rasguear? El volumen de los últimos 11 ms salta sobre el de hace un momento.
+export function hitWatcher() {
+  let past = [], last = 0;
+  return () => {
+    if (!analyser) return 0;
+    analyser.getFloatTimeDomainData(timeBuf);
+    const now = performance.now(), v = rms(timeBuf.subarray(timeBuf.length - 512));
+    past = past.filter(p => now - p[0] < 110);
+    const base = past.length ? Math.min(...past.map(p => p[1])) : v, hit = now - last > 110 && v > .005 && past.length > 2 && v > base * 1.55 + .002;
+    past.push([now, v]); if (hit) { last = now; past = []; }
+    return hit ? now : 0;
+  };
+}
 
 // ---------- Acorde (cromagrama) ----------
 const templates = new Map();
@@ -216,27 +301,80 @@ function cinfo(c) {
   return i;
 }
 
-export function detectChord(candidates = CHORDS, minLevel = sens().minLevel) {
+// capo: con el capo puesto, un C suena esos semitonos más arriba. Se prueba con y sin él, así
+// reconoce lo que tocas lo tengas puesto o no.
+export function detectChord(candidates = CHORDS, minLevel = sens().minLevel, capo = 0) {
   const S = sens();
   const r = readChroma();
   if (!r) return null;
   if (r.level < minLevel) return { level: r.level, chord: null };
-  // una sola nota (voz cantando, una cuerda sola): no es un acorde
-  if (r.mono > S.mono) return { level: r.level, chord: null, mono: r.mono, single: true };
+  const clear = byStrings(candidates, capo);
+  if (clear) return { level: r.level, chord: clear, score: 1, margin: 1, mono: r.mono };
   // Un puntaje por cada conjunto distinto de notas (C alto y C suenan igual).
   const bySet = new Map();
-  for (const c of candidates) {
+  const up = capo ? r.chroma.map((_, pc) => r.chroma[(pc + capo) % 12]) : null;
+  for (const chroma of up ? [r.chroma, up] : [r.chroma]) for (const c of candidates) {
     const { key, pcs } = cinfo(c);
     // penaliza si falta alguna nota del acorde (separa Am de Am7, F de Fmaj7…)
     let missing = 0;
-    for (const pc of pcs) if (r.chroma[pc] < S.miss) missing++;
-    const s = cosine(r.chroma, template(c)) - S.missPen * missing;
+    for (const pc of pcs) if (chroma[pc] < S.miss) missing++;
+    const s = cosine(chroma, template(c)) - S.missPen * missing;
     if (!bySet.has(key) || bySet.get(key).s < s) bySet.set(key, { c, s });
   }
   const ranked = [...bySet.values()].sort((a, b) => b.s - a.s);
   const best = ranked[0]?.c, bestS = ranked[0]?.s ?? 0, second = ranked[1]?.s ?? 0;
+  // una sola nota (voz cantando, una cuerda sola) no es un acorde. Pero un Do bien tocado se le parece
+  // mucho (do-sol-do son armónicos de lo mismo): si suenan las notas de sus cuerdas, sí lo es.
+  if (r.mono > S.mono && !(best && (hearsChord(best, minLevel)?.ok || (capo && hearsChord(best, minLevel, capo)?.ok)))) return { level: r.level, chord: null, mono: r.mono, single: true };
   const confident = bestS > S.score && bestS - second > S.margin;
   return { level: r.level, chord: confident ? best : null, score: bestS, margin: bestS - second, mono: r.mono };
+}
+
+// ---------- ¿Suena ESTE acorde? (lecciones) ----------
+// En una lección ya se sabe qué acorde toca, así que no hace falta adivinar entre todos: se mide cada pico
+// del sonido y se busca el de cada cuerda. Aguanta un micrófono bajito, cuerdas desiguales y algo
+// desafinadas; una sola nota (tu voz, una cuerda) no pasa, porque le faltan las demás.
+// strings: por cuerda, { cents } si suena (y cuánto se pasa o le falta) o { cents: null } si no se oye.
+const OFF = 58; // centésimas de semitono que se le perdonan a cada cuerda
+// Los picos del sonido de este instante y el ruido de fondo, en decibelios.
+function readPeaks() {
+  const hz = ctx.sampleRate / analyser.fftSize, peaks = [], floor = [];
+  for (let k = Math.floor(midiToFreq(57) / hz); k * hz < midiToFreq(77.5); k++) {
+    const v = freqBuf[k], a = freqBuf[k - 1], c = freqBuf[k + 1]; floor.push(v);
+    if (v < a || v <= c) continue;
+    peaks.push({ m: 69 + 12 * Math.log2((k + (a - c) / (2 * (a - 2 * v + c) || 1)) * hz / 440), v });
+  }
+  return { peaks, floor: floor.sort((x, y) => x - y)[floor.length >> 1] };
+}
+// En un ukulele de verdad, una cuerda puede llegar 30 dB más bajita que otra en el mismo rasgueo. Por eso
+// «suena» no es sonar parecido a las demás, sino asomarse con claridad sobre el ruido de fondo.
+function match(chord, up, { peaks, floor }, reach = 40) {
+  const notes = chord.frets.map((f, i) => [67, 60, 64, 69][i] + f + up), mine = [...new Set(notes)].filter(m => m <= 76);
+  const pick = (m, cents) => peaks.reduce((b, p) => Math.abs(p.m - m) * 100 <= cents && (!b || p.v > b.v) ? p : b, null);
+  const own = m => pick(m, OFF) || (mine.includes(m - 1) || mine.includes(m + 1) ? { m, v: loud(midiToFreq(m), .6) } : null); // dos cuerdas a un semitono se funden en un solo pico
+  const got = new Map(mine.map(m => [m, own(m)])), top = Math.max(...[...got.values()].map(p => p?.v ?? -200));
+  const heard = m => got.get(m) && got.get(m).v > Math.max(top - reach, floor + 14);
+  const pcs = mine.map(m => m % 12), dist = m => Math.min(...pcs.map(pc => { const d = ((m - pc) % 12 + 12) % 12; return Math.min(d, 12 - d); }));
+  // una nota de otro acorde que suene fuerte: es otro acorde
+  let odd = -200; for (const p of peaks) if (dist(p.m) * 100 > OFF) odd = Math.max(odd, p.v);
+  const strings = () => notes.map(m => { if (m > 76) return { cents: 0 }; if (heard(m)) return { cents: Math.round((got.get(m).m - m) * 100) }; const p = pick(m, 130); return { cents: p && p.v > Math.max(top - 20, floor + 14) && !mine.some(o => Math.abs(p.m - o) < .58) ? Math.round((p.m - m) * 100) : null, bad: true }; });
+  return { ok: mine.every(heard) && odd < top - ODD, strings };
+}
+const ODD = 16;
+export function hearsChord(chord, minLevel = .003, up = 0) {
+  if (!analyser) return null;
+  analyser.getFloatTimeDomainData(timeBuf);
+  const level = rms(timeBuf);
+  if (level < minLevel) return { level, ok: false };
+  analyser.getFloatFrequencyData(freqBuf);
+  const r = match(chord, up, readPeaks());
+  return { level, ok: r.ok, strings: r.strings() };
+}
+// Sin saber qué acorde se pide: el que explica todos los picos. Si caben dos (Do y Do7), el de más notas.
+function byStrings(candidates, capo) {
+  const P = readPeaks(); let best = null, n = 0;
+  for (const up of capo ? [0, capo] : [0]) for (const c of candidates) { const k = cinfo(c).pcs.length; if (k > n && match(c, up, P, 34).ok) { best = c; n = k; } }
+  return best;
 }
 
 export function sameSound(a, b) {
@@ -252,81 +390,61 @@ export function toneClock() {
   if (toneCtx.state === 'suspended') toneCtx.resume().catch(() => { });
   return toneCtx;
 }
+// Cuerda de nailon calculada (sin grabaciones): la suma de los armónicos de una cuerda pulsada con el
+// dedo, donde los agudos se apagan primero, más el golpecito de la caja de madera y un poco de cuarto.
+// El tono es exacto, así que sirve de referencia para afinar.
+export function stringWave(freq, secs = 2.4, sr = 22050) {
+  const n = Math.round(sr * secs), d = new Float32Array(n), TAU = 2 * Math.PI;
+  const long = .62 * Math.pow(330 / freq, .4); // cuánto dura la nota (las graves duran más)
+  const wood = f => 1 + .7 * Math.exp(-(((f - 420) / 170) ** 2)) + .45 * Math.exp(-(((f - 980) / 300) ** 2));
+  for (let h = 1; h < 24; h++) {
+    const f = freq * h * Math.sqrt(1 + .00008 * (h * h - 1)); if (f > 7500) break;
+    const amp = Math.abs(Math.sin(Math.PI * h * .27)) / Math.pow(h, 1.25) * wood(f) / (1 + (f / 2400) ** 2);
+    const tau = long / (1 + .32 * (h - 1) + .012 * h * h), k = Math.exp(-1 / (tau * sr)), c = 2 * Math.cos(TAU * f / sr) * k, k2 = k * k;
+    let y1 = 0, y2 = -amp * Math.sin(TAU * f / sr) / k; // seno que se apaga, por recurrencia: casi no gasta
+    for (let i = 0; i < n; i++) { const y = c * y1 - k2 * y2; d[i] += y; y2 = y1; y1 = y; }
+  }
+  for (const [f, v, t] of [[215, .16, .03], [405, .13, .022], [690, .06, .012]]) for (let i = 0; i < sr * .16; i++) d[i] += v * Math.sin(TAU * f * i / sr) * Math.exp(-i / sr / t);
+  let lp = 0; for (let i = 0; i < sr * .02; i++) { lp += .35 * (Math.random() * 2 - 1 - lp); d[i] += lp * .16 * Math.exp(-i / sr / .004); } // la yema del dedo
+  for (const [ms, v] of [[17, .1], [29, .07], [43, .05]]) { const w = Math.round(sr * ms / 1000); let q = 0; const dry = d.slice(0, n - w); for (let i = w; i < n; i++) { q += .3 * (dry[i - w] - q); d[i] += q * v; } }
+  const up = sr * .003, end = sr * .08; let top = 0;
+  for (let i = 0; i < n; i++) { if (i < up) d[i] *= .5 - .5 * Math.cos(Math.PI * i / up); if (n - i < end) d[i] *= (n - i) / end; top = Math.max(top, Math.abs(d[i])); }
+  for (let i = 0; i < n; i++) d[i] /= top;
+  return d;
+}
+const waves = new Map();
+let mix = null;
+function sound(key, make) {
+  const ctx = toneClock();
+  if (!mix) { mix = ctx.createDynamicsCompressor(); mix.threshold.value = -10; mix.ratio.value = 4; mix.connect(ctx.destination); } // varias cuerdas juntas no se distorsionan
+  if (!waves.has(key)) { const d = make(), b = ctx.createBuffer(1, d.length, 22050); b.copyToChannel(d, 0); waves.set(key, b); }
+  const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = waves.get(key); src.connect(g).connect(mix);
+  return { src, g: g.gain };
+}
+const string = freq => sound('c' + freq.toFixed(1), () => stringWave(freq));
+// toquecito de madera para contar el tiempo
+const block = freq => sound('m' + freq, () => { const d = new Float32Array(2646); for (let i = 0; i < d.length; i++) { const t = i / 22050; d[i] = (Math.sin(2 * Math.PI * freq * t) + .5 * Math.sin(2 * Math.PI * freq * 1.51 * t)) * .6 * Math.exp(-t / .018) * Math.min(1, i / 12); } return d; });
 // at: en qué momento del reloj del audio debe sonar (0 = ya)
 export function playTone(freq, secs = 1.6, vol = 0.25, at = 0) {
-  toneCtx = toneCtx || new (window.AudioContext || window.webkitAudioContext)();
-  const t0 = Math.max(toneCtx.currentTime, at);
-  const g = toneCtx.createGain();
-  g.gain.setValueAtTime(0.0001, t0);
-  g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
-  g.gain.exponentialRampToValueAtTime(0.0001, t0 + secs);
-  g.connect(toneCtx.destination);
-  [1, 2, 3].forEach((h, i) => {
-    const o = toneCtx.createOscillator();
-    o.type = 'triangle';
-    o.frequency.value = freq * h;
-    const hg = toneCtx.createGain();
-    hg.gain.value = [1, 0.35, 0.15][i];
-    o.connect(hg).connect(g);
-    o.start(t0); o.stop(t0 + secs);
-  });
+  const { src, g } = secs <= .1 && freq >= 800 ? block(freq) : string(freq), t0 = Math.max(toneCtx.currentTime, at);
+  g.setValueAtTime(Math.min(1, vol * 1.9), t0); g.setTargetAtTime(0, t0 + secs, secs < .1 ? .015 : .07); // se apaga como al posar la mano
+  src.start(t0); src.stop(t0 + secs + .5);
 }
 
-// ---------- Acorde tocado por la app (juego de oído) ----------
-// Cuerda pulsada (Karplus-Strong): suena parecido a una cuerda de verdad, no a un pitido.
+// ---------- Acorde tocado por la app ----------
 const OPEN_MIDI = [67, 60, 64, 69]; // G C E A
-function pluck(ctx, freq, secs) {
-  const sr = ctx.sampleRate, N = Math.max(2, Math.round(sr / freq));
-  const buf = ctx.createBuffer(1, Math.round(sr * secs), sr), d = buf.getChannelData(0);
-  const ring = new Float32Array(N);
-  for (let i = 0; i < N; i++) ring[i] = Math.random() * 2 - 1;
-  let p = 0;
-  for (let i = 0; i < d.length; i++) {
-    const nx = (p + 1) % N;
-    d[i] = ring[p];
-    ring[p] = 0.5 * (ring[p] + ring[nx]) * 0.9965;
-    p = nx;
-  }
-  return buf;
-}
-const pluckCache = new Map();
 export function playChord(chord, { down = true, gap = 0.035, vol = 0.32, secs = 2.2 } = {}) {
-  toneCtx = toneCtx || new (window.AudioContext || window.webkitAudioContext)();
-  toneCtx.resume?.();
+  const notes = (down ? [0, 1, 2, 3] : [3, 2, 1, 0]).map((i, k) => [chord.frets[i], i, k]).filter(([f]) => f != null && f >= 0).map(([f, i, k]) => [string(midiToFreq(OPEN_MIDI[i] + f)), k]);
   const t0 = toneCtx.currentTime + 0.03;
-  const order = down ? [0, 1, 2, 3] : [3, 2, 1, 0];
-  order.forEach((i, k) => {
-    const f = chord.frets[i];
-    if (f == null || f < 0) return;
-    const midi = OPEN_MIDI[i] + f, key = midi + ':' + secs;
-    if (!pluckCache.has(key)) pluckCache.set(key, pluck(toneCtx, 440 * Math.pow(2, (midi - 69) / 12), secs));
-    const src = toneCtx.createBufferSource(); src.buffer = pluckCache.get(key);
-    const g = toneCtx.createGain(); g.gain.value = vol;
-    src.connect(g).connect(toneCtx.destination);
-    src.start(t0 + k * gap);
-  });
+  notes.forEach(([{ src, g }, k]) => { const t = t0 + k * gap; g.setValueAtTime(vol * 1.2, t); g.setTargetAtTime(0, t0 + secs, .09); src.start(t); src.stop(t0 + secs + .6); });
   return secs;
 }
 
-// «Ta-da» suave para logros y estrellas: campanitas que suben (do-mi-sol-do) con un brillo arriba.
-let fanCtx = null;
+// Festejo para logros y estrellas: un arpegio de ukulele que sube (do-mi-sol-do) y un acorde al final.
 export function playFanfare() {
   try {
-    fanCtx = fanCtx || new (window.AudioContext || window.webkitAudioContext)();
-    if (fanCtx.state === 'suspended') fanCtx.resume();
-    const t0 = fanCtx.currentTime + 0.02;
-    const out = fanCtx.createGain(); out.gain.value = 0.16; out.connect(fanCtx.destination);
-    const bell = (midi, at, dur, vol) => {
-      const f = 440 * 2 ** ((midi - 69) / 12);
-      for (const [mult, v] of [[1, 1], [2, 0.32], [3.01, 0.12]]) { // fundamental + armónicos = timbre de campanita
-        const o = fanCtx.createOscillator(), g = fanCtx.createGain();
-        o.type = 'sine'; o.frequency.value = f * mult;
-        g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol * v, at + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, at + dur);
-        o.connect(g).connect(out); o.start(at); o.stop(at + dur + 0.05);
-      }
-    };
-    [72, 76, 79].forEach((m, i) => bell(m, t0 + i * 0.09, 0.55, 0.7));
-    bell(84, t0 + 0.3, 1.3, 0.9);
-    bell(91, t0 + 0.42, 0.9, 0.25);
+    const run = [60, 64, 67, 72, 76].map((m, i) => [m, i * .085, .2]).concat([60, 67, 72, 76, 84].map((m, i) => [m, .56 + i * .022, .24])).map(([m, at, v]) => [string(midiToFreq(m)), at, v]);
+    const t0 = toneCtx.currentTime + .03;
+    run.forEach(([{ src, g }, at, v]) => { g.value = v; src.start(t0 + at); });
   } catch { /* sin audio: no pasa nada */ }
 }

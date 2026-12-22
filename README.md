@@ -2,38 +2,52 @@
 
 **English** · [Español](README.es.md)
 
-<img src="icon.svg" width="96" alt="Ukulele Coach logo">
+<img src="icon.svg" width="96" alt="OpenUkulele logo">
 
-# Ukulele Coach
+# OpenUkulele
 
 **Learn ukulele with an app that listens to you play.**
 
-A tuner, chords that check themselves off when the microphone recognizes them, your songs
-with the lyrics synced to the video, games, and a streak that keeps you playing every day.
+A guided course across six islands, a tuner, chords that check themselves off when the microphone
+recognizes them, your songs with the lyrics synced to the video, games, and a streak that keeps you playing.
 
-**[▶ Open the app](https://meleangel28.github.io/ukulele-coach/)** · no accounts · free · works on your phone and on your computer
+**[▶ Open the app](https://meleangel28.github.io/openukulele/)** · no accounts · free · works on your phone and on your computer
 
-<img src="docs/en/phones.png" alt="The app on two phones: a song with its chords and the Today screen with the streak" width="820">
+<img src="docs/en/phones.png" alt="The app on two phones: an island with its lessons and a song with its chords" width="820">
 
 </div>
 
 > **Made in the open, and you're welcome to join.** Check the [roadmap](ROADMAP.md), ask or share ideas in
-> [Discussions](https://github.com/Meleangel28/ukulele-coach/discussions), or pick a [`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+> [Discussions](https://github.com/Meleangel28/openukulele/discussions), or pick a [`good first issue`](https://github.com/Meleangel28/openukulele/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 > Rather run your own copy? See [SELF-HOSTING.md](SELF-HOSTING.md).
 
 ---
 
 ## How it works
 
-1. **Tune.** Play a string and the needle tells you whether to tune up or down. Each string in tune gets a ✓.
-2. **Add a song.** Paste the YouTube link: the app fills in the title, the artist and
+1. **Tune.** Play a string and your canoe drifts left or right until the string is in tune. Each one gets a ✓.
+2. **Take a lesson.** Two chords, ten minutes, and the microphone tells you if they sound right.
+3. **Add a song.** Paste the YouTube link: the app fills in the title, the artist and
    the tempo, and looks for the chord sheet. It tidies it up, checks it, and if it's incomplete, warns you before you use it.
-3. **Play.** The lyrics move along with the video, each chord appears above its word, and the
+4. **Play.** The lyrics move along with the video, each chord appears above its word, and the
    microphone counts the chords you play.
-4. **Come back tomorrow.** The *Today* screen builds your practice for the day: which chord to review,
-   which one to learn, and which song to play.
+5. **Come back tomorrow.** The *Today* screen shows the island you’re on and the lesson that’s next.
 
 ## What's inside
+
+### 🏝️ A guided course: 36 lessons on 6 islands
+
+<img src="docs/en/lesson.png" alt="A lesson: the chord to play, its diagram and the microphone listening" width="820">
+
+The beach, the village, the lighthouse, the jungle, the waterfall and the volcano: six lessons on each,
+from your first two chords to playing a whole concert. Each lesson takes about ten minutes, shows one thing
+at a time and **listens to you**: chords, strumming, single notes and tablature. The lessons are our own,
+and the course isn't affiliated with or endorsed by any exam board.
+
+<img src="docs/en/map.png" alt="The map with the six islands of the course" width="820">
+
+**Your character plays along.** With the microphone on, it strums when you strum, at your speed, and rests when
+you stop or just talk. You choose its skin, clothes, hat and ukulele.
 
 ### 🌎 In English and Spanish
 
@@ -56,6 +70,8 @@ it yourself? *Songs* also lets you download a backup file.
 - **Synced lyrics** from [LRCLIB](https://lrclib.net), automatically, with nothing to mark by hand. The app picks
   the version as long as the video, and if the lyrics run early or late, one tap on the line being sung
   lines them up. When you confirm it's in time, anyone who adds that video gets it already lined up.
+- **Checked songs**: *New* starts with a list of songs a person reviewed by playing them all the way through, with
+  the video, the timing and the chords in place. After playing one you can say whether it works for you, or keep your own version.
 - **Follow my voice**: if there's no video, you sing and the lyrics follow you.
 - **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords. Every button says what it does. On a keyboard: `Space` to play or pause, `Esc` to exit, `+`/`-` to change the lyric size, `D` to switch the view, and `V` to show or hide the video.
 - **Print it**: *Settings → Page → Print* (or Ctrl+P) gives a clean black-and-white page with just the lyrics and chords.
@@ -90,7 +106,7 @@ and marks it: **learning**, **mastered** (recognized on 3 different days), or **
 
 ### 🎯 Tuner and chords on your phone
 
-<img src="docs/en/tuner.png" alt="Tuner with a needle and the Am chord detail on a phone" width="820">
+<img src="docs/en/tuner.png" alt="The tuner, where a canoe shows if the string is loose or tight, and the Am chord on a phone" width="820">
 
 ### ⏱️ Games
 
@@ -101,22 +117,22 @@ and marks it: **learning**, **mastered** (recognized on 3 different days), or **
 - **Train your ear**: the app plays a chord and you guess which one it is.
 - **Daily challenge**: the same chords for everyone and only one run counts (you can practice first).
 
-### 🔥 Today: streak, weekly goal and 37 achievements
+### 🔥 Today: streak, weekly goal and 43 achievements
 
-<img src="docs/en/home.png" alt="Today screen with the day streak, stats and the day's practice" width="820">
+<img src="docs/en/home.png" alt="Today: the first island with its lessons, the next lesson and the week" width="820">
 
-A day streak, a weekly goal that earns you **streak protectors**, a practice plan for today,
-and 37 achievements, each with its own little sound.
+A day streak, a weekly goal that earns you **streak protectors**, the lesson that's next,
+and 43 achievements, each with its own little sound.
 
 <div align="center">
-<img src="docs/en/phones-light.png" alt="Light mode: song list and ear-training game" width="820">
+<img src="docs/en/phones-dark.png" alt="Dark mode: the islands at night and the song list" width="820">
 
-*Also in light mode, or automatic to match your device.*
+*Also in dark mode, or automatic to match your device.*
 </div>
 
 ## Install it on your phone
 
-Open **<https://meleangel28.github.io/ukulele-coach/>** in Chrome and choose
+Open **<https://meleangel28.github.io/openukulele/>** in Chrome and choose
 *Add to Home screen* / *Install app*. On Android, once it's installed, you can
 **share a video from YouTube to the app** and *New song* opens with that link.
 
@@ -143,7 +159,9 @@ uses a bridge:
 | `/api/ytsearch` | searches for videos on YouTube (by reading the results page) |
 | `/api/ytinfo` | title and channel of a video (YouTube oEmbed) |
 
-There are two bridges with the same routes: `serve.py`, on your computer, and `bridge/worker.js`, online,
+The online one also has `/api/sync`, `/api/verified` and `/api/opinion` (see [Privacy](#privacy)).
+
+There are two bridges with those routes: `serve.py`, on your computer, and `bridge/worker.js`, online,
 for the published version. The online one runs for free on
 [Cloudflare Workers](https://developers.cloudflare.com/workers/platform/limits/)
 (100,000 requests a day), only responds to the addresses on its `ALLOWED` list and limits how many
@@ -169,7 +187,11 @@ read directly, and you paste the chord sheet yourself.
 - When you tap **In time** under a video, the bridge stores a *song card* (`bridge/verified.js`): the
   YouTube video id, the LRCLIB version number, how many seconds to shift it and the ukulele-tabs link.
   No lyrics, no chords and nothing about you, so the next person who adds that video gets it lined up.
+- When you give your opinion on a **checked song**, the bridge stores the song, your answer and a fingerprint of your
+  connection that is different for each song (`bridge/opinions.js`), so the same connection doesn't count twice. No name and no address.
 - *Songs → Backup* downloads a file with everything, just in case.
+- Once you've allowed the microphone, it turns on in the screens where you see your character, so it can play along, and
+  turns off when you switch to another tab. That sound isn't recorded or sent.
 - Microphone sound is analyzed on your device. Chrome's speech recognition may
   send it to Google's servers; the Whisper fallback runs on your device (it downloads the
   model the first time, about 80–100 MB).
@@ -192,8 +214,7 @@ and share:
   speech recognition inside the browser.
 - **[ONNX Runtime Web](https://github.com/microsoft/onnxruntime)**, which runs those models.
 - **[jsDelivr](https://www.jsdelivr.com)**, the open CDN that serves them.
-- **[Google Fonts](https://fonts.google.com)** and its free typefaces: Baloo 2, Nunito, Fredoka,
-  Lexend, Quicksand, Plus Jakarta Sans, Atkinson Hyperlegible and Caveat Brush.
+- **[Google Fonts](https://fonts.google.com)** and its free typefaces: Caprasimo and Figtree.
 - **[Wrangler](https://github.com/cloudflare/workers-sdk)**, for publishing the bridge.
 - The open APIs from **Deezer** (tempo) and **YouTube oEmbed** (video titles).
 - The **[ukulele-tabs.com](https://www.ukulele-tabs.com)** community, which shares its chord sheets.
@@ -203,9 +224,9 @@ and share:
 ## Contributing
 
 Found a bug, have an idea, or want to code something? Look at the [roadmap](ROADMAP.md), talk in
-[Discussions](https://github.com/Meleangel28/ukulele-coach/discussions), read [CONTRIBUTING.md](CONTRIBUTING.md)
+[Discussions](https://github.com/Meleangel28/openukulele/discussions), read [CONTRIBUTING.md](CONTRIBUTING.md)
 and check the issues labeled
-[`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+[`good first issue`](https://github.com/Meleangel28/openukulele/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
 ## License
 

@@ -1,6 +1,6 @@
 **English** · [Español](CONTRIBUTING.es.md)
 
-# Contributing to Ukulele Coach
+# Contributing to OpenUkulele
 
 Thanks for wanting to help! Every bit counts: fixing a bug, adding a chord, improving a text
 or telling us what was hard to understand.
@@ -23,8 +23,8 @@ or telling us what was hard to understand.
 Nothing to install or build: it's HTML, CSS and JavaScript.
 
 ```bash
-git clone https://github.com/<your-user>/ukulele-coach.git
-cd ukulele-coach
+git clone https://github.com/<your-user>/openukulele.git
+cd openukulele
 python serve.py        # open http://localhost:8790
 ```
 

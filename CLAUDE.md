@@ -1,4 +1,4 @@
-# Ukulele Coach: reglas para trabajar en este proyecto
+# OpenUkulele: reglas para trabajar en este proyecto
 
 ## El README siempre al día (regla del dueño, 19-dic-2026)
 

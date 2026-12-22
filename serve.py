@@ -1,4 +1,4 @@
-# Servidor local de Mi Ukulele: igual que "python -m http.server", pero sin caché,
+# Servidor local de OpenUkulele: igual que "python -m http.server", pero sin caché,
 # para que el navegador siempre cargue la versión más nueva.
 # Además hace de puente con ukulele-tabs.com (el navegador no puede leer esa web directo):
 #   /api/tab?url=...      trae el cifrado de una página de ukulele-tabs como texto
@@ -120,7 +120,9 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return super().do_GET()
         q = urllib.parse.parse_qs(u.query)
         try:
-            if u.path == '/api/tab':
+            if u.path == '/api/huella':  # cambia cuando cambia algún archivo: una pestaña abierta se actualiza sola
+                data, code = {'huella': max(os.stat(os.path.join(d, f)).st_mtime_ns for top in ('js', 'css', 'index.html') for d, _, fs in (os.walk(top) if os.path.isdir(top) else [('', 0, [top])]) for f in fs)}, 200
+            elif u.path == '/api/tab':
                 data, code = tab_text(q['url'][0]), 200
             elif u.path == '/api/ytinfo':
                 vid = re.sub(r'[^\w-]', '', q['id'][0])[:11]
@@ -143,9 +145,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
 class Server(socketserver.ThreadingMixIn, http.server.HTTPServer):
     daemon_threads = True
+    request_queue_size = 64  # la app pide muchos archivos a la vez al abrir
 
 
 with Server(('', PORT), Handler) as httpd:
-    print(f'Mi Ukulele en http://localhost:{PORT}')
+    print(f'OpenUkulele en http://localhost:{PORT}')
     print('Aviso: este programa lee páginas de terceros (ukulele-tabs.com, YouTube). Úsalo bajo tu propia responsabilidad.')
     httpd.serve_forever()

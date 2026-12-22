@@ -43,10 +43,11 @@ const ARROW = {
 };
 const NAME = { D: t('strum.down'), U: t('strum.up'), X: t('strum.chuck'), '-': t('strum.rest') };
 
-export function strumHTML(text, big = false) {
+// six: en 6/8 se cuenta de 1 a 6
+export function strumHTML(text, big = false, six = false) {
   const s = parseStrum(text);
   if (!s.length) return '';
-  const c = counts(s.length);
+  const c = six ? s.map((_, i) => String(i + 1)) : counts(s.length);
   return `<div class="strum ${big ? 'big' : ''}" role="img" aria-label="${t('strum.aria', { list: s.map(k => NAME[k]).join(', ') })}">
     ${s.map((k, i) => `<div class="st st-${k}" data-i="${i}">${ARROW[k]}<span>${c[i]}</span></div>`).join('')}</div>`;
 }

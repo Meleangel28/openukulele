@@ -5,10 +5,23 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.0.0 · December 22, 2026
+
+- **New name: OpenUkulele** (it was Ukulele Coach), with a new logo. The app now lives at
+  <https://meleangel28.github.io/openukulele/>. Your progress stays in your browser: there's nothing to move.
+- **A guided course**: 36 lessons on 6 islands, from your first two chords to a concert, with the microphone listening
+  to chords, strumming, single notes and tablature.
+- **A new look for the whole app**: an archipelago you travel, on phone and on computer, by day and by night.
+- **Your character**: choose its colors, and it plays along with you when the microphone hears your ukulele.
+- **Tuner**: a canoe shows whether the string is loose or tight, and it remembers when you last tuned.
+- **Checked songs**: a list of songs reviewed by playing them through, and a way to say whether they work for you.
+- **Songs**: bigger video next to the lyrics, always in sight, timing adjustable in 0.1 s steps, clearer stars.
+- Chord names in Spanish now come with their symbol, like *Do (C)*, and natural nylon-string sounds.
+
 ## 1.4.0 · December 21, 2026
 
 - **Stage mode keyboard shortcuts**, by [@dharamdan01](https://github.com/dharamdan01) in
-  [#5](https://github.com/Meleangel28/ukulele-coach/pull/5), the project's first outside contribution:
+  [#5](https://github.com/Meleangel28/openukulele/pull/5), the project's first outside contribution:
   `+`/`-` change the lyric size, `D` switches between Whole and Scroll, `V` shows or hides the video
   (on top of `Space` and `Esc`). Each button's tooltip shows its key. Handy with a Bluetooth page-turner pedal.
 - The shortcuts don't fire with Ctrl, Alt or Cmd held, so the browser's own (bookmark, paste, zoom) keep working,
@@ -59,7 +72,7 @@ Security fixes found by CodeQL code scanning:
 
 ## 1.2.0 · December 19, 2026
 
-- **Print a song** ([#3](https://github.com/Meleangel28/ukulele-coach/issues/3)): *Settings → Page → Print*,
+- **Print a song** ([#3](https://github.com/Meleangel28/openukulele/issues/3)): *Settings → Page → Print*,
   or Ctrl+P on a song, gives a clean black-and-white page with the title, the artist, the lyrics and
   the chords. A line never gets split between two pages.
 

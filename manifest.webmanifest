@@ -1,10 +1,10 @@
 {
-  "name": "Mi Ukulele",
-  "short_name": "Ukulele",
+  "name": "OpenUkulele",
+  "short_name": "OpenUkulele",
   "lang": "es",
   "start_url": "./#/inicio",
   "display": "standalone",
-  "background_color": "#c9572f",
+  "background_color": "#1f8ba6",
   "theme_color": "#f5ebe1",
   "icons": [
     {

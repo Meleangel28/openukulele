@@ -255,6 +255,14 @@ export function sheetQuality(text, lrc) {
   return { ok: !reasons.length, reasons, coverage, lines: lyric.length, chords: chords.size, score };
 }
 
+// La misma canción puede estar en varios idiomas: se compara con la letra que más se parece al cifrado,
+// y si ninguna está en su idioma, con ninguna.
+export async function matchLyrics(text, all) {
+  const { guessLang } = await import('./voice.js');
+  const words = text.split('\n').filter(l => !isChordLine(l) && !isSection(l)).join(' '), lang = guessLang(words);
+  return all.filter(l => guessLang(l.map(x => x.text).join(' ')) === lang).map(l => [sheetQuality(text, l).coverage ?? 0, l]).sort((a, b) => b[0] - a[0])[0]?.[1] || null;
+}
+
 // Todo junto: ordena, corrige con LRCLIB y revisa si está completo. Devuelve {text, msg, quality}.
 export async function tidySheet(text, title = '', artist = '', lrc = undefined) {
   const c = cleanSheet(text);
@@ -262,9 +270,10 @@ export async function tidySheet(text, title = '', artist = '', lrc = undefined) 
   if (lrc === undefined && title) {
     try {
       const { fetchSyncedAll } = await import('./sheet.js');
-      lrc = (await fetchSyncedAll(title, artist))[0]?.lrc || null;
+      lrc = (await fetchSyncedAll(title, artist)).map(x => x.lrc).filter(Boolean);
     } catch { lrc = null; }
   }
+  if (Array.isArray(lrc?.[0])) lrc = await matchLyrics(out, lrc); else if (!lrc?.length) lrc = null;
   if (lrc) ({ text: out, fixed } = fixLyrics(out, lrc));
   return { text: out, msg: summary(c.n, fixed), changed: out !== text, quality: sheetQuality(out, lrc) };
 }

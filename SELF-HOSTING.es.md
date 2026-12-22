@@ -1,21 +1,21 @@
 [English](SELF-HOSTING.md) · **Español**
 
-# Hostear Ukulele Coach tú mismo
+# Hostear OpenUkulele tú mismo
 
 No necesitas nuestro enlace para usar la app. Es HTML, CSS y JavaScript: no se compila, no tiene base de
 datos propia ni servicios pagos. Elige hasta dónde quieres llegar:
 
 | | Qué tienes | Tiempo |
 | --- | --- | --- |
-| [1. Tu copia en GitHub Pages](#1-tu-copia-en-github-pages) | toda la app en `https://<tu-usuario>.github.io/ukulele-coach/` | 5 min |
+| [1. Tu copia en GitHub Pages](#1-tu-copia-en-github-pages) | toda la app en `https://<tu-usuario>.github.io/openukulele/` | 5 min |
 | [2. Tu propio puente en Cloudflare](#2-tu-propio-puente-en-cloudflare-gratis) | + buscar videos y cifrados, + sincronizar equipos | 15 min |
 | [3. Solo en tu computador](#3-solo-en-tu-computador) | todo, sin publicar nada en internet | 2 min |
 
 ## 1. Tu copia en GitHub Pages
 
-1. Toca **Fork** arriba en [el repositorio](https://github.com/Meleangel28/ukulele-coach).
+1. Toca **Fork** arriba en [el repositorio](https://github.com/Meleangel28/openukulele).
 2. En tu fork: **Settings → Pages → Build and deployment**: *Deploy from a branch*, rama `main`, carpeta `/ (root)`. Guarda.
-3. En uno o dos minutos está en `https://<tu-usuario>.github.io/ukulele-coach/`.
+3. En uno o dos minutos está en `https://<tu-usuario>.github.io/openukulele/`.
 
 Nuestro puente solo le responde a nuestra dirección, así que en tu copia **no funcionan la búsqueda de
 videos, la de cifrados ni sincronizar** hasta que publiques tu propio puente (paso 2). Todo lo demás sí:
@@ -53,7 +53,7 @@ Luego cambia dos archivos de `bridge/`:
 npx wrangler deploy                   # muestra la dirección de tu puente
 ```
 
-Las tablas (copias para sincronizar y fichas de canciones) se crean solas la primera vez que se usan. Al final, pon la dirección de tu puente en
+Las tablas (copias para sincronizar, fichas de canciones y opiniones) se crean solas la primera vez que se usan. Al final, pon la dirección de tu puente en
 [`js/config.js`](js/config.js) (`BRIDGE`), haz commit y push.
 
 **Qué lo protege:** solo responde a las direcciones de `ALLOWED`, limita los pedidos por persona por minuto
@@ -64,8 +64,8 @@ códigos. En el plan gratis Cloudflare nunca te cobra: si se llega a un límite,
 ## 3. Solo en tu computador
 
 ```bash
-git clone https://github.com/Meleangel28/ukulele-coach.git
-cd ukulele-coach
+git clone https://github.com/Meleangel28/openukulele.git
+cd openukulele
 python serve.py                       # abre http://localhost:8790
 ```
 

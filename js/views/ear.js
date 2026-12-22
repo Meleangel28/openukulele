@@ -2,6 +2,7 @@ import { findChord } from '../chords.js';
 import { state, save, markPracticed, checkAchievements } from '../store.js';
 import { playChord, sameSound } from '../audio.js';
 import { esc } from '../ui.js';
+import { icon } from '../icons.js';
 import { PACKS, songPacks, levelOf, packCard } from '../packs.js';
 import { t, tn, num } from '../i18n.js';
 
@@ -31,7 +32,7 @@ export function renderEar(el, packId) {
         ${songs.length ? `<h4 class="rush-sub">${t('ear.songs')}</h4>${grid(songs)}` : ''}
         <div class="rush-foot">
           <div class="rush-best small muted" id="best"></div>
-          <div class="rush-gos"><button class="btn primary big rush-go" id="go">${t('ear.play')}</button></div>
+          <div class="rush-gos"><button class="go-btn" id="go">${t('ear.play')}</button></div>
         </div>
       </div>
       <div class="rush-play">
@@ -42,7 +43,7 @@ export function renderEar(el, packId) {
         </div>
         <div class="rush-level"><b id="level">${t('ear.level', { n: 1 })}</b><span class="rush-lvbar"><i id="lvbar"></i></span></div>
         <div class="rush-stage ear-stage">
-          <button class="ear-play" id="replay" title="${t('ear.replayTitle')}"><span class="ear-wave">🔊</span><small id="replays"></small></button>
+          <button class="ear-play" id="replay" title="${t('ear.replayTitle')}"><span class="ear-wave">${icon('parlante')}</span><small id="replays"></small></button>
           <div class="rush-pop" id="pop"></div>
         </div>
         <div class="ear-opts" id="opts"></div>
@@ -59,17 +60,17 @@ export function renderEar(el, packId) {
         </div>
       </div>
     </div>
-    <div class="card"><h3 style="margin-top:0">${t('ear.recsTitle')}</h3><div id="recs"></div></div>`;
+    <details class="pliego"><summary>${t('ear.recsTitle')}${icon('flecha')}</summary><div id="recs"></div></details>`;
 
   const $ = s => el.querySelector(s);
   const root = $('.rush');
-  const stage = s => root.dataset.stage = s;
+  const stage = s => { root.dataset.stage = s; el.parentNode.classList.toggle('jugando', s === 'play'); if (s !== 'setup') scrollTo(0, 0); };
   const showBest = () => { const r = rec(); $('#best').textContent = r ? t('ear.best.record', { pack: pack.name, best: fmtN(r.best), level: levelOf(r) }) : t('ear.best.none'); };
   const showRecs = () => {
     const rows = Object.entries(state.earRecords).map(([id, r]) => ({ name: packs.find(p => p.id === id)?.name || t('ear.song'), ...r }))
       .sort((a, b) => levelOf(b) - levelOf(a) || b.best - a.best);
     $('#recs').innerHTML = rows.length ? `<div class="tablewrap"><table class="records"><tr><th>${t('ear.th.group')}</th><th>${t('ear.th.level')}</th><th>${t('ear.th.record')}</th><th>${t('ear.th.hits')}</th><th>${t('ear.th.tries')}</th></tr>
-      ${rows.map(r => `<tr><td>${esc(r.name)}</td><td>👂 ${levelOf(r)}</td><td><b>${fmtN(r.best)}</b></td><td>${r.correct}</td><td>${r.tries}</td></tr>`).join('')}</table></div>`
+      ${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${levelOf(r)}</td><td><b>${fmtN(r.best)}</b></td><td>${r.correct}</td><td>${r.tries}</td></tr>`).join('')}</table></div>`
       : `<p class="muted small">${t('ear.recs.none')}</p>`;
   };
   const paintBadges = () => el.querySelectorAll('[data-lvl]').forEach(b => { b.innerHTML = badgeFor(b.dataset.lvl); b.closest('.rush-pack').classList.toggle('done', !!b.innerHTML); });

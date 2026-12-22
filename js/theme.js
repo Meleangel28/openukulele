@@ -46,6 +46,7 @@ export function setMode(m) {
   applyMetaColor();
 }
 export function setEstilo(e) { localStorage.setItem(KE, e); }
-function applyMetaColor() {
-  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--bg').trim());
+export function applyMetaColor() {
+  const root = document.documentElement, sky = 'isla' in root.dataset && !('leccion' in root.dataset); // en la isla, la barra del teléfono sigue el cielo
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', getComputedStyle(root).getPropertyValue(sky ? '--i-sky' : '--bg').trim());
 }

@@ -8,7 +8,7 @@ if (!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) {
 }
 
 // Datos de ejemplo para las capturas del README (canciones y letras inventadas).
-// ?lang=en: la app y las canciones de ejemplo en inglés · ?modo=claro: modo claro
+// ?lang=en: la app y las canciones de ejemplo en inglés · ?modo=oscuro: modo oscuro
 const P = new URLSearchParams(location.search), EN = P.get('lang') === 'en';
 const DAY = 864e5, now = Date.now();
 const ymd = d => { d = new Date(d); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -85,18 +85,26 @@ const songs = [
 ];
 const ch = (good, detected, last, streakGood = 3, interval = 7) => ({ good, hard: 1, streakGood, interval, last: now - last * DAY, first: now - 30 * DAY, bestMs: 900, detected, lastDetected: now - last * DAY });
 const chords = { C: ch(9, 247, 1), G: ch(8, 185, 1), Am: ch(7, 94, 1), F: ch(6, 121, 2), Em: ch(2, 30, 1, 2, 1), D: ch(2, 22, 2, 1, 1), E7: ch(4, 15, 20, 3, 4), Dm: ch(3, 40, 3) };
-const ach = {}; ['primer-acorde', 'racha-3', 'primera-cancion', 'cinco-dominados', 'reloj-5', 'meta-semana', 'cien-acordes', 'racha-7', 'oido-5', 'reto-1'].forEach((id, i) => ach[id] = now - (12 - i) * DAY);
+const ach = {}; ['primer-acorde', 'racha-3', 'primera-cancion', 'cinco-dominados', 'reloj-5', 'meta-semana', 'cien-acordes', 'racha-7', 'oido-5', 'reto-1', 'racha-14', 'repertorio', 'f-limpio'].forEach((id, i) => ach[id] = now - (12 - i) * DAY);
 const log = days.map((d, i) => ({ at: new Date(now - (i + 1) * DAY).setHours(18, 0, 0, 0) /* 6 p. m.: sin logros de madrugada en las fotos */, what: (EN ? 'song ' : 'canción ') + L.n[0], minutes: 15 }));
-localStorage.setItem('mi-ukulele-v1', JSON.stringify({ songs, chords, days, records: { 'do': { level: 4 } }, log, seedVersion: 1, timeRecords: {}, earRecords: {}, changes: {}, daily: {}, achievements: ach, freezes: 1, frozen: [], freezeWeeks: [] }));
+localStorage.setItem('mi-ukulele-v1', JSON.stringify({ songs, chords, days, records: { 'do': { level: 4 } }, log, seedVersion: 1, timeRecords: {}, earRecords: {}, changes: {}, daily: {}, course: Object.fromEntries(['1-1', '1-2', '1-3'].map((k, i) => [k, now - (6 - i) * DAY])), achievements: ach, freezes: 1, frozen: [], freezeWeeks: [] }));
 localStorage.setItem('mi-ukulele-bienvenida', '1');
-localStorage.setItem('mi-ukulele-modo', P.get('modo') || 'oscuro');
+localStorage.setItem('mi-ukulele-modo', P.get('modo') || 'claro');
 localStorage.setItem('mi-ukulele-idioma', EN ? 'en' : 'es');
-if (location.hash.startsWith('#telefonos')) {
+const press = (f, find, times, wait) => { f.onload = () => { let n = 0; const go = () => { find(f.contentDocument)?.click(); if (++n < times) setTimeout(go, wait); }; setTimeout(go, wait); }; };
+if (/^#(mapa|leccion)/.test(location.hash)) {
+  // el mapa de las islas, o una lección ya empezada (#leccion:1-3:2 = la 1-3 después de 2 toques)
+  const [, id, taps] = location.hash.split(':'), f = document.createElement('iframe');
+  document.write('<style>body{margin:0}iframe{display:block;width:100vw;height:100vh;border:0}</style><body></body>');
+  if (id && /^\d-\d$/.test(id)) press(f, d => d.querySelector('.les-foot button:not([hidden]), .les-foot a'), +taps || 1, 1200);
+  else press(f, d => [...d.querySelectorAll('.island-map button')].find(b => b.matches("[data-map]")), 1, 1200);
+  f.src = 'index.html#/' + (id ? 'leccion/' + id : 'inicio'); document.body.appendChild(f);
+} else if (location.hash.startsWith('#telefonos')) {
   // dos celulares lado a lado para el README
   const routes = location.hash.split(':').slice(1).filter(r => /^[\w/-]+$/.test(r)); // solo rutas de la app
-  document.write(`<style>body{margin:0;height:100vh;display:flex;gap:56px;align-items:center;justify-content:center;background:radial-gradient(circle at 30% 20%,#3a2a22,#140e0b 70%);font-family:sans-serif}
-    .ph{width:390px;height:844px;border-radius:52px;padding:12px;background:#0b0807;box-shadow:0 30px 80px rgba(0,0,0,.55),inset 0 0 0 2px #3b302a}
-    .ph iframe{width:100%;height:100%;border:0;border-radius:40px;background:#1d1612}</style><body></body>`);
+  document.write(`<style>body{margin:0;height:100vh;display:flex;gap:56px;align-items:center;justify-content:center;background:#8fdcec;font-family:sans-serif}
+    .ph{width:390px;height:844px;border-radius:52px;padding:12px;background:#12343b;box-shadow:0 24px 50px rgba(18,52,59,.35)}
+    .ph iframe{width:100%;height:100%;border:0;border-radius:40px;background:#fff}</style><body></body>`);
   for (const r of routes) { // los teléfonos se arman con nodos, sin meter la dirección en el HTML
     const ph = document.createElement('div'); ph.className = 'ph';
     const f = document.createElement('iframe'); f.src = 'index.html#/' + r;

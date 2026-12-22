@@ -1,11 +1,12 @@
 // Funciona sin internet. Al instalarse guarda toda la app; después, para cada archivo,
 // intenta la red (para tener lo más nuevo) y si tarda más de 3 s o no hay red, usa la copia.
-const VERSION = '1.4.0'; // la misma de js/version.js: al cambiarla, el teléfono baja la app nueva
+// En tu computadora espera más: así nunca mezcla archivos nuevos con copias viejas.
+const VERSION = '2.0.0'; // la misma de js/version.js: al cambiarla, el teléfono baja la app nueva
 const CACHE = 'mi-ukulele-' + VERSION;
 const SHELL = [
-  './', 'index.html', 'manifest.webmanifest', 'manifest.en.webmanifest', 'icon.svg', 'icon-maskable.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'css/app.css',
-  ...['app', 'audio', 'chords', 'cleanup', 'config', 'i18n', 'icons', 'listen', 'packs', 'seed', 'sheet', 'store', 'strum', 'tabs', 'tempo', 'theme', 'ui', 'voice', 'welcome', 'sync', 'version', 'whisper-worker', 'youtube', 'lang/es', 'lang/en'].map(f => `js/${f}.js`),
-  ...['chords', 'ear', 'game', 'home', 'songs', 'tuner'].map(f => `js/views/${f}.js`),
+  './', 'index.html', 'manifest.webmanifest', 'manifest.en.webmanifest', 'icon.svg', 'logo.svg', 'icon-maskable.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'css/app.css', 'css/curso.css', 'css/playa.css',
+  ...['app', 'audio', 'character', 'chords', 'cleanup', 'config', 'course', 'i18n', 'icons', 'islands', 'jam', 'shell', 'scenes', 'listen', 'packs', 'seed', 'sheet', 'store', 'strum', 'tabs', 'tempo', 'theme', 'ui', 'voice', 'welcome', 'sync', 'verified', 'seals', 'version', 'whisper-worker', 'youtube', 'lessons', 'lang/es', 'lang/en', 'lang/lessons.es', 'lang/lessons.en'].map(f => `js/${f}.js`),
+  ...['chords', 'ear', 'game', 'home', 'lesson', 'me', 'songs', 'tuner'].map(f => `js/views/${f}.js`),
 ];
 self.addEventListener('install', e => {
   self.skipWaiting();
@@ -17,7 +18,7 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Prom
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== location.origin || url.pathname.includes('/api/')) return;
-  const nav = req.mode === 'navigate';
+  const nav = req.mode === 'navigate' && /\/(index\.html)?$/.test(url.pathname); // solo la portada: otras páginas no pisan su copia
   // la página principal se guarda sin «?url=…» (compartir desde YouTube), así no se llena el caché
   const key = nav ? new URL('./', location.href).href : url.origin + url.pathname;
   e.respondWith((async () => {
@@ -26,7 +27,7 @@ self.addEventListener('fetch', e => {
       if (r.ok) cache.put(key, r.clone()); // un error del servidor no pisa la copia buena
       return r;
     });
-    const timeout = new Promise(res => setTimeout(res, 3000, null));
+    const timeout = new Promise(res => setTimeout(res, location.hostname === 'localhost' ? 20000 : 3000, null));
     const fromNet = await Promise.race([net.catch(() => null), timeout]);
     if (fromNet) return fromNet;
     const cached = await cache.match(key, { ignoreSearch: true });

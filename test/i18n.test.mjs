@@ -21,6 +21,15 @@ for (const k of ke) {
   if (vars(es[k]) !== vars(en[k])) errors.push(`variables distintas en ${k}: es {${vars(es[k])}} / en {${vars(en[k])}}`);
 }
 
+// las lecciones: las mismas en los dos idiomas, con un texto por paso
+globalThis.localStorage ??= { getItem: () => null, setItem() { } };
+const les = (await import('../js/lang/lessons.es.js')).default, len = (await import('../js/lang/lessons.en.js')).default, { LESSONS } = await import('../js/lessons.js');
+for (const id of Object.keys(LESSONS)) for (const [f, d] of [['es', les], ['en', len]]) {
+  const x = d[id], N = LESSONS[id].steps.length;
+  if (!x?.n || !x.d || !x.e || x.s?.length !== N) { errors.push(`lección ${id} en ${f}: textos ${x?.s?.length} de ${N} pasos`); continue; }
+  x.s.forEach((s, i) => { const k = LESSONS[id].steps[i][0], pair = ['strum', 'tab', 'play'].includes(k); if (Array.isArray(s) !== pair || (k !== 'tune' && !String(s).trim())) errors.push(`lección ${id} en ${f}, paso ${i + 1} (${k}): forma del texto`); });
+}
+
 const files = [];
 const walk = d => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) { if (f !== 'lang') walk(p); } else if (/\.(js|html)$/.test(f)) files.push(p); } };
 walk(join(root, 'js'));

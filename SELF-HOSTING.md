@@ -1,21 +1,21 @@
 **English** · [Español](SELF-HOSTING.es.md)
 
-# Host Ukulele Coach yourself
+# Host OpenUkulele yourself
 
 You don't need our link to use the app. It's plain HTML, CSS and JavaScript: no build step, no
 database of your own, no paid services. Pick the level you want:
 
 | | What you get | Time |
 | --- | --- | --- |
-| [1. Your copy on GitHub Pages](#1-your-copy-on-github-pages) | the whole app at `https://<you>.github.io/ukulele-coach/` | 5 min |
+| [1. Your copy on GitHub Pages](#1-your-copy-on-github-pages) | the whole app at `https://<you>.github.io/openukulele/` | 5 min |
 | [2. Your own bridge on Cloudflare](#2-your-own-bridge-on-cloudflare-free) | + video and chord sheet search, + sync between devices | 15 min |
 | [3. Only on your computer](#3-only-on-your-computer) | everything, with no internet hosting at all | 2 min |
 
 ## 1. Your copy on GitHub Pages
 
-1. Click **Fork** at the top of [the repository](https://github.com/Meleangel28/ukulele-coach).
+1. Click **Fork** at the top of [the repository](https://github.com/Meleangel28/openukulele).
 2. In your fork: **Settings → Pages → Build and deployment**: *Deploy from a branch*, branch `main`, folder `/ (root)`. Save.
-3. After a minute or two it's live at `https://<your-user>.github.io/ukulele-coach/`.
+3. After a minute or two it's live at `https://<your-user>.github.io/openukulele/`.
 
 Our bridge only answers our own address, so on your copy **video search, chord sheet search and sync
 won't work** until you publish your own bridge (step 2). Everything else does: tuner, chord books, games,
@@ -52,7 +52,7 @@ Then edit two files in `bridge/`:
 npx wrangler deploy                   # prints your bridge's address
 ```
 
-The tables (sync copies and song cards) are created by themselves the first time they're used. Finally, put your bridge's address in
+The tables (sync copies, song cards and opinions) are created by themselves the first time they're used. Finally, put your bridge's address in
 [`js/config.js`](js/config.js) (`BRIDGE`), commit and push.
 
 **What protects it:** it only answers the addresses in `ALLOWED`, limits requests per person per minute
@@ -63,8 +63,8 @@ keeps working with what's on each device.
 ## 3. Only on your computer
 
 ```bash
-git clone https://github.com/Meleangel28/ukulele-coach.git
-cd ukulele-coach
+git clone https://github.com/Meleangel28/openukulele.git
+cd openukulele
 python serve.py                       # open http://localhost:8790
 ```
 

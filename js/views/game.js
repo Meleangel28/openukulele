@@ -1,23 +1,23 @@
 import { findChord, diagramSVG } from '../chords.js';
 import { state, save, markPracticed, recordDetection, recordChange, today, rng, seedOf, checkAchievements } from '../store.js';
 import { startMic, stopMic, detectChord, sameSound, sens } from '../audio.js';
-import { sensHTML, bindSens } from '../listen.js';
+import { tabHead } from '../scenes.js';
+import { icon } from '../icons.js';
 import { toast, esc, keepAwake } from '../ui.js';
 import { PACKS, songPacks, hardPack, dailyPack, levelOf, packCard, packNameOf } from '../packs.js';
 import { t, tn, num, date } from '../i18n.js';
 import { renderEar } from './ear.js';
 
 // ---------- Pestaña "Juego": tres modos ----------
-const MODES = [['reloj', '⏱️', t('game.mode.reloj'), t('game.mode.relojShort')], ['oido', '👂', t('game.mode.oido'), t('game.mode.oidoShort')], ['reto', '📅', t('game.mode.reto'), t('game.mode.retoShort')]];
+const MODES = [['reloj', 'reloj', t('game.mode.relojShort')], ['oido', 'parlante', t('game.mode.oidoShort')], ['reto', 'diana', t('game.mode.retoShort')]];
 const LAST_MODE = 'mi-ukulele-juego';
 
 export function renderGame(el, mode, packId, memoria) {
   mode = MODES.some(m => m[0] === mode) ? mode : (localStorage.getItem(LAST_MODE) || 'reloj');
   localStorage.setItem(LAST_MODE, mode);
   el.innerHTML = `
-    <div class="game-head"><h2>${t('game.title')}</h2>
-      <nav class="game-modes">${MODES.map(([id, ic, label, short]) => `<a href="#/juego/${id}" class="${id === mode ? 'on' : ''}"><span>${ic}</span><em class="long">${label}</em><em class="short">${short}</em>${id === 'reto' && !state.daily[today()] ? '<i class="dotnew"></i>' : ''}</a>`).join('')}</nav>
-    </div>
+    ${tabHead('juego', t('game.title'))}
+    <nav class="pestanas">${MODES.map(([id, ic, label]) => `<a href="#/juego/${id}" class="${id === mode ? 'on' : ''}">${icon(ic)}${label}${id === 'reto' && !state.daily[today()] ? '<i class="dotnew"></i>' : ''}</a>`).join('')}</nav>
     <div id="gameBody"></div>`;
   const body = el.querySelector('#gameBody');
   if (mode === 'oido') return renderEar(body, packId);
@@ -51,7 +51,7 @@ function renderRush(el, { packId, memoria, daily }) {
 
   const badgeFor = id => {
     const n = levelOf(state.timeRecords[id]), m = levelOf(state.timeRecords[id + ':memoria']);
-    return (n ? `<span title="${t('game.badge.levelTitle')}">${t('game.badge.level', { n })}</span>` : '') + (m ? `<span title="${t('game.badge.memoTitle')}">🧠 ${m}</span>` : '');
+    return (n ? `<span title="${t('game.badge.levelTitle')}">${t('game.badge.level', { n })}</span>` : '') + (m ? `<span title="${t('game.badge.memoTitle')}">${icon('memoria')} ${m}</span>` : '');
   };
   const grid = list => `<div class="rush-packs">${list.map(p => packCard(p, p.id === pack.id, badgeFor(p.id))).join('')}</div>`;
 
@@ -66,23 +66,19 @@ function renderRush(el, { packId, memoria, daily }) {
       <p class="muted small">${t('game.rush.intro', { start: START, per: PER_LEVEL, skip: SKIP })}</p>
       ${grid(PACKS)}
       ${songs.length ? `<h4 class="rush-sub">${t('game.rush.songs')}</h4>${grid(songs)}` : ''}
-      <h4 class="rush-sub">${t('game.rush.improve')}</h4>
-      ${hard ? grid([hard]) + `<p class="small muted hard-note">${t('game.rush.hardNote', { list: hard.pairs.map(p => `<b>${esc(p.from)} → ${esc(p.to)}</b> ${fmtS(p.avg)} s`).join(' · ') })}</p>`
-      : `<p class="small muted hard-note">${t('game.rush.hardEmpty')}</p>`}
-`;
+      ${hard ? `<h4 class="rush-sub">${t('game.rush.improve')}</h4>${grid([hard])}` : ''}`;
 
   el.innerHTML = `
     <div class="card rush" data-stage="setup">
       <div class="rush-setup">
         ${setupHTML}
-        <div class="rush-opts">${daily ? '' : `<label class="small memo"><input type="checkbox" id="hide" ${hide ? 'checked' : ''}> ${t('game.memo')}</label>`}${sensHTML()}</div>
+        <div class="rush-opts">${daily ? '' : `<label class="small memo"><input type="checkbox" id="hide" ${hide ? 'checked' : ''}> ${t('game.memo')}</label>`}</div>
         <div class="rush-foot">
         <div class="rush-best small muted" id="best"></div>
         <div class="rush-gos">
-          ${daily ? `<button class="btn big" id="practice" title="${t('game.practiceTitle')}">${t('game.practiceBtn')}</button>` : ''}
-          <button class="btn primary big rush-go" id="go">${t('game.play')}</button>
+          ${daily ? `<button class="les-skip" id="practice" title="${t('game.practiceTitle')}">${t('game.practiceBtn')}</button>` : ''}
+          <button class="go-btn" id="go">${t('game.play')}</button>
         </div>
-        ${daily ? `<p class="small muted practice-note">${t('game.practiceNote')}</p>` : ''}
         </div>
       </div>
       <div class="rush-play">
@@ -114,18 +110,18 @@ function renderRush(el, { packId, memoria, daily }) {
         </div>
       </div>
     </div>
-    ${daily ? `<div class="card"><h3 style="margin-top:0">${t('game.dailyRecs')}</h3><div id="recs"></div></div>` : `<div class="card"><h3 style="margin-top:0">${t('game.recs')}</h3><div id="recs"></div></div>`}`;
+    <details class="pliego"><summary>${daily ? t('game.dailyRecs') : t('game.recs')}${icon('flecha')}</summary><div id="recs"></div></details>`;
 
   const $ = s => el.querySelector(s);
   const root = $('.rush');
-  const stage = s => root.dataset.stage = s;
+  const stage = s => { root.dataset.stage = s; el.parentNode.classList.toggle('jugando', s === 'play'); if (s !== 'setup') scrollTo(0, 0); };
   const savePrefs = () => { if (!daily) localStorage.setItem(PREFS, JSON.stringify({ pack: pack.id, hide })); };
   const showBest = () => {
     if (daily) {
       const d = done();
       $('#dailyRes').innerHTML = d ? `<div class="daily-done">${t('game.daily.done', { score: fmtN(d.score), level: d.level, hits: d.hits })}</div>` : '';
       $('#go').textContent = d ? t('game.daily.playPractice') : t('game.daily.play');
-      $('#practice').hidden = !!d; el.querySelector('.practice-note').hidden = !!d;
+      $('#practice').hidden = !!d;
       $('#best').textContent = '';
       return;
     }
@@ -136,7 +132,7 @@ function renderRush(el, { packId, memoria, daily }) {
     if (daily) {
       const rows = Object.entries(state.daily).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 14);
       $('#recs').innerHTML = rows.length ? `<div class="tablewrap"><table class="records"><tr><th>${t('game.th.day')}</th><th>${t('game.th.group')}</th><th>${t('game.th.level')}</th><th>${t('game.th.points')}</th><th>${t('game.th.chords')}</th></tr>
-        ${rows.map(([d, r]) => `<tr><td>${date(d + 'T12:00:00', { weekday: 'short', day: 'numeric', month: 'short' })}</td><td>${esc(packNameOf(r.packId, r.pack))}</td><td>⭐ ${r.level}</td><td><b>${fmtN(r.score)}</b></td><td>${r.hits}</td></tr>`).join('')}</table></div>`
+        ${rows.map(([d, r]) => `<tr><td>${date(d + 'T12:00:00', { weekday: 'short', day: 'numeric', month: 'short' })}</td><td>${esc(packNameOf(r.packId, r.pack))}</td><td>${r.level}</td><td><b>${fmtN(r.score)}</b></td><td>${r.hits}</td></tr>`).join('')}</table></div>`
         : `<p class="muted small">${t('game.daily.none')}</p>`;
       return;
     }
@@ -145,14 +141,14 @@ function renderRush(el, { packId, memoria, daily }) {
       return { name: (p ? p.name : id.startsWith('song-') ? t('game.song') : id) + (m ? t('game.best.memo') : ''), ...r };
     }).sort((a, b) => levelOf(b) - levelOf(a) || b.best - a.best);
     $('#recs').innerHTML = rows.length ? `<div class="tablewrap"><table class="records"><tr><th>${t('game.th.group')}</th><th>${t('game.th.level')}</th><th>${t('game.th.record')}</th><th>${t('game.th.chords')}</th><th>${t('game.th.last')}</th><th>${t('game.th.tries')}</th></tr>
-      ${rows.map(r => `<tr><td>${esc(r.name)}</td><td>⭐ ${levelOf(r)}</td><td><b>${fmtN(r.best)}</b></td><td>${r.chords}</td><td>${fmtN(r.last)}</td><td>${r.tries}</td></tr>`).join('')}</table></div>`
+      ${rows.map(r => `<tr><td>${esc(r.name)}</td><td>${levelOf(r)}</td><td><b>${fmtN(r.best)}</b></td><td>${r.chords}</td><td>${fmtN(r.last)}</td><td>${r.tries}</td></tr>`).join('')}</table></div>`
       : `<p class="muted small">${t('game.recs.none')}</p>`;
   };
   const paintBadges = () => el.querySelectorAll('[data-lvl]').forEach(b => {
     b.innerHTML = badgeFor(b.dataset.lvl);
     b.closest('.rush-pack').classList.toggle('done', !!b.innerHTML);
   });
-  showBest(); showRecs(); paintBadges(); bindSens(el);
+  showBest(); showRecs(); paintBadges();
 
   el.querySelectorAll('[data-pack]').forEach(b => b.onclick = () => {
     pack = packs.find(p => p.id === b.dataset.pack);

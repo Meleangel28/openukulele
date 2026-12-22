@@ -5,10 +5,23 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.0.0 · 22 de diciembre de 2026
+
+- **Nombre nuevo: OpenUkulele** (antes Ukulele Coach), con logo nuevo. La app ahora vive en
+  <https://meleangel28.github.io/openukulele/>. Tu progreso sigue en tu navegador: no hay nada que mover.
+- **Un curso guiado**: 36 lecciones en 6 islas, de tus dos primeros acordes a un concierto, con el micrófono escuchando
+  acordes, rasgueo, notas sueltas y tablatura.
+- **Toda la app con otra cara**: un archipiélago que recorres, en el teléfono y en la computadora, de día y de noche.
+- **Tu personaje**: eliges sus colores y toca contigo cuando el micrófono oye tu ukulele.
+- **Afinador**: una canoa muestra si la cuerda está floja o apretada, y recuerda cuándo afinaste por última vez.
+- **Canciones verificadas**: una lista de canciones revisadas tocándolas completas, y una forma de decir si te cuadran.
+- **Canciones**: el video más grande al lado de la letra y siempre a la vista, tiempos de 0,1 s y estrellas más claras.
+- Los acordes en español llevan su símbolo, como *Do (C)*, y los sonidos son de cuerdas de nailon.
+
 ## 1.4.0 · 21 de diciembre de 2026
 
 - **Atajos de teclado en el modo escenario**, de [@dharamdan01](https://github.com/dharamdan01) en
-  [#5](https://github.com/Meleangel28/ukulele-coach/pull/5), el primer aporte de otra persona al proyecto:
+  [#5](https://github.com/Meleangel28/openukulele/pull/5), el primer aporte de otra persona al proyecto:
   `+`/`-` cambian el tamaño de la letra, `D` cambia entre Toda y Desplazar, `V` muestra u oculta el video
   (además de `Espacio` y `Esc`). La ayuda de cada botón dice su tecla. Sirve con un pedal Bluetooth para pasar páginas.
 - Los atajos no se activan con Ctrl, Alt o Cmd apretados, así siguen funcionando los del navegador
@@ -59,7 +72,7 @@ Arreglos de seguridad encontrados por la revisión de código de CodeQL:
 
 ## 1.2.0 · 19 de diciembre de 2026
 
-- **Imprimir una canción** ([#3](https://github.com/Meleangel28/ukulele-coach/issues/3)): *Ajustes → Página → Imprimir*,
+- **Imprimir una canción** ([#3](https://github.com/Meleangel28/openukulele/issues/3)): *Ajustes → Página → Imprimir*,
   o Ctrl+P en una canción, da una hoja limpia en blanco y negro con el nombre, el artista, la letra y
   los acordes. Una línea nunca queda partida entre dos páginas.
 

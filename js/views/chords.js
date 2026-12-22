@@ -1,7 +1,9 @@
-import { CHORDS, BOOKS, diagramSVG, findChord, noteNames, STRINGS } from '../chords.js';
-import { chordInfo, CHORD_STATUS_LABEL, recordDetection, state, songChords, unlockSuggestions } from '../store.js';
+import { CHORDS, BOOKS, diagramSVG, findChord, STRINGS } from '../chords.js';
+import { chordInfo, CHORD_DAYS, CHORD_STATUS_LABEL, recordDetection, state, songChords, unlockSuggestions } from '../store.js';
 import { playTone, midiToFreq } from '../audio.js';
-import { createListener, sensHTML, bindSens } from '../listen.js';
+import { createListener } from '../listen.js';
+import { tabHead } from '../scenes.js';
+import { FINGERS, fingerText } from '../course.js';
 import { esc, refresh, keepAwake } from '../ui.js';
 import { icon } from '../icons.js';
 import { t, tn, num } from '../i18n.js';
@@ -14,9 +16,17 @@ export const ago = ms => {
 };
 const metaText = name => {
   const r = state.chords[name];
-  if (!r) return '&nbsp;';
+  if (!r) return '';
   const n = r.detected || 0;
-  return `${tn('chordsView.times', n)} · ${ago(r.lastDetected || r.last)}`;
+  const { status, done } = chordInfo(name);
+  return `${tn('chordsView.times', n)} · ${ago(r.lastDetected || r.last)}${status === 'learning' ? `<b>${t('chordsView.daysDone', { n: done, max: CHORD_DAYS })}</b>` : ''}`;
+};
+// qué falta para dominarlo: no son más veces, son más días
+const goalText = name => {
+  const i = chordInfo(name);
+  if (i.status === 'never') return t('chordsView.goal', { max: CHORD_DAYS });
+  if (i.status !== 'learning') return '';
+  return t('chordsView.goal', { max: CHORD_DAYS }) + ' ' + (i.today ? tn('chordsView.goalLeft', i.left) : t('chordsView.goalToday'));
 };
 export function flash(node) {
   if (!node) return;
@@ -31,19 +41,10 @@ export function renderChordBooks(el, openName = null) {
   if (pre) book = pre.book;
 
   el.innerHTML = `
-    <h2>${t('chordsView.title')}</h2>
-    <div class="listen-bar sticky">
-      <span class="last-heard" id="lastHeard" title="${t('chordsView.lastHeardTitle')}"></span>
-      <span class="mic-state" id="micState"><span class="dot"></span><span id="micLabel">${t('chordsView.micStarting')}</span></span>
-      <span class="heard-now" id="heardNow"></span>
-      <span class="meter"><i id="lvl"></i></span>
-      <button class="btn" id="retry" hidden>${icon('mic')} ${t('chordsView.micRetry')}</button>
-      ${sensHTML()}
-    </div>
-    <div class="legend" id="legend"></div>
+    ${tabHead('acordes', t('chordsView.title'))}
+    <p class="oye" id="micState" aria-live="polite"><i class="dot"></i><span id="micLabel">${t('chordsView.micStarting')}</span><button class="btn" id="retry" hidden>${icon('mic')} ${t('chordsView.micRetry')}</button></p>
+    <nav class="pestanas">${BOOKS.map(b => `<button class="${book === b.id ? 'on' : ''}" aria-pressed="${book === b.id}" data-b="${b.id}">${b.title.replace(/^.*· /, '')}<small data-bc="${b.id}"></small></button>`).join('')}</nav>
     <div id="unlock"></div>
-    <div class="books">${BOOKS.map(b => `<button class="btn ${book === b.id ? 'on' : ''}" data-b="${b.id}">${b.title} · <span data-bc="${b.id}"></span></button>`).join('')}</div>
-    <p class="muted small">${BOOKS.find(b => b.id === book).desc} ${t('chordsView.masteredNote')}</p>
     <div class="chord-grid" id="grid">
       ${CHORDS.filter(c => c.book === book).map(c => `
         <button class="chord-card" data-c="${esc(c.name)}" aria-expanded="false">
@@ -55,7 +56,6 @@ export function renderChordBooks(el, openName = null) {
 
   const $ = s => el.querySelector(s);
   const grid = $('#grid');
-  bindSens(el);
   let openChord = null, lastEvent = performance.now(); // para medir cuánto tardas en cambiar al acorde
   const cardOf = name => grid.querySelector(`[data-c="${CSS.escape(name)}"]`);
 
@@ -65,18 +65,16 @@ export function renderChordBooks(el, openName = null) {
     if (!card) return;
     const st = chordInfo(name).status;
     const pill = card.querySelector('[data-pill]');
-    pill.className = 'pill cs-' + st; pill.textContent = CHORD_STATUS_LABEL[st];
+    pill.className = 'pill cs-' + st; pill.textContent = st === 'never' ? '' : CHORD_STATUS_LABEL[st];
     card.querySelector('[data-meta]').innerHTML = metaText(name);
   };
   const paintSummary = () => {
-    const sts = CHORDS.map(c => chordInfo(c.name).status);
-    $('#legend').innerHTML = ['mastered', 'learning', 'rusty', 'never'].map(k => `<span class="pill cs-${k}">${CHORD_STATUS_LABEL[k]}: ${sts.filter(s => s === k).length}</span>`).join('');
     BOOKS.forEach(b => {
       const inBook = CHORDS.filter(c => c.book === b.id);
       el.querySelector(`[data-bc="${b.id}"]`).textContent = `${inBook.filter(c => chordInfo(c.name).status === 'mastered').length}/${inBook.length}`;
     });
-    const unlock = unlockSuggestions().slice(0, 3);
-    $('#unlock').innerHTML = unlock.length ? `<div class="card small">${unlock.map(([c, songs]) => t('chordsView.unlock', { chord: c, songs: songs.map(esc).join(', ') })).join('<br>')}</div>` : '';
+    const unlock = unlockSuggestions().slice(0, 1);
+    $('#unlock').innerHTML = unlock.length ? `<p>${unlock.map(([c, songs]) => t('chordsView.unlock', { chord: c, songs: songs.map(esc).join(', ') })).join('<br>')}</p>` : '';
   };
   CHORDS.filter(c => c.book === book).forEach(c => paintCard(c.name));
   paintSummary();
@@ -87,13 +85,11 @@ export function renderChordBooks(el, openName = null) {
 
   // ---- panel de práctica (acordeón) ----
   const statsHTML = name => {
-    const i = chordInfo(name), r = i.rec;
-    const learning = !r || i.status === 'learning';
+    const r = chordInfo(name).rec;
     return `
       <div><b>${r?.detected || 0}</b>${t('chordsView.stat.detected')}</div>
       <div><b>${r?.bestMs ? num(r.bestMs / 1000, 1) + ' s' : '—'}</b>${t('chordsView.stat.fastest')}</div>
-      <div><b>${r ? ago(r.lastDetected || r.last) : '—'}</b>${t('chordsView.stat.last')}</div>
-      <div><b>${learning ? tn('chordsView.stat.days', Math.max(1, 3 - (r?.good || 0))) : `${r.interval} d`}</b>${learning ? t('chordsView.stat.toMaster') : t('chordsView.stat.nextReview')}</div>`;
+      <div><b>${r ? ago(r.lastDetected || r.last) : '—'}</b>${t('chordsView.stat.last')}</div>`;
   };
   function closePanel() {
     grid.querySelector('.chord-panel')?.remove();
@@ -119,13 +115,14 @@ export function renderChordBooks(el, openName = null) {
         <div class="cp-info">
           <div class="row"><h3 class="cp-title">${chord.name}</h3><span class="pill cs-${st}" id="cpPill">${CHORD_STATUS_LABEL[st]}</span><span class="spacer"></span>
             <button class="btn ghost" id="cpClose" aria-label="${t('chordsView.close')}">${icon('cerrar')}</button></div>
-          <div class="cp-stats" id="cpStats">${statsHTML(chord.name)}</div>
-          <div class="small muted">${t('chordsView.notes', { notes: noteNames(chord).join(' · '), frets: chord.frets.join(' ') })}</div>
-          <p class="cp-msg" id="cpMsg">${t('chordsView.cpMsg')}</p>
+          ${FINGERS[chord.name] ? `<p class="cp-hint">${fingerText(chord.name)}</p>` : ''}
+          <p class="cp-msg" id="cpMsg" aria-live="polite">${t('chordsView.cpMsg')}</p>
+          <p class="cp-goal" id="cpGoal">${goalText(chord.name)}</p>
           <div class="row">
             <button class="btn" id="hear">${icon('parlante')} ${t('chordsView.hear')}</button>
-            ${songs.map(s => `<a class="btn ghost" href="#/cancion/${s.id}">${icon('canciones')} ${esc(s.title)}</a>`).join('')}
+            ${songs.slice(0, 3).map(s => `<a class="btn ghost" href="#/cancion/${s.id}">${icon('canciones')} ${esc(s.title)}</a>`).join('')}
           </div>
+          <div class="cp-stats" id="cpStats">${statsHTML(chord.name)}</div>
         </div>
       </div>`);
     const panel = grid.querySelector('#panel');
@@ -156,10 +153,6 @@ export function renderChordBooks(el, openName = null) {
   // solo escucha los acordes del libro abierto: así D y «D (alto)», que suenan igual, no se confunden
   const listener = createListener({
     candidates: CHORDS.filter(c => c.book === book),
-    onFrame: ({ level, chord, muted }) => {
-      $('#lvl').style.width = Math.min(100, level * 1500) + '%';
-      $('#heardNow').textContent = muted || !chord ? '' : chord.name;
-    },
     onChord: (chord, now) => {
       const isTarget = openChord?.name === chord.name;
       const ms = now - lastEvent; lastEvent = now;
@@ -168,13 +161,13 @@ export function renderChordBooks(el, openName = null) {
       const card = cardOf(chord.name);
       flash(card);
       { const n = chordInfo(chord.name).rec?.detected || 1; $('#micLabel').textContent = tn('chordsView.heardTimes', n, { chord: chord.name }); }
-      const lh = $('#lastHeard');
-      lh.innerHTML = `${diagramSVG(chord, 54)}<b>${esc(chord.name)}</b>`;
-      lh.classList.remove('pop'); void lh.offsetWidth; lh.classList.add('pop');
+      const say = $('#plSay'), post = say.parentNode; say.textContent = chord.name; say.classList.toggle('long', chord.name.length > 4);
+      post.classList.remove('pop'); void post.offsetWidth; post.classList.add('pop');
       const p = grid.querySelector('#panel');
       if (openChord && p) {
         p.querySelector('#cpStats').innerHTML = statsHTML(openChord.name);
         const st = chordInfo(openChord.name).status;
+        p.querySelector('#cpGoal').textContent = goalText(openChord.name);
         p.querySelector('#cpPill').className = 'pill cs-' + st; p.querySelector('#cpPill').textContent = CHORD_STATUS_LABEL[st];
         if (isTarget) { p.querySelector('#cpMsg').textContent = t('chordsView.recognized', { chord: chord.name }) + (ms < 15000 ? ' ' + t('chordsView.changeIn', { s: num(ms / 1000, 1) }) : '') + ' ' + t('chordsView.tryAgain'); flash(p); }
         else p.querySelector('#cpMsg').textContent = t('chordsView.wrongChord', { chord: chord.name, target: openChord.name });
@@ -182,7 +175,7 @@ export function renderChordBooks(el, openName = null) {
     },
   });
   if (pre) openPanel(pre.name);
-  const micState = (txt, cls) => { $('#micLabel').textContent = txt; $('#micState').className = 'mic-state ' + cls; };
+  const micState = (txt, cls) => { $('#micLabel').textContent = txt; $('#micState').className = 'oye ' + cls; };
   async function start() {
     try { await listener.start(); micState(t('chordsView.listening', { n: book }), 'on'); $('#retry').hidden = true; }
     catch { micState(t('chordsView.micDenied'), 'off'); $('#retry').hidden = false; }

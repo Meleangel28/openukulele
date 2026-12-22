@@ -109,6 +109,16 @@ export async function sendVerified(ficha) {
   } catch { return null; }
 }
 
+// Lo que otras personas dicen de una canción verificada (bridge/opinions.js). Solo viaja la respuesta.
+export async function opinions(id, fp, mine) {
+  if (!bridgeURL()) return null;
+  try {
+    const r = await fetch(`${bridgeURL()}/api/opinion` + (mine ? '' : `?id=${id}&fp=${fp}`),
+      mine ? { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, fp, ...mine }) } : { cache: 'no-store' });
+    return r.ok ? await r.json() : null;
+  } catch { return null; }
+}
+
 // Busca la canción y ordena los resultados por parecido con título y artista.
 export async function searchTabs(title, artist = '') {
   // el buscador del sitio solo entiende el título (con el artista no devuelve nada)
@@ -132,7 +142,7 @@ export async function findSheet(song, { onStep, video } = {}) {
   const { tidySheet } = await import('./cleanup.js');
   const { fetchSyncedAll } = await import('./sheet.js');
   const artist = (song.artists || [])[0] || '';
-  const lrcP = fetchSyncedAll(song.title, artist).then(l => l[0]?.lrc || null).catch(() => null);
+  const lrcP = fetchSyncedAll(song.title, artist).then(l => l.map(x => x.lrc).filter(Boolean)).catch(() => null);
   const prepare = async url => { const t = await fetchTab(url); return { url, ...(await tidySheet(t.text, song.title, artist, await lrcP)) }; };
   if (song.tabUrl && /ukulele-tabs\.com/.test(song.tabUrl)) return prepare(song.tabUrl);
   // el cifrado que otras personas ya usaron con este mismo video

@@ -233,36 +233,41 @@ const contain = (a, b) => {
   return A.length ? A.filter(w => B.has(w)).length / A.length : 0;
 };
 export function alignTimes(lines, lrc) {
-  const times = {};
-  let j = 0, lastK = -1;
-  for (const ln of lines) {
-    const nw = norm(ln.lyric).split(' ').filter(Boolean).length;
-    let best = -1, bestS = 0.34;
-    for (let k = Math.max(0, j - 1); k < Math.min(lrc.length, j + 8); k++) {
-      let s = similarity(ln.lyric, lrc[k].text);
-      if (nw >= 3) s = Math.max(s, contain(ln.lyric, lrc[k].text) * 0.85); // tu línea es un pedazo de la de LRCLIB
-      if (k === lastK) s -= 0.05; // repetir la misma solo si de verdad es la otra mitad
-      if (s > bestS) { bestS = s; best = k; }
+  const times = {}, N = lines.length, K = lrc.length;
+  const words = lines.map(l => norm(l.lyric).split(' ').filter(Boolean).length);
+  // tu línea puede ser un pedazo de la de LRCLIB
+  const S = lines.map((l, i) => lrc.map(x => { const s = similarity(l.lyric, x.text); return words[i] >= 3 ? Math.max(s, contain(l.lyric, x.text) * 0.85) : s; }));
+  // 1) el mejor emparejamiento de toda la canción sin devolverse en el tiempo. M: la línea i va con k;
+  //    F: lo mejor hasta ahí. La misma k puede servir para dos líneas seguidas (dos mitades).
+  const F = Array.from({ length: N + 1 }, () => new Float64Array(K + 1)), M = F.map(() => new Float64Array(K + 1).fill(-1));
+  const half = (i, k) => i > 1 && S[i - 2][k - 1] > 0.6 && S[i - 1][k - 1] > 0.6 ? M[i - 1][k] - 0.05 : -1;
+  for (let i = 1; i <= N; i++) for (let k = 1; k <= K; k++) {
+    const w = S[i - 1][k - 1] - 0.34;
+    if (w > 0) M[i][k] = w + Math.max(F[i - 1][k - 1], half(i, k));
+    F[i][k] = Math.max(F[i][k - 1], F[i - 1][k], M[i][k]);
+  }
+  const at = Array(N).fill(-1), used = new Set();
+  for (let i = N, k = K, two = false; i > 0 && k > 0;) {
+    if (!two) { if (F[i][k] === F[i][k - 1]) { k--; continue; } if (F[i][k] === F[i - 1][k]) { i--; continue; } }
+    at[i - 1] = k - 1; used.add(k - 1);
+    two = half(i, k) > F[i - 1][k - 1]; i--; if (!two) k--;
+  }
+  // 2) lo que quedó suelto: el cifrado puede tener otro orden (el coro primero). Una línea ya usada no
+  //    se repite: si no, el último coro saltaría al primero.
+  for (let i = 0; i < N; i++) {
+    if (at[i] >= 0 || words[i] < 2) continue;
+    let gS = 0.6; for (let k = 0; k < K; k++) if (!used.has(k) && S[i][k] > gS) { gS = S[i][k]; at[i] = k; }
+    if (at[i] >= 0) used.add(at[i]);
+  }
+  let lastK = -1;
+  for (let i = 0; i < N; i++) {
+    const k = at[i]; if (k < 0) continue;
+    let t = lrc[k].t;
+    if (k === lastK) { // segunda mitad: avanza según dónde empieza tu pedazo dentro de la línea
+      const ws = norm(lrc[k].text).split(' '), pos = Math.max(0, ws.indexOf(norm(lines[i].lyric).split(' ')[0])) / Math.max(ws.length, 1);
+      t = +(t + ((lrc[k + 1]?.t ?? t + 4) - t) * pos).toFixed(2);
     }
-    // no está cerca: el cifrado puede tener otro orden (el coro primero); búscala en toda la canción
-    if (best < 0 && nw >= 2) {
-      let gS = 0.6;
-      for (let k = 0; k < lrc.length; k++) {
-        if (k >= j - 1 && k < j + 8) continue;
-        const s = Math.max(similarity(ln.lyric, lrc[k].text), nw >= 3 ? contain(ln.lyric, lrc[k].text) * 0.85 : 0);
-        if (s > gS) { gS = s; best = k; }
-      }
-    }
-    if (best < 0) continue;
-    let t = lrc[best].t;
-    if (best === lastK) {
-      // segunda mitad: avanza según dónde empieza tu pedazo dentro de la línea
-      const words = norm(lrc[best].text).split(' '), first = norm(ln.lyric).split(' ')[0];
-      const pos = Math.max(0, words.indexOf(first)) / Math.max(words.length, 1);
-      const end = lrc[best + 1]?.t ?? t + 4;
-      t = +(t + (end - t) * pos).toFixed(2);
-    }
-    times[ln.idx] = t; j = best + 1; lastK = best;
+    times[lines[i].idx] = t; lastK = k;
   }
   return times;
 }

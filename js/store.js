@@ -19,7 +19,7 @@ export const statusLabel = id => STATUSES.find(s => s.id === id)?.label || id;
 function fresh() {
   return {
     songs: structuredClone(SEED_SONGS), chords: {}, days: [], records: {}, log: [], seedVersion: SEED_VERSION,
-    timeRecords: {}, earRecords: {}, changes: {}, daily: {}, achievements: {}, freezes: 0, frozen: [], freezeWeeks: [],
+    timeRecords: {}, earRecords: {}, changes: {}, daily: {}, course: {}, achievements: {}, freezes: 0, frozen: [], freezeWeeks: [],
   };
 }
 
@@ -44,7 +44,7 @@ function migrate(st) {
     const mine = st.songs.find(x => x.id === seed.id);
     if (!mine) continue;
     for (const k of ['youtube', 'tabUrl', 'sheet', 'notes']) if (!mine[k] && seed[k]) mine[k] = seed[k];
-    // la primera versión traía el video en vivo de Prometiste; el tuyo de Notion es el tutorial
+    // la primera versión traía el video en vivo; el correcto es el tutorial
     if (mine.id === 'prometiste' && /lMi4QmNHSDg/.test(mine.youtube || '')) { mine.youtube = seed.youtube; mine.offset = 0; }
   }
   st.seedVersion = SEED_VERSION;
@@ -79,6 +79,11 @@ export const today = () => ymd(new Date());
 const dayBefore = (s, n = 1) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - n); return ymd(d); };
 // semana de lunes a domingo: el lunes de esa semana identifica la semana
 const weekOf = s => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return ymd(d); };
+
+// ---------- Afinación ----------
+// cuándo quedaron afinadas las 4 cuerdas por última vez (antes solo se anotaba en el registro)
+export const lastTuned = () => state.tuned || state.log.findLast?.(x => x.what === 'afinó')?.at || 0;
+export function markTuned() { state.tuned = Date.now(); markPracticed(0, 'afinó'); }
 
 // ---------- Racha ----------
 export function markPracticed(minutes = 0, what = '') {
@@ -137,15 +142,17 @@ export function announce(a) { window.dispatchEvent(new CustomEvent('anuncio', { 
 
 // ---------- Acordes: repaso espaciado ----------
 // Estados: never (nunca tocado), learning (aprendiendo), mastered (dominado), rusty (oxidándose)
+export const CHORD_DAYS = 3; // días distintos en que el micrófono lo reconoce para darlo por dominado
 export function chordInfo(name) {
   const r = state.chords[name];
   if (!r) return { status: 'never', rec: null, days: null };
   const days = Math.floor((Date.now() - r.last) / DAY);
   let status;
-  if (r.good < 3 || r.streakGood === 0) status = 'learning';
+  if (r.good < CHORD_DAYS || r.streakGood === 0) status = 'learning';
   else if (days > r.interval) status = 'rusty';
   else status = 'mastered';
-  return { status, rec: r, days };
+  const left = status === 'learning' ? Math.max(1, CHORD_DAYS - r.good) : 0; // días que faltan
+  return { status, rec: r, days, left, done: CHORD_DAYS - left, today: r.reviewDay === today() };
 }
 export const CHORD_STATUS_LABEL = { never: t('store.chord.never'), learning: t('store.chord.learning'), mastered: t('store.chord.mastered'), rusty: t('store.chord.rusty') };
 
@@ -207,7 +214,7 @@ export function songStars(song) {
   const dirty = cs.filter(c => !clean.includes(c));
   const steps = [
     { title: t('store.star.played.title'), done: (song.fullPlays || 0) >= 1 || days.length >= 1, text: t('store.star.played.text'), have: t('store.star.played.have') },
-    { title: t('store.star.clean.title'), done: cs.length > 0 && !dirty.length, text: t('store.star.clean.text', { n: STAR_CLEAN }), have: cs.length ? t('store.star.clean.have', { clean: clean.length, total: cs.length }) + (dirty.length ? t('store.star.clean.missing', { list: dirty.slice(0, 4).join(', ') }) : '') : t('store.star.needSheet') },
+    { title: t('store.star.clean.title'), done: cs.length > 0 && !dirty.length, text: t('store.star.clean.text', { n: STAR_CLEAN }) + (clean.length && dirty.length ? ' ' + t('store.star.clean.missing', { list: dirty.slice(0, 4).join(', ') }) : ''), have: cs.length ? t('store.star.clean.have', { clean: clean.length, total: cs.length }) : t('store.star.needSheet') },
     { title: t('store.star.fast.title'), done: can && lv(id) >= STAR_LEVEL, text: t('store.star.fast.text', { n: STAR_LEVEL }), have: can ? t('store.star.level', { n: lv(id) || 0 }) : t('store.star.needSheet'), href: can ? `#/juego/reloj/${id}` : '' },
     { title: t('store.star.memory.title'), done: can && lv(id + ':memoria') >= STAR_LEVEL, text: t('store.star.memory.text', { n: STAR_LEVEL }), have: can ? t('store.star.level', { n: lv(id + ':memoria') || 0 }) : t('store.star.needSheet'), href: can ? `#/juego/reloj/${id}/memoria` : '' },
     { title: t('store.star.mastered.title'), done: days.length >= STAR_DAYS && span >= STAR_SPAN, text: t('store.star.mastered.text', { days: STAR_DAYS, span: STAR_SPAN }), have: t('store.star.mastered.have', { n: Math.min(days.length, STAR_DAYS), total: STAR_DAYS }) + (days.length ? t('store.star.mastered.span', { span, total: STAR_SPAN }) : '') },
@@ -254,6 +261,7 @@ const bookDone = b => CHORDS.filter(c => c.book === b).every(c => chordInfo(c.na
 const totalDetected = s => Object.values(s.chords).reduce((a, r) => a + (r.detected || 0), 0);
 const hourIn = (s, test) => s.log.some(e => test(new Date(e.at).getHours()));
 // De más fácil a más difícil: así se ven en Hoy (los ganados van primero).
+const isleDone = (s, n) => [1, 2, 3, 4, 5, 6].every(k => s.course?.[`${n}-${k}`]);
 export const ACHIEVEMENTS = [
   { id: 'primer-acorde', icon: '🎸', title: t('store.ach.primer-acorde.title'), text: t('store.ach.primer-acorde.text'), test: s => Object.values(s.chords).some(r => r.detected) },
   { id: 'reto-1', icon: '📅', title: t('store.ach.reto-1.title'), text: t('store.ach.reto-1.text'), test: s => Object.keys(s.daily).length >= 1 },
@@ -292,6 +300,12 @@ export const ACHIEVEMENTS = [
   { id: 'mil-acordes', icon: '🏔️', title: t('store.ach.mil-acordes.title'), text: t('store.ach.mil-acordes.text'), test: s => totalDetected(s) >= 1000 },
   { id: 'libro-4', icon: '🎓', title: t('store.ach.libro-4.title'), text: t('store.ach.libro-4.text'), test: () => bookDone(4) },
   { id: 'racha-100', icon: '👑', title: t('store.ach.racha-100.title'), text: t('store.ach.racha-100.text'), test: () => streak() >= 100 },
+  { id: 'isla-1', icon: '🏖️', title: t('store.ach.isla-1.title'), text: t('store.ach.isla.text', { isle: t('course.isle.1') }), test: s => isleDone(s, 1) },
+  { id: 'isla-2', icon: '🛖', title: t('store.ach.isla-2.title'), text: t('store.ach.isla.text', { isle: t('course.isle.2') }), test: s => isleDone(s, 2) },
+  { id: 'isla-3', icon: '⛵', title: t('store.ach.isla-3.title'), text: t('store.ach.isla.text', { isle: t('course.isle.3') }), test: s => isleDone(s, 3) },
+  { id: 'isla-4', icon: '🌴', title: t('store.ach.isla-4.title'), text: t('store.ach.isla.text', { isle: t('course.isle.4') }), test: s => isleDone(s, 4) },
+  { id: 'isla-5', icon: '🌈', title: t('store.ach.isla-5.title'), text: t('store.ach.isla.text', { isle: t('course.isle.5') }), test: s => isleDone(s, 5) },
+  { id: 'isla-6', icon: '🎤', title: t('store.ach.isla-6.title'), text: t('store.ach.isla.text', { isle: t('course.isle.6') }), test: s => isleDone(s, 6) },
 ];
 let achTimer = 0;
 function checkAchievementsSoon() { clearTimeout(achTimer); achTimer = setTimeout(checkAchievements, 1500); }
@@ -342,22 +356,22 @@ export function unlockSuggestions() {
   return [...counts.entries()].sort((a, b) => b[1].length - a[1].length);
 }
 
-// ---------- Plan del día ----------
+// ---------- Qué repasar hoy ----------
+// Corto y en orden de importancia: un acorde, una canción y tu cambio más lento. Los acordes
+// nuevos no salen aquí: esos los enseña el curso.
 export function dailyPlan() {
   const items = [];
-  const rusty = CHORDS.map(c => ({ c, i: chordInfo(c.name) })).filter(x => x.i.status === 'rusty')
-    .sort((a, b) => b.i.days - a.i.days).slice(0, 2);
-  for (const { c, i } of rusty) items.push({ kind: 'rusty', text: tn('store.plan.rusty', i.days, { chord: c.name }), href: `#/acordes/${encodeURIComponent(c.name)}` });
-  const learning = CHORDS.filter(c => chordInfo(c.name).status === 'learning').slice(0, 2);
-  for (const c of learning) items.push({ kind: 'learning', text: t('store.plan.learning', { chord: c.name }), href: `#/acordes/${encodeURIComponent(c.name)}` });
-  const next = CHORDS.find(c => chordInfo(c.name).status === 'never');
-  if (next) items.push({ kind: 'new', text: t('store.plan.new', { chord: next.name, book: next.book }), href: `#/acordes/${encodeURIComponent(next.name)}` });
-  const inProgress = state.songs.filter(s => s.status === 'en-proceso' || s.status === 'puliendo')
-    .sort((a, b) => (a.lastPlayed || 0) - (b.lastPlayed || 0))[0];
-  if (inProgress) items.push({ kind: 'song', text: t('store.plan.song', { title: inProgress.title }), href: `#/cancion/${inProgress.id}` });
+  if (!state.course?.['1-1']) items.push({ kind: 'lesson', text: t('store.plan.lesson'), href: '#/leccion/1-1' });
+  const all = CHORDS.map(c => ({ c, i: chordInfo(c.name) }));
+  const rusty = all.filter(x => x.i.status === 'rusty').sort((a, b) => b.i.days - a.i.days)[0];
+  const learning = all.find(x => x.i.status === 'learning');
+  const link = c => `#/acordes/${encodeURIComponent(c.name)}`;
+  if (rusty) items.push({ kind: 'rusty', text: tn('store.plan.rusty', rusty.i.days, { chord: rusty.c.name }), href: link(rusty.c) });
+  else if (learning) items.push({ kind: 'learning', text: t('store.plan.learning', { chord: learning.c.name }), href: link(learning.c) });
+  const song = state.songs.filter(s => s.status === 'en-proceso' || s.status === 'puliendo').sort((a, b) => (a.lastPlayed || 0) - (b.lastPlayed || 0))[0];
+  if (song) items.push({ kind: 'song', text: t('store.plan.song', { title: song.title }), href: `#/cancion/${song.id}` });
   const slow = hardChanges(1)[0];
   if (slow) items.push({ kind: 'game', text: t('store.plan.slow', { from: slow.from, to: slow.to, secs: num(slow.avg, 1) }), href: '#/juego/reloj/dificiles' });
-  else items.push({ kind: 'game', text: t('store.plan.game'), href: '#/juego' });
   return items;
 }
 

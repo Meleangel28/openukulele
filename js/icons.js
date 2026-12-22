@@ -13,6 +13,7 @@ const P = {
   check: '<path d="M4 12l5 5L20 6"/>',
   lapiz: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
   buscar: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
+  memoria: '<path d="M4 4l16 16M10 6.300A9 9 0 0 1 21 12a14 14 0 0 1-2.500 3.300M6.500 7.700A14 14 0 0 0 3 12a10 10 0 0 0 12.500 5.200"/>',
   reloj: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   diana: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
   doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',

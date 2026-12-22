@@ -40,6 +40,14 @@ export function t(key, vars) {
 export const tn = (key, n, vars) => t(`${key}.${n === 1 ? 'one' : 'other'}`, { n: num(n), ...vars });
 
 export const num = (x, digits) => Number(x).toLocaleString(lang, digits == null ? undefined : { minimumFractionDigits: digits, maximumFractionDigits: digits });
+// «hace 3 horas», «ayer», «hace 5 días»
+export function ago(ms) {
+  const r = new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }), min = Math.max(0, Math.round((Date.now() - ms) / 6e4));
+  if (min < 60) return min < 1 ? t('time.now') : r.format(-min, 'minute');
+  const day = d => { const x = new Date(d); return Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 864e5; }, days = day(Date.now()) - day(ms);
+  if (days < 1) return r.format(-Math.round(min / 60), 'hour');
+  return days < 14 ? r.format(-days, 'day') : days < 60 ? r.format(-Math.round(days / 7), 'week') : r.format(-Math.round(days / 30), 'month');
+}
 export const date = (d, opts) => new Date(d).toLocaleDateString(lang, opts);
 
 export function setLang(l) {

@@ -2,38 +2,52 @@
 
 [English](README.md) · **Español**
 
-<img src="icon.svg" width="96" alt="Logo de Ukulele Coach">
+<img src="icon.svg" width="96" alt="Logo de OpenUkulele">
 
-# Ukulele Coach
+# OpenUkulele
 
 **Aprende ukulele con una app que te escucha tocar.**
 
-Afinador, acordes que se marcan solos cuando el micrófono los reconoce, tus canciones con
-la letra sincronizada al video, juegos y una racha que te anima a tocar cada día.
+Un curso guiado por seis islas, afinador, acordes que se marcan solos cuando el micrófono los
+reconoce, tus canciones con la letra sincronizada al video, juegos y una racha que te anima a tocar.
 
-**[▶ Abrir la app](https://meleangel28.github.io/ukulele-coach/)** · sin cuentas · gratis · funciona en el celular y en el computador
+**[▶ Abrir la app](https://meleangel28.github.io/openukulele/)** · sin cuentas · gratis · funciona en el celular y en el computador
 
-<img src="docs/es/phones.png" alt="La app en dos celulares: una canción con sus acordes y la pantalla Hoy con la racha" width="820">
+<img src="docs/es/phones.png" alt="La app en dos celulares: una isla con sus lecciones y una canción con sus acordes" width="820">
 
 </div>
 
 > **Hecho a la vista de todos, y puedes sumarte.** Mira la [hoja de ruta](ROADMAP.es.md), pregunta o propone en
-> [Discussions](https://github.com/Meleangel28/ukulele-coach/discussions), o toma un [`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+> [Discussions](https://github.com/Meleangel28/openukulele/discussions), o toma un [`good first issue`](https://github.com/Meleangel28/openukulele/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 > ¿Prefieres tu propia copia? Mira [SELF-HOSTING.es.md](SELF-HOSTING.es.md).
 
 ---
 
 ## Cómo funciona
 
-1. **Afinas.** Tocas una cuerda y la aguja te dice si subir o bajar. Cada cuerda afinada queda con ✓.
-2. **Agregas una canción.** Pegas el enlace de YouTube: la app llena el nombre, el artista,
+1. **Afinas.** Tocas una cuerda y tu canoa se mueve hasta que quede afinada. Cada una queda con ✓.
+2. **Haces una lección.** Dos acordes, diez minutos, y el micrófono te dice si suenan bien.
+3. **Agregas una canción.** Pegas el enlace de YouTube: la app llena el nombre, el artista,
    el tempo y busca el cifrado. Lo ordena, lo revisa y, si está incompleto, te avisa antes de usarlo.
-3. **Tocas.** La letra avanza con el video, cada acorde aparece encima de su palabra y el
+4. **Tocas.** La letra avanza con el video, cada acorde aparece encima de su palabra y el
    micrófono cuenta los acordes que tocas.
-4. **Vuelves mañana.** La pantalla *Hoy* te arma la práctica del día: qué acorde repasar,
-   cuál aprender y qué canción tocar.
+5. **Vuelves mañana.** La pantalla *Hoy* te muestra la isla donde vas y la lección que sigue.
 
 ## Lo que trae
+
+### 🏝️ Un curso guiado: 36 lecciones en 6 islas
+
+<img src="docs/es/lesson.png" alt="Una lección: el acorde que toca, su diagrama y el micrófono escuchando" width="820">
+
+La playa, el pueblo, el faro, la selva, la cascada y el volcán: seis lecciones en cada una, de tus dos primeros
+acordes a tocar un concierto completo. Cada lección dura unos diez minutos, enseña una cosa a la vez y
+**te escucha**: acordes, rasgueo, notas sueltas y tablatura. Las lecciones son nuestras: el curso no está
+afiliado a ninguna institución de exámenes ni avalado por ella.
+
+<img src="docs/es/map.png" alt="El mapa con las seis islas del curso" width="820">
+
+**Tu personaje toca contigo.** Con el micrófono encendido rasguea cuando tú rasgueas, a tu velocidad, y descansa
+cuando paras o solo hablas. Tú eliges su piel, su ropa, su sombrero y su ukulele.
 
 ### 🌎 En español y en inglés
 
@@ -56,6 +70,8 @@ guardarlo tú? En *Canciones* también descargas un archivo de respaldo.
 - **Letra sincronizada** con [LRCLIB](https://lrclib.net), sola, sin marcar nada. La app elige la versión que
   dura lo mismo que el video y, si la letra va corrida, un toque en la línea que están cantando la cuadra.
   Cuando confirmas que va a tiempo, quien agregue ese video la recibe ya cuadrada.
+- **Canciones verificadas**: *Nueva* empieza con una lista de canciones que una persona revisó tocándolas completas, con
+  el video, los tiempos y los acordes listos. Al tocar una puedes decir si te cuadra o quedarte con tu propia versión.
 - **Seguir mi voz**: si no hay video, cantas y la letra te sigue.
 - **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*. Cada botón dice qué hace. Con teclado: `Espacio` para reproducir o pausar, `Esc` para salir, `+`/`-` para cambiar el tamaño de la letra, `D` para cambiar la vista y `V` para mostrar u ocultar el video.
 - **Imprímela**: *Ajustes → Página → Imprimir* (o Ctrl+P) da una hoja limpia en blanco y negro, solo con la letra y los acordes.
@@ -90,7 +106,7 @@ y lo marca: **aprendiendo**, **dominado** (reconocido en 3 días distintos) u **
 
 ### 🎯 Afinador y acordes en el celular
 
-<img src="docs/es/tuner.png" alt="Afinador con aguja y detalle del acorde Am en el celular" width="820">
+<img src="docs/es/tuner.png" alt="El afinador, donde una canoa muestra si la cuerda está floja o apretada, y el acorde Am en el celular" width="820">
 
 ### ⏱️ Juegos
 
@@ -101,22 +117,22 @@ y lo marca: **aprendiendo**, **dominado** (reconocido en 3 días distintos) u **
 - **Entrena el oído**: la app toca un acorde y tú adivinas cuál es.
 - **Reto del día**: los mismos acordes para todos y una sola partida cuenta (puedes practicar antes).
 
-### 🔥 Hoy: racha, meta semanal y 37 logros
+### 🔥 Hoy: racha, meta semanal y 43 logros
 
-<img src="docs/es/home.png" alt="Pantalla Hoy con la racha de días, estadísticas y la práctica del día" width="820">
+<img src="docs/es/home.png" alt="Hoy: la primera isla con sus lecciones, la que sigue y la semana" width="820">
 
-Racha de días, meta semanal que te da **protectores de racha**, un plan de práctica para hoy
-y 37 logros con su sonidito.
+Racha de días, meta semanal que te da **protectores de racha**, la lección que sigue
+y 43 logros con su sonidito.
 
 <div align="center">
-<img src="docs/es/phones-light.png" alt="Modo claro: lista de canciones y juego de oído" width="820">
+<img src="docs/es/phones-dark.png" alt="Modo oscuro: las islas de noche y la lista de canciones" width="820">
 
-*También en modo claro, o automático según tu equipo.*
+*También en modo oscuro, o automático según tu equipo.*
 </div>
 
 ## Instalarla en el celular
 
-Abre **<https://meleangel28.github.io/ukulele-coach/>** en Chrome y elige
+Abre **<https://meleangel28.github.io/openukulele/>** en Chrome y elige
 *Agregar a pantalla de inicio* / *Instalar app*. En Android, ya instalada, puedes
 **compartir un video desde YouTube a la app** y se abre *Nueva canción* con ese enlace.
 
@@ -142,6 +158,8 @@ usa un puente:
 | `/api/tabsearch` | busca canciones en ukulele-tabs.com |
 | `/api/ytsearch` | busca videos en YouTube (leyendo la página de resultados) |
 | `/api/ytinfo` | título y canal de un video (oEmbed de YouTube) |
+
+El de internet tiene además `/api/sync`, `/api/verified` y `/api/opinion` (ver [Privacidad](#privacidad)).
 
 Hay dos puentes con las mismas rutas: `serve.py`, en tu equipo, y `bridge/worker.js`, en internet,
 para la versión publicada. El de internet corre gratis en
@@ -169,7 +187,11 @@ leen directo, y el cifrado lo pegas tú.
 - Cuando tocas **Va bien** bajo un video, el puente guarda una *ficha* (`bridge/verified.js`): el id del
   video de YouTube, el número de la versión de LRCLIB, cuántos segundos correrla y el enlace a
   ukulele-tabs. Ni letras, ni acordes, ni nada tuyo, para que quien agregue ese video la reciba cuadrada.
+- Cuando opinas sobre una **canción verificada**, el puente guarda la canción, tu respuesta y una huella de tu conexión,
+  distinta en cada canción (`bridge/opinions.js`), para que una misma conexión no cuente dos veces. Ni nombre ni dirección.
 - *Canciones → Respaldo* descarga un archivo con todo, por si acaso.
+- Cuando ya diste permiso al micrófono, se enciende en las pantallas donde ves a tu personaje, para que toque contigo, y
+  se apaga al cambiar de pestaña. Ese sonido no se graba ni se envía.
 - El sonido del micrófono se analiza en tu equipo. El reconocimiento de voz de Chrome puede
   enviarlo a los servidores de Google; el respaldo con Whisper corre en tu equipo (descarga el
   modelo la primera vez, unos 80–100 MB).
@@ -192,8 +214,7 @@ y comparten:
   reconocimiento de voz dentro del navegador.
 - **[ONNX Runtime Web](https://github.com/microsoft/onnxruntime)**, que hace correr esos modelos.
 - **[jsDelivr](https://www.jsdelivr.com)**, la CDN abierta que los sirve.
-- **[Google Fonts](https://fonts.google.com)** y sus tipografías libres: Baloo 2, Nunito, Fredoka,
-  Lexend, Quicksand, Plus Jakarta Sans, Atkinson Hyperlegible y Caveat Brush.
+- **[Google Fonts](https://fonts.google.com)** y sus tipografías libres: Caprasimo y Figtree.
 - **[Wrangler](https://github.com/cloudflare/workers-sdk)**, para publicar el puente.
 - Las APIs abiertas de **Deezer** (tempo) y el **oEmbed de YouTube** (nombre de los videos).
 - La comunidad de **[ukulele-tabs.com](https://www.ukulele-tabs.com)**, que comparte sus cifrados.
@@ -203,9 +224,9 @@ y comparten:
 ## Colaborar
 
 ¿Encontraste un error, tienes una idea o quieres programar algo? Mira la [hoja de ruta](ROADMAP.es.md), conversa en
-[Discussions](https://github.com/Meleangel28/ukulele-coach/discussions), lee [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
+[Discussions](https://github.com/Meleangel28/openukulele/discussions), lee [CONTRIBUTING.es.md](CONTRIBUTING.es.md)
 y mira los issues con la etiqueta
-[`good first issue`](https://github.com/Meleangel28/ukulele-coach/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+[`good first issue`](https://github.com/Meleangel28/openukulele/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
 
 ## Licencia
 

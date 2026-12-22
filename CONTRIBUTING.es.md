@@ -1,6 +1,6 @@
 [English](CONTRIBUTING.md) · **Español**
 
-# Cómo colaborar con Ukulele Coach
+# Cómo colaborar con OpenUkulele
 
 ¡Gracias por querer ayudar! Toda ayuda cuenta: arreglar un error, sumar un acorde, mejorar
 un texto o contar qué te costó entender.
@@ -23,8 +23,8 @@ un texto o contar qué te costó entender.
 No hay que instalar nada ni compilar: es HTML, CSS y JavaScript.
 
 ```bash
-git clone https://github.com/<tu-usuario>/ukulele-coach.git
-cd ukulele-coach
+git clone https://github.com/<tu-usuario>/openukulele.git
+cd openukulele
 python serve.py        # abre http://localhost:8790
 ```
 
