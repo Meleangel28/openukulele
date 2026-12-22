@@ -177,7 +177,7 @@ function renderReady(box) {
 }
 // El sello, al lado del título. Al tocarlo se ve qué se revisó y cada persona dice si le va bien;
 // el dueño, en su copia, ve lo que dijeron los demás y puede quitar el sello.
-const CHECKS = ['time', 'lyrics', 'chords', 'video'];
+const CHECKS = ['time', 'lyrics', 'chords', 'strum', 'video'];
 // las tarjetas que abren desde el título (estrellas y sello) se cierran al tocar afuera
 document.addEventListener('click', e => { const path = e.composedPath(); document.querySelectorAll('.sd-title details[open]').forEach(d => { if (!path.includes(d)) d.open = false; }); });
 
@@ -358,6 +358,7 @@ const starsBoxHTML = stars => `<summary title="${t('songs.stars.howTitle')}">${s
 export function renderSong(el, id) {
   const song = getSong(id);
   if (!song) { el.innerHTML = `<p>${t('songs.notFound')}</p>`; return; }
+  intact(song); // si la preparamos mejor, llega antes de dibujarla
   if (!song.tablOk) { // una vez: los tiempos viejos contaban la tablatura como letra
     const m = migrateTimes(song.sheet || '', song.times || {});
     if (m) song.times = m;

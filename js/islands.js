@@ -104,6 +104,9 @@ const bush = (x, y, e = 1) => sh(x, y + 2, 34 * e) + g(x, y, e, f('M-36 0C-46-18
 const tuft = (x, y, e = 1) => g(x, y, e, l('M0 0Q-2-10-9-14M0 0V-17M0 0Q2-10 9-14', 'leaf', 4));
 const rock = (x, y, e = 1) => sh(x, y, 32 * e) + g(x, y, e, f('M-32 0C-34-18-20-34-4-32C18-36 34-16 32 0z', 'rock') + f('M4-32C22-34 34-16 32 0H8C14-12 12-24 4-32z', 'rock2'));
 const torch = (x, y, e = 1) => g(x, y, e, l('M0 0V-52', 'trunk', 6) + f('M-8-50H8L5-64H-5z', 'roof')) + act('glow', x, y - 80 * e, [-60 * e, -60 * e, 60 * e, 60 * e], '', halo('sun') + T(1.4, Math.abs(x) % 3)) + flame(x, y - 61 * e, e * .8);
+// solo de noche: luciérnagas (cada una con su paseo y su parpadeo) y el brillo de una ventana encendida
+const lucis = (n, seed, [x0, y0, x1, y1]) => { let s = seed; const r = () => (s = s * 16807 % 2147483647) / 2147483647; r(); for (let i = 0; i < n; i++) { const e = .75 + r() * .6; over.push(`<div class="${names('w noche vuelo' + i % 3)}" style="${T((9 + r() * 6).toFixed(1), (r() * 14).toFixed(1))}">${bit('luci', Math.round(x0 + r() * (x1 - x0)), Math.round(y0 + r() * (y1 - y0)), [-13 * e, -13 * e, 13 * e, 13 * e], '', T((2.4 + r() * 2.6).toFixed(1), (r() * 5).toFixed(1)))}</div>`); } return ''; };
+const lit = (x, y, r) => act('glow noche', x, y, [-r, -r, r, r], '', halo('sun') + T(3.4, Math.abs(x) % 3));
 const boat = (x, y, e = 1) => g(x, y, e, f('M-60 6Q0 40 62 6Q50 44 0 44T-60 6z', 'wave', 'opacity=".5"') + f('M-46 0H46Q34 24 0 24T-46 0z', 'lava') + l('M-41 8H41', 'foam', 4) + f('M-4-6V-84L-44-6z', 'foam') + f('M6-6V-68L38-6z', 'sun') + l('M1 0V-90', 'trunk', 4));
 const wave = (x, y, w = 60) => l(`M${x} ${y}q${w / 4}-12 ${w / 2} 0t${w / 2} 0`, 'wave', 5);
 const gull = (x, y, e = 1) => g(x, y, e, l('M-20 0q10-13 20 0q10-13 20 0', 'foam', 5));
@@ -178,6 +181,8 @@ const faro = () => base([1, .97, 1.03, .99, 1.02, .98, 1.02, .98], 0, -48, 336, 
   + rock(-352, 0, 1.3) + rock(-322, 28, .8)
   // el muelle, el farero pescando y su bote
   + l('M-52 168V196M8 168V196M-52 204V238M8 204V238M-52 244V278M8 244V278', 'trunk', 9) + f('M-54 142H10V262H-54z', 'roof') + l('M-54 157H10M-54 172H10M-54 187H10M-54 202H10M-54 217H10M-54 232H10M-54 247H10', 'trunk', 3) + f('M-54 262H10V269H-54z', 'trunk')
+  // antorchas: dos en el muelle y dos en el camino; de noche también brilla la casa
+  + torch(-60, 254, .95) + torch(16, 254, .95) + torch(-92, 2, .75) + torch(152, 22, .75) + lit(-195, -108, 34) + lit(-109, -108, 34)
   + act('tilt', -24, 262, [-36, -70, 34, 24], f('M-14 0C-18-30 16-30 16 0z', 'sun') + '<circle cx="1" cy="-33" r="12" fill="#b97a4f"/>' + f('M-18-36Q1-66 20-36Q1-44-18-36z', 'sun') + f('M-9 0V18H0V0zM4 0V18H13V0z', 'deep') + '<circle cx="-4" cy="-32" r="1.600"/><circle cx="4" cy="-32" r="1.600"/><path d="M-9-27q9 13 18 0z" fill="#fff"/>', T(4))
   + act('rod', -32, 246, [-92, -52, 8, 60], l('M0 0L-78-44', 'trunk', 4) + l('M-78-44V44', 'foam', 1.8) + o(-78, 48, 6, 'lava') + o(-78, 45, 5, 'foam', 3), T(3.2))
   + act('float', 84, 236, [-66, -72, 66, 40], f('M-56-4H58Q48 30 4 30T-56-4z', 'deep') + l('M-50 4H52', 'foam', 4) + f('M-20-4V-34H22V-4z', 'foam') + f('M-26-34H28V-41H-26z', 'lava') + f('M-12-27H0V-14H-12zM6-27H16V-14H6z', 'shallow') + l('M34-4V-60M34-56L52-8', 'trunk', 4) + l('M-60 26q12-8 24 0t24 0t24 0t24 0t24 0', 'foam', 4), T(3.4))
@@ -208,7 +213,7 @@ const selva = () => base([1, 1.02, .98, 1.02, .97, 1.02, 1, .98, 1.01], 0, -40, 
   + parrot(-196, -214, 1) + parrot(226, 118, .85) + rock(-60, 110, .6) + rock(96, 108, .7) + tuft(-230, 96) + tuft(170, 112)
   + butterfly(40, -200, 'sun', 0) + butterfly(-110, 20, 'foam', 4) + butterfly(200, -20, 'shallow', 7) + macaw(-300, 21, 5)
   + act('hang k', -34, -352, [-52, -6, 60, 196], l('M0 0Q8 60 0 118', 'leaf', 6) + l('M6 150Q40 160 34 132Q28 120 20 130', 'trunk', 6) + l('M-8 128Q-20 100 0 92M10 128Q24 104 2 78', 'trunk', 8) + l('M-8 160L-20 182M8 160L18 182', 'trunk', 8) + o(0, 146, 17, 'trunk', 21) + o(0, 149, 10, 'sand2', 14) + o(-19, 116, 7, 'sand2') + o(19, 116, 7, 'sand2') + o(0, 116, 19, 'trunk', 18) + o(0, 120, 13, 'sand2', 12) + '<circle cx="-5" cy="114" r="2.600"/><circle cx="5" cy="114" r="2.600"/><path d="M-5 123q5 5 10 0" fill="none" stroke="#24130c" stroke-width="2.500" stroke-linecap="round"/>', T(2.6))
-  + sea(-1, 3) + (under.push(...[[300, 24, 2, .9], [348, 30, 17, .65]].map(([y, d, w, e]) => ride('swim', T(d, w), bit('manta', -560, y, [-100 * e, -84 * e, 60 * e, 84 * e], g(0, 0, e, f('M52-10L40-8C34-13 28-15 20-16C8-40-14-66-36-78C-30-50-32-26-40-8L-92 0L-40 8C-32 26-30 50-36 78C-14 66 8 40 20 16C28 15 34 13 40 8L52 10Q46 0 52-10z', 'deep')), T(2.4))))), '') + deep('prowl', 300, 306, [-70, -56, 112, 24], HIPPO, T(16));
+  + lucis(16, 7, [-310, -190, 300, 110]) + sea(-1, 3) + (under.push(...[[300, 24, 2, .9], [348, 30, 17, .65]].map(([y, d, w, e]) => ride('swim', T(d, w), bit('manta', -560, y, [-100 * e, -84 * e, 60 * e, 84 * e], g(0, 0, e, f('M52-10L40-8C34-13 28-15 20-16C8-40-14-66-36-78C-30-50-32-26-40-8L-92 0L-40 8C-32 26-30 50-36 78C-14 66 8 40 20 16C28 15 34 13 40 8L52 10Q46 0 52-10z', 'deep')), T(2.4))))), '') + deep('prowl', 300, 306, [-70, -56, 112, 24], HIPPO, T(16));
 
 // ---------- 5. La cascada ----------
 const cascada = () => base([1.01, .97, 1.02, 1, .97, 1.03, .98, 1.02], 0, -44, 330, 128)
@@ -223,7 +228,7 @@ const cascada = () => base([1.01, .97, 1.02, 1, .97, 1.03, .98, 1.02], 0, -44, 3
   + rock(-206, 38, 1.2) + rock(-168, 62, .7) + rock(168, 36, 1) + act('', 100, 116, [-60, -42, 60, 42], o(-34, -28, 20, 'rock', 9) + o(0, 0, 19, 'rock', 9) + o(28, 30, 18, 'rock', 8))
   + bush(-262, 20, 1) + bush(240, 24, 1) + leafy(-120, 84, .7) + flower(-236, 60, 'lava', 1.4) + flower(-90, 98, 'sun', 1.3) + flower(206, 66, 'lava', 1.4) + flower(262, 48, 'foam', 1.3) + tuft(-190, 100) + tuft(220, 100)
   + (over.push(ride('crawl', T(34), bit('legs', -210, 138, [-42, -4, 42, 20], l('M-22 4L-32 13M18 4L10 13', 'wood', 9), T(1.2)), bit('legs', -210, 138, [-42, -4, 42, 20], l('M-10 5L-16 14M26 4L36 12', 'wood', 9), T(1.2, .6)), bit('', -210, 138, [-34, -20, 50, 12], f('M26 4C30-10 48-8 46 2C44 8 34 8 26 6z', 'wood') + f('M-30 6C-28-22 24-24 28 6z', 'leaf') + l('M-14-10L-4 4M4-14L12 4', 'grass', 3) + '<circle cx="39" cy="-1" r="2.200"/>'))), '')
-  + palm(-338, 34, 1.3, -1) + flock(-330, 26, 11) + butterfly(200, 40, 'sun', 2) + butterfly(-240, 30, 'foam', 6) + sea(1, 4, SWORD, 120) + (under.push(ride('patrol', T(22), turtle(-270, 316, .95), turtle(-392, 330, .55, 1.4))), '');
+  + palm(-338, 34, 1.3, -1) + flock(-330, 26, 11) + butterfly(200, 40, 'sun', 2) + butterfly(-240, 30, 'foam', 6) + lucis(13, 23, [-290, -40, 280, 120]) + sea(1, 4, SWORD, 120) + (under.push(ride('patrol', T(22), turtle(-270, 316, .95), turtle(-392, 330, .55, 1.4))), '');
 
 // ---------- 6. El volcán ----------
 const volcan = () => base([1.02, .98, 1.02, .98, 1.02, .99, 1.01, .98], 0, -30, 350, 138)

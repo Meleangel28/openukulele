@@ -5,6 +5,19 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.1.0 · 22 de diciembre de 2026
+
+- **Seguir tocando**: al terminar un paso de una lección aparecen, al lado de *Seguir*, dos acordes que ya sabes.
+  Tócalos en orden y pasas al siguiente sin soltar el ukulele. El botón sigue funcionando.
+- **El rasgueo es parte del sello de verificada**: ahora cada canción se revisa en cinco puntos, y el rasgueo tiene que
+  ser el de la grabación. *Riptide* tenía uno genérico; ya trae el que se oye en el disco (abajo, abajo, arriba, abajo,
+  arriba, uno cada dos tiempos). Si ya habías elegido otro rasgueo, se queda el tuyo.
+- **Oír cómo suena** se convierte en *Parar* mientras suena, en todas las lecciones.
+- Arreglado: en las lecciones de rasgueo, *Tócalo tú* se podía quedar bloqueado si tocabas *Oír cómo suena* a la mitad.
+- **Noches con luz**: antorchas en el muelle y el camino del faro, ventanas encendidas y luciérnagas en la selva y la
+  cascada.
+- La pestaña *Hoy* ahora se llama **Inicio**.
+
 ## 2.0.1 · 22 de diciembre de 2026
 
 - **Menús sin textos apretados**: cada menú, ventana y lección se revisó en tamaños de teléfono, tableta y computadora,

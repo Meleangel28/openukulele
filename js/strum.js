@@ -9,6 +9,7 @@ export const PRESETS = [
   { name: t('strum.preset.island'), p: 'D-DU-UDU' },
   { name: t('strum.preset.calypso'), p: 'D-DUDUDU' },
   { name: t('strum.preset.ballad'), p: 'D-D-DUDU' },
+  { name: t('strum.preset.five'), p: 'D-D--UDU' },
   { name: t('strum.preset.pop'), p: 'DDUUDU' },
   { name: t('strum.preset.chuck'), p: 'D-XU-UXU' },
   { name: t('strum.preset.reggae'), p: '-U-U-U-U' },

@@ -2,7 +2,7 @@
 // Se avanza cuando el micrófono oye lo que se pide, y siempre hay cómo seguir sin micrófono.
 import { findChord, STRINGS, CHORDS } from '../chords.js';
 import { createListener } from '../listen.js';
-import { startMic, stopMic, micName, micLevel, readPitch, freqToNote, playTone, midiToFreq, playChord, playFanfare, sameSound, toneClock, noteWatcher, hitWatcher } from '../audio.js';
+import { startMic, stopMic, micName, micLevel, readPitch, freqToNote, playTone, midiToFreq, playChord, playFanfare, hush, sameSound, toneClock, noteWatcher, hitWatcher } from '../audio.js';
 import { fingerDiagram, fingerText, tabHTML, sayChord, nameChord, finishLesson, newChords, knownChords, isDone } from '../course.js';
 import { LESSONS, TEXTS, barsOf, notesOf } from '../lessons.js';
 import { parseStrum, strumHTML } from '../strum.js';
@@ -71,12 +71,38 @@ function lessonIn(el, world, id, walk) {
     const skip = `<button class="les-skip" id="next">${t('lesson.gotIt')}</button>`;
     const MIC = go(t('lesson.listen')) + skip;
     const DEMO = `<button class="les-skip" id="demo">${icon('parlante')}${t('lesson.demo')}</button>`;
+    // el sonido de muestra: el mismo botón dice «Parar» mientras suena
+    const demoing = on => { const b = $('#demo'); if (!b) return; b.classList.toggle('on', on); b.innerHTML = icon(on ? 'pausa' : 'parlante') + t(on ? 'lesson.demoStop' : 'lesson.demo'); };
     const noMic = () => say(t('lesson.noMic'));
+    // «Seguir» también tocando: dos acordes que ya sabes, en ese orden. El primero no es el del ejercicio,
+    // para no pasar de paso sin querer si sigues practicando.
+    const pair = () => {
+      const now = [what].flat().filter(x => typeof x === 'string' && findChord(x)), all = [...new Set([...knownChords(), ...steps.slice(0, p + 1).filter(s => s[0] === 'chord').map(s => s[1])])].filter(c => !c.includes('('));
+      const pick = (list, no) => { const l = list.filter(c => !no || !sameSound(findChord(c), findChord(no))); return l.length ? l[(p * 3 + Number(id[2]) * 5 + Number(id[0])) % l.length] : null; };
+      const a = pick(all.filter(c => !now.includes(c))) || pick(all), b = a && ((kind === 'chord' && pick(now.filter(c => all.includes(c)), a)) || pick(all, a));
+      return b ? [a, b] : null;
+    };
+    const byChords = go => {
+      const two = pair(), btn = $('.les-foot .go-btn'); if (!two) return;
+      const row = document.createElement('div'), box = document.createElement('button'); row.className = 'les-sig'; btn.replaceWith(row); row.append(btn, box); btn.focus({ preventScroll: true });
+      box.type = 'button'; box.className = 'les-toca'; box.setAttribute('aria-label', t('lesson.byChords', { a: nameChord(two[0]), b: nameChord(two[1]) }));
+      box.innerHTML = `<small>${icon('mic')}<span>${t('lesson.orPlay')}</span></small>${two.map(c => `<span class="toca-c"><b>${c}</b>${fingerDiagram(c)}</span>`).join('')}${$('.les-mic') ? '' : '<span class="les-mic oculto" hidden><s></s><s></s><s></s><s></s></span>'}`;
+      if (box.querySelector('.les-mic')) meter(box.querySelector('.les-mic'));
+      let k = 0, live = true, timer = 0;
+      const l = createListener({ again: true, candidates: EAR, expect: () => findChord(two[Math.min(k, 1)]), onChord: c => {
+        if (k > 1 || !sameSound(c, findChord(two[k]))) return;
+        recordDetection(two[k]); box.querySelectorAll('.toca-c')[k++].classList.add('ok'); world.cheer(); if (k === 2) timer = setTimeout(go, 450);
+      } });
+      const open = async () => { try { await l.start(); if (!live) return; micOk = true; box.classList.add('oye'); } catch { micOk = false; if (live) box.remove(); } };
+      const old = clean; clean = () => { live = false; clearTimeout(timer); l.stop(); old(); };
+      box.onclick = () => { if (!l.running) open(); };
+      if (micOk) timer = setTimeout(open, 700); // que se apague lo último que sonó
+    };
     // paso logrado: «Seguir» y, si tiene sentido, «Otra vez»
     const ready = (txt, again) => {
       say(txt); $('.les-foot').innerHTML = `<button class="go-btn ready" id="next">${t('lesson.next')}</button>${again ? `<button class="les-skip" id="again">${t('lesson.redo')}</button>` : ''}`;
       $('#next').onclick = next; $('#next').focus({ preventScroll: true }); if (again) $('#again').onclick = () => step(p);
-      world.cheer();
+      byChords(next); world.cheer();
     };
     // escucha acordes; si ya diste permiso en un paso anterior, empieza sola
     const hear = (onChord, onOpen, expect) => {
@@ -147,7 +173,9 @@ function lessonIn(el, world, id, walk) {
         recordDetection(what); world.cheer(); $$('.les-count i')[v++].classList.add('on');
         if (v < GOAL) say(why(c, true) || t('lesson.again')); else { l.stop(); ready(t('lesson.did', { c: nameChord(what), n: GOAL })); }
       }, null, () => c);
-      $('#demo').onclick = () => { l.mute(2400); toneClock(); playChord(c); };
+      let ring = 0; const quiet = () => { clearTimeout(ring); ring = 0; demoing(false); }, stop = clean;
+      clean = () => { if (ring) { clearTimeout(ring); hush(); } stop(); };
+      $('#demo').onclick = () => { if (ring) { hush(); quiet(); return l.mute(350); } l.mute(2400); toneClock(); playChord(c); demoing(true); ring = setTimeout(quiet, 2300); };
     }
 
     const duo = S => `<div class="les-duo n${S.length}">${S.map((n, i) => `<div class="${i ? '' : 'on'}"><b>${n.replace(' (alto)', '')}</b>${fingerDiagram(n)}</div>`).join('')}</div>`;
@@ -228,27 +256,30 @@ function lessonIn(el, world, id, walk) {
 
     if (kind === 'strum') {
       const pat = parseStrum(what), n = pat.length, hits = pat.flatMap((k, i) => k === '-' ? [] : [i]), bars = n === 8 ? 2 : 3, opts = { n, bpm: o.bpm, six: o.six, swing: o.swing };
-      let band = null, raf = 0, open = false, live = true, demo = false;
+      let band = null, raf = 0, open = false, live = true, demo = false, mine = false, tried = false, turns = 0;
       frame(own[0], [tip], `${strumHTML(what, true, o.six)}${DEMO}${HEARD}`, go(t('lesson.strum.go')) + skip);
-      const stop = () => { band?.stop(); band = null; cancelAnimationFrame(raf); if (open) { open = false; stopMic(); } arrow(-1); demo = false; $('#demo')?.classList.remove('on'); };
+      const stop = () => { band?.stop(); band = null; cancelAnimationFrame(raf); if (open) { open = false; stopMic(); } arrow(-1); if (demo) hush(); demo = false; demoing(false); turns++; label(); };
+      // el botón nunca se bloquea: mientras es tu turno sirve para parar
+      const label = on => { const b = $('#mic'); if (b) b.innerHTML = on ? icon('pausa') + t('lesson.play.stop') : icon('mic') + t(tried ? 'lesson.redo' : 'lesson.strum.go'); };
       clean = () => { live = false; stop(); };
       $('#demo').onclick = () => {
         if (demo) { stop(); return say(''); }
-        stop(); demo = true; $('#demo').classList.add('on');
+        stop(); mine = false; demo = true; demoing(true);
         band = run({ ...opts, bars: 8, each: (b, s, at) => strumAt(findChord('C'), pat[s], at), light: (b, s, c) => { say(b < 0 ? String(c) : ''); arrow(b < 0 ? -1 : s); }, end: stop });
       };
       const turn = async () => {
-        stop(); let mic = true; try { await startMic(); micOk = open = true; } catch { mic = false; }
-        if (!live) { if (open) { open = false; stopMic(); } return; }
-        $('#mic').disabled = true; const got = [], watch = hitWatcher();
+        if (mine) { mine = false; stop(); return say(''); }
+        stop(); mine = true; say(''); label(true); const my = turns; let mic = true; try { await startMic(); } catch { mic = false; }
+        if (!live || my !== turns) { if (mic) stopMic(); return; } // te fuiste o paraste mientras el navegador pedía el permiso
+        if (mic) micOk = open = true; const got = [], watch = hitWatcher();
         const loop = () => { raf = requestAnimationFrame(loop); const h = watch(); if (h) got.push(band ? band.now() - (performance.now() - h) / 1000 - .012 : 0); }; if (mic) loop();
         band = run({
           ...opts, bars, each: () => { }, light: (b, s, c) => { say(b < 0 ? String(c) : t('lesson.strum.you')); arrow(b < 0 ? -1 : s); }, end: () => {
-            const due = Array.from({ length: bars }, (_, b) => hits.map(h => band.when(b, h))).flat(), half = 60 / o.bpm / 4, r = mic ? timing(due, got, half) : null; stop();
-            if (!r) { $('#mic').disabled = false; return mic ? say(t('lesson.strum.none')) : noMic(); }
+            const due = Array.from({ length: bars }, (_, b) => hits.map(h => band.when(b, h))).flat(), half = 60 / o.bpm / 4, r = mic ? timing(due, got, half) : null; tried = true; mine = false; stop();
+            if (!r) return mic ? say(t('lesson.strum.none')) : noMic();
             const txt = t('lesson.strum.score', { n: r.on, total: due.length });
             if (r.on >= due.length * .6) return ready(txt, true);
-            $('#mic').disabled = false; $('#mic').innerHTML = icon('mic') + t('lesson.redo'); say(`${txt} ${t('lesson.strum.retry')}`);
+            say(`${txt} ${t('lesson.strum.retry')}`);
           },
         });
       };
@@ -259,12 +290,12 @@ function lessonIn(el, world, id, walk) {
       const notes = notesOf(what), pitch = n => n.at.map(([s, f]) => STRINGS[s].midi + f), hold = o.chord; let i = 0, raf = 0, open = false, live = true, timers = [], mute = 0;
       frame(own[0], [tip], `${tabHTML(notes, notes.length > 16 || (notes.length > 8 && innerWidth > innerHeight * 1.15) ? 10 : 8)}${hold ? `<div class="les-hold">${fingerDiagram(hold)}</div>` : ''}${DEMO}${HEARD}`, go(t('lesson.tab.go')) + skip);
       const G = $$('.tabs [data-n]'), mark = k => G.forEach((g, j) => g.setAttribute('class', j < k ? 'did' : j === k ? 'now' : ''));
-      const quiet = () => { timers.forEach(clearTimeout); timers = []; $('#demo')?.classList.remove('on'); };
+      const quiet = () => { timers.forEach(clearTimeout); timers = []; demoing(false); };
       mark(0); say(t('lesson.tab.hint'));
       clean = () => { live = false; quiet(); cancelAnimationFrame(raf); if (open) { open = false; stopMic(); } };
       $('#demo').onclick = () => {
-        if (timers.length) { quiet(); mute = 0; return mark(i); }
-        const ctx = toneClock(), u = o.u || .4; let at = .1; $('#demo').classList.add('on');
+        if (timers.length) { quiet(); hush(); mute = performance.now() + 350; return mark(i); }
+        const ctx = toneClock(), u = o.u || .4; let at = .1; demoing(true);
         notes.forEach((n, j) => { const w = at; pitch(n).forEach(m => timers.push(setTimeout(() => playTone(midiToFreq(m), Math.max(.5, n.len * u * 1.1), .26, ctx.currentTime + .02), w * 1000))); timers.push(setTimeout(() => mark(j), w * 1000)); at += n.len * u; });
         mute = performance.now() + at * 1000 + 700; timers.push(setTimeout(() => { quiet(); mark(i); }, at * 1000 + 300));
       };
@@ -323,7 +354,7 @@ function lessonIn(el, world, id, walk) {
         mine.length ? `<div class="les-duo all n${mine.length}">${mine.map(n => `<div class="on"><b>${n.replace(' (alto)', '')}</b>${fingerDiagram(n)}</div>`).join('')}</div>`
           : strum ? strumHTML(strum[1], true, strum[2].six) : tab ? tabHTML(notesOf(tab[1]).slice(0, 8)) : '',
         `<a class="go-btn" href="#/inicio">${t('lesson.end.map')}</a><button class="les-skip" id="more">${t('lesson.end.more')}</button>`);
-      $('#more').onclick = () => step(N - 1);
+      $('#more').onclick = () => step(N - 1); byChords(() => { location.hash = '#/inicio'; });
     }
   }
   step(0);

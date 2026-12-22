@@ -274,3 +274,22 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 }
 @media (max-width: 359px) { .sd .sd-actions > #played.btn, .sd .sd-actions .sd-settings > summary { padding-inline: 5px !important; gap: 4px !important; font-size: .86rem !important; } }
 .sd-phone .strum-edit { background: none !important; } /* sin recuadro propio: el texto no toca el borde */
+
+/* ---- De noche: luciérnagas en la selva y la cascada, ventanas encendidas en el faro ---- */
+.v-noche { display: none; } [data-modo="oscuro"] .v-noche { display: block; }
+.v-vuelo0 { --n: vuelo0; } .v-vuelo1 { --n: vuelo1; } .v-vuelo2 { --n: vuelo2; }
+.v-luci { --n: luci; opacity: .55; border-radius: 50%; background: radial-gradient(closest-side, #fdffc2 16%, rgb(222 255 110 / .75) 26%, rgb(190 240 80 / .22) 55%, transparent); }
+@keyframes luci { 0%, 100% { opacity: .08; } 40% { opacity: 1; } 58% { opacity: .9; } }
+@keyframes vuelo0 { 0%, 100% { translate: 0 0; } 25% { translate: calc(26 * var(--u)) calc(-20 * var(--u)); } 50% { translate: calc(48 * var(--u)) calc(4 * var(--u)); } 75% { translate: calc(18 * var(--u)) calc(18 * var(--u)); } }
+@keyframes vuelo1 { 0%, 100% { translate: 0 0; } 30% { translate: calc(-30 * var(--u)) calc(-14 * var(--u)); } 60% { translate: calc(-12 * var(--u)) calc(-38 * var(--u)); } 80% { translate: calc(14 * var(--u)) calc(-16 * var(--u)); } }
+@keyframes vuelo2 { 0%, 100% { translate: 0 0; } 35% { translate: calc(20 * var(--u)) calc(22 * var(--u)); } 65% { translate: calc(-24 * var(--u)) calc(12 * var(--u)); } }
+
+/* ---- «Seguir» tocando: a la derecha del botón, los dos acordes que también te llevan al paso siguiente ---- */
+.les-foot > .les-sig { display: flex; align-items: stretch; gap: 10px; width: 100%; max-width: 35rem; } .les-sig > .go-btn { text-align: center; flex: 1 1 0; min-width: 0; width: auto; }
+.les-toca { flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 12px; border: 0; border-radius: 18px; background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.les-toca:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; } .les-toca.oye { cursor: default; }
+.les-toca small { display: grid; justify-items: center; gap: 2px; font: 700 .86rem/1.1 var(--font-body); color: var(--muted); } .les-toca small .ico { width: 20px; height: 20px; } .les-toca.oye small .ico { color: var(--accent); }
+.toca-c { display: flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 12px; transition: background .2s, scale .2s; } .toca-c b { font: 400 1.3rem/1 var(--font-title); } .toca-c .fd { width: 34px; min-width: 0; height: auto; margin: 0; }
+.les-toca.oye .toca-c:not(.ok) { background: var(--hl); } .les-toca.oye .toca-c:not(.ok) ~ .toca-c { background: none; } .toca-c.ok { background: var(--done) !important; color: var(--bg); scale: 1.06; } .toca-c.ok .fd { filter: brightness(0) invert(1); }
+.les-mic.oculto { display: none !important; }
+@media (max-width: 520px), (max-height: 600px) { .les-sig { gap: 7px !important; } .les-toca { gap: 4px; padding: 3px 7px; } .toca-c { padding: 3px 5px; flex-direction: column; gap: 2px; } .toca-c b { font-size: 1.08rem; } .toca-c .fd { width: 26px; } .les-toca small { font-size: .78rem; } .les-toca small .ico { width: 17px; height: 17px; } }

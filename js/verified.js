@@ -22,7 +22,8 @@ export const VERIFIED = [
     video: 'uJ_1HMAGb4k', // video oficial
     lrc: 40926622, sum: '1ff9qb6',
     capo: 1, // la grabación suena medio tono más arriba que Am G C F
-    strum: 'D-DU-UDU', bpm: 102,
+    strum: 'D-D--UDU', pulse: 204, bpm: 102, // medido en la introducción, donde el ukulele suena solo: un rasgueo completo cada dos pulsos
+    was: { '1jifado': 'D-DU-UDU' }, // antes de revisar el rasgueo
     intro: 'Am G C',
     sections: { 0: 'Verso 1', 6: 'Coro', 12: 'Verso 2', 18: 'Coro', 24: 'Puente', 30: 'Coro', 36: 'Coro', 42: 'Coro' },
     fix: { 12: [0, 'There\'s'] }, // esa versión trae una palabra mal oída
@@ -38,7 +39,7 @@ export const VERIFIED = [
 
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619); return (h >>> 0).toString(36); };
 export const lyricSum = lrc => hash(lrc.map(x => x.t.toFixed(2) + x.text).join('\n'));
-export const fingerprint = v => hash(JSON.stringify([v.video, v.lrc, v.sum, v.capo || 0, v.intro || '', v.sections, v.fix || {}, v.chords]));
+export const fingerprint = v => hash(JSON.stringify([v.video, v.lrc, v.sum, v.capo || 0, v.intro || '', v.sections, v.fix || {}, v.chords, v.strum, v.pulse || v.bpm]));
 export const entry = id => VERIFIED.find(v => v.id === id);
 export const sealOf = v => { const s = SEALS[v.id]; return s && s.fp === fingerprint(v) ? s : null; };
 const SPEC = /^([A-G][#b]?(?:maj7|m7|m|7(?=\d))?)(\d+)(?::([\d.]+))?$/;
@@ -70,7 +71,12 @@ export const mine = v => state.songs.find(s => s.verified === v.id)
 // (el ajuste de tiempo no cuenta: es de cada quien, y moverlo no cambia la canción)
 const mark = s => hash([s.sheet, videoId(s.youtube || ''), JSON.stringify(s.times), 0].join('|'));
 // ¿Esta canción sigue tal como la preparamos? (si cambiaste el video o el cifrado, ya no)
-export const intact = s => { const v = s.verified && entry(s.verified); return v && s.vfp === fingerprint(v) && s.vmark === mark(s) ? v : null; };
+export const intact = s => {
+  const v = s.verified && entry(s.verified), old = v?.was?.[s.vfp];
+  // la preparamos mejor y tú no la habías tocado: recibe el rasgueo nuevo (si ya usabas otro, se queda el tuyo)
+  if (old && s.vmark === mark(s)) { if (s.strum === old) Object.assign(s, { strum: v.strum, bpm: v.pulse || v.bpm, bpmFrom: '' }); s.vfp = fingerprint(v); save(); }
+  return v && s.vfp === fingerprint(v) && s.vmark === mark(s) ? v : null;
+};
 
 const KEEP = ['sheet', 'times', 'offset', 'youtube', 'tabUrl', 'strum', 'bpm', 'bpmFrom', 'lrcId', 'syncOk', 'sheetCheck', 'timesMarked', 'videoAlts', 'videoTitle', 'capo', 'ct'];
 // Deja la canción lista en «Canciones». Si ya la tenías, conserva tus estrellas y guarda tu
@@ -86,7 +92,7 @@ export async function openVerified(id) {
   if (old?.sheet) song.before = { ...Object.fromEntries(KEEP.filter(k => old[k] !== undefined).map(k => [k, old[k]])), ...(old.before ? { before: old.before } : {}) };
   Object.assign(song, build(v, f.lrc), {
     verified: v.id, vfp: fingerprint(v), youtube: 'https://www.youtube.com/watch?v=' + v.video, tabUrl: '', offset: sealOf(v)?.off || 0, // el tiempo con que se selló
-    lrcId: v.lrc, capo: v.capo || 0, strum: v.strum, bpm: v.bpm, bpmFrom: '', syncOk: true, sheetCheck: null, timesMarked: true, tablOk: true, ytNone: false, videoAlts: [], videoBad: [],
+    lrcId: v.lrc, capo: v.capo || 0, strum: v.strum, bpm: v.pulse || v.bpm, bpmFrom: '', syncOk: true, sheetCheck: null, timesMarked: true, tablOk: true, ytNone: false, videoAlts: [], videoBad: [],
   });
   song.vmark = mark(song);
   if (!old) { if (state.songs.some(s => s.id === song.id)) song.id += '-lista'; state.songs.push(song); }

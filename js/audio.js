@@ -413,13 +413,18 @@ export function stringWave(freq, secs = 2.4, sr = 22050) {
   return d;
 }
 const waves = new Map();
-let mix = null;
+let mix = null, out = null;
 function sound(key, make) {
   const ctx = toneClock();
-  if (!mix) { mix = ctx.createDynamicsCompressor(); mix.threshold.value = -10; mix.ratio.value = 4; mix.connect(ctx.destination); } // varias cuerdas juntas no se distorsionan
+  if (!mix) { mix = ctx.createDynamicsCompressor(); mix.threshold.value = -10; mix.ratio.value = 4; out = ctx.createGain(); mix.connect(out); out.connect(ctx.destination); } // varias cuerdas juntas no se distorsionan
   if (!waves.has(key)) { const d = make(), b = ctx.createBuffer(1, d.length, 22050); b.copyToChannel(d, 0); waves.set(key, b); }
   const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = waves.get(key); src.connect(g).connect(mix);
   return { src, g: g.gain };
+}
+// apaga de una vez todo lo que la app está tocando (botón «Parar»)
+export function hush() {
+  if (!mix) return;
+  const m = mix, g = out; mix = out = null; g.gain.setTargetAtTime(0, toneCtx.currentTime, .02); setTimeout(() => { m.disconnect(); g.disconnect(); }, 250);
 }
 const string = freq => sound('c' + freq.toFixed(1), () => stringWave(freq));
 // toquecito de madera para contar el tiempo

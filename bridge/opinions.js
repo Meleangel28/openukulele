@@ -3,13 +3,13 @@
 // No guarda nombres, letras ni acordes: solo la canción, la respuesta y una huella de la conexión
 // (distinta en cada canción) para que una misma conexión no vote dos veces.
 //
-//   GET /api/opinion?id=riptide&fp=HUELLA  → { yes, no, bad: { time, lyrics, chords, video } }
+//   GET /api/opinion?id=riptide&fp=HUELLA  → { yes, no, bad: { time, lyrics, chords, strum, video } }
 //   PUT /api/opinion { id, fp, ok: true }            «está bien»
 //   PUT /api/opinion { id, fp, bad: ['time', …] }    «esto no cuadra»
 //   PUT /api/opinion { id, fp }                      retira la respuesta
 // «fp» es la huella de los datos revisados: si la canción cambia, se empieza a contar de nuevo.
 
-const ID = /^[a-z0-9-]{1,60}$/, FP = /^[a-z0-9]{1,10}$/, PARTS = ['time', 'lyrics', 'chords', 'video'];
+const ID = /^[a-z0-9-]{1,60}$/, FP = /^[a-z0-9]{1,10}$/, PARTS = ['time', 'lyrics', 'chords', 'strum', 'video'];
 const MAX_ROWS = 50_000;
 
 const schema = db => db.prepare(`CREATE TABLE IF NOT EXISTS opiniones (

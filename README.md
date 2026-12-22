@@ -31,7 +31,7 @@ recognizes them, your songs with the lyrics synced to the video, games, and a st
    the tempo, and looks for the chord sheet. It tidies it up, checks it, and if it's incomplete, warns you before you use it.
 4. **Play.** The lyrics move along with the video, each chord appears above its word, and the
    microphone counts the chords you play.
-5. **Come back tomorrow.** The *Today* screen shows the island you’re on and the lesson that’s next.
+5. **Come back tomorrow.** The *Home* screen shows the island you’re on and the lesson that’s next.
 
 ## What's inside
 
@@ -48,6 +48,9 @@ and the course isn't affiliated with or endorsed by any exam board.
 
 **Your character plays along.** With the microphone on, it strums when you strum, at your speed, and rests when
 you stop or just talk. You choose its skin, clothes, hat and ukulele.
+
+**Move on without letting go of the ukulele.** When you finish a step, tap *Continue* or play the two chords shown
+next to it: they are always chords you already know.
 
 ### 🌎 In English and Spanish
 
@@ -71,7 +74,7 @@ it yourself? *Songs* also lets you download a backup file.
   the version as long as the video, and if the lyrics run early or late, one tap on the line being sung
   lines them up. When you confirm it's in time, anyone who adds that video gets it already lined up.
 - **Checked songs**: *New* starts with a list of songs a person reviewed by playing them all the way through, with
-  the video, the timing and the chords in place. After playing one you can say whether it works for you, or keep your own version.
+  the video, the timing, the chords and the strumming of the recording in place. After playing one you can say whether it works for you, or keep your own version.
 - **Follow my voice**: if there's no video, you sing and the lyrics follow you.
 - **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords. Every button says what it does. On a keyboard: `Space` to play or pause, `Esc` to exit, `+`/`-` to change the lyric size, `D` to switch the view, and `V` to show or hide the video.
 - **Print it**: *Settings → Page → Print* (or Ctrl+P) gives a clean black-and-white page with just the lyrics and chords.
@@ -117,9 +120,9 @@ and marks it: **learning**, **mastered** (recognized on 3 different days), or **
 - **Train your ear**: the app plays a chord and you guess which one it is.
 - **Daily challenge**: the same chords for everyone and only one run counts (you can practice first).
 
-### 🔥 Today: streak, weekly goal and 43 achievements
+### 🔥 Home: streak, weekly goal and 43 achievements
 
-<img src="docs/en/home.png" alt="Today: the first island with its lessons, the next lesson and the week" width="820">
+<img src="docs/en/home.png" alt="Home: the first island with its lessons, the next lesson and the week" width="820">
 
 A day streak, a weekly goal that earns you **streak protectors**, the lesson that's next,
 and 43 achievements, each with its own little sound.

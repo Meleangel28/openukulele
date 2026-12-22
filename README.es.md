@@ -31,7 +31,7 @@ reconoce, tus canciones con la letra sincronizada al video, juegos y una racha q
    el tempo y busca el cifrado. Lo ordena, lo revisa y, si está incompleto, te avisa antes de usarlo.
 4. **Tocas.** La letra avanza con el video, cada acorde aparece encima de su palabra y el
    micrófono cuenta los acordes que tocas.
-5. **Vuelves mañana.** La pantalla *Hoy* te muestra la isla donde vas y la lección que sigue.
+5. **Vuelves mañana.** La pantalla *Inicio* te muestra la isla donde vas y la lección que sigue.
 
 ## Lo que trae
 
@@ -48,6 +48,9 @@ afiliado a ninguna institución de exámenes ni avalado por ella.
 
 **Tu personaje toca contigo.** Con el micrófono encendido rasguea cuando tú rasgueas, a tu velocidad, y descansa
 cuando paras o solo hablas. Tú eliges su piel, su ropa, su sombrero y su ukulele.
+
+**Sigue sin soltar el ukulele.** Al terminar un paso puedes tocar *Seguir* o los dos acordes que salen al lado:
+siempre son acordes que ya sabes.
 
 ### 🌎 En español y en inglés
 
@@ -71,7 +74,7 @@ guardarlo tú? En *Canciones* también descargas un archivo de respaldo.
   dura lo mismo que el video y, si la letra va corrida, un toque en la línea que están cantando la cuadra.
   Cuando confirmas que va a tiempo, quien agregue ese video la recibe ya cuadrada.
 - **Canciones verificadas**: *Nueva* empieza con una lista de canciones que una persona revisó tocándolas completas, con
-  el video, los tiempos y los acordes listos. Al tocar una puedes decir si te cuadra o quedarte con tu propia versión.
+  el video, los tiempos, los acordes y el rasgueo de la grabación listos. Al tocar una puedes decir si te cuadra o quedarte con tu propia versión.
 - **Seguir mi voz**: si no hay video, cantas y la letra te sigue.
 - **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*. Cada botón dice qué hace. Con teclado: `Espacio` para reproducir o pausar, `Esc` para salir, `+`/`-` para cambiar el tamaño de la letra, `D` para cambiar la vista y `V` para mostrar u ocultar el video.
 - **Imprímela**: *Ajustes → Página → Imprimir* (o Ctrl+P) da una hoja limpia en blanco y negro, solo con la letra y los acordes.
@@ -117,9 +120,9 @@ y lo marca: **aprendiendo**, **dominado** (reconocido en 3 días distintos) u **
 - **Entrena el oído**: la app toca un acorde y tú adivinas cuál es.
 - **Reto del día**: los mismos acordes para todos y una sola partida cuenta (puedes practicar antes).
 
-### 🔥 Hoy: racha, meta semanal y 43 logros
+### 🔥 Inicio: racha, meta semanal y 43 logros
 
-<img src="docs/es/home.png" alt="Hoy: la primera isla con sus lecciones, la que sigue y la semana" width="820">
+<img src="docs/es/home.png" alt="Inicio: la primera isla con sus lecciones, la que sigue y la semana" width="820">
 
 Racha de días, meta semanal que te da **protectores de racha**, la lección que sigue
 y 43 logros con su sonidito.

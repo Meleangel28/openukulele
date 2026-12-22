@@ -5,6 +5,19 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.1.0 · December 22, 2026
+
+- **Continue by playing**: when you finish a step in a lesson, two chords you already know appear next to *Continue*.
+  Play them in order and you move on without letting go of the ukulele. The button still works.
+- **Strumming is part of the verified seal**: a song is now checked on five points, and the strum has to match the
+  recording. *Riptide* had a generic pattern; it now has the one heard on the record (down, down, up, down, up, once
+  every two beats). If you had already chosen another strum, yours stays.
+- **Hear how it sounds** turns into *Stop* while it plays, in every lesson.
+- Fixed: in strumming lessons, *Your turn* could stay locked if you tapped *Hear how it sounds* while it was running.
+- **Nights with light**: torches on the lighthouse dock and path, lit windows, and fireflies in the jungle and at the
+  waterfall.
+- The *Today* tab is now called **Home**.
+
 ## 2.0.1 · December 22, 2026
 
 - **No more cramped menus**: every menu, window and lesson was checked at phone, tablet and computer sizes, in both
