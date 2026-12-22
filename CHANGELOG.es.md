@@ -5,6 +5,13 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.3.1 · 22 de diciembre de 2026
+
+- **Dos equipos con progreso distinto**: el aviso ahora muestra qué trae cada uno, cuándo practicaste allí por última
+  vez y cuál trae más. Si son iguales, la app ya no pregunta.
+- El **tempo de las canciones** ahora viene de ReccoBeats, que encuentra más canciones. Ya no usamos Deezer.
+- Borrar una canción y bajar el reconocedor de voz ahora se confirman dentro de la app, no en una ventana del navegador.
+
 ## 2.3.0 · 22 de diciembre de 2026
 
 - **Guardar y Cargar**, en *Ajustes → Mi progreso guardado*. Ves qué hay en este equipo y cuándo se guardó.

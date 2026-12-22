@@ -81,7 +81,7 @@ username nobody else has, and connect your Google account to get everything back
 - **Stage mode**: full screen, big lyrics, and the *Now* and *Next* chords. Every button says what it does. On a keyboard: `Space` to play or pause, `Esc` to exit, `+`/`-` to change the lyric size, `D` to switch the view, and `V` to show or hide the video.
 - **Print it**: *Settings → Page → Print* (or Ctrl+P) gives a clean black-and-white page with just the lyrics and chords.
 - **Strum pattern** with arrows that light up on the beat, and the song's **tempo**
-  (taken from Deezer).
+  (looked up on ReccoBeats).
 - Up to **5 ⭐** per song, from "you played it" to "mastered": finishing it in stage mode,
   clean chords, fast changes, from memory, and playing it again a week later.
   The status (*not started*, *in progress*, *polishing*, *learned*) moves forward with them.
@@ -225,7 +225,7 @@ and share:
 - **[jsDelivr](https://www.jsdelivr.com)**, the open CDN that serves them.
 - **[Google Fonts](https://fonts.google.com)** and its free typefaces: Caprasimo and Figtree.
 - **[Wrangler](https://github.com/cloudflare/workers-sdk)**, for publishing the bridge.
-- The open APIs from **Deezer** (tempo) and **YouTube oEmbed** (video titles).
+- The open APIs from **[ReccoBeats](https://reccobeats.com)** (tempo) and **YouTube oEmbed** (video titles).
 - The **[ukulele-tabs.com](https://www.ukulele-tabs.com)** community, which shares its chord sheets.
 - And the web standards that make it possible without installing anything: Web Audio, Web Speech,
   Service Workers and Web Share Target.

@@ -19,6 +19,7 @@ const V = {
 
 import { icon } from './icons.js';
 import { esc as safe } from './ui.js';
+import { SUPPORT } from './config.js';
 import { maybeWelcome } from './welcome.js';
 import { playFanfare, SENS, getSens, setSens } from './audio.js';
 import { setMode, getMode, applyMetaColor } from './theme.js';
@@ -39,7 +40,7 @@ function showNews() {
   box.innerHTML = `<div class="welcome-card news-card">
     <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
     <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
-    <ul>${[t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.names'), t('version.news.ear'), t('version.news.play'), t('version.news.strum'), t('version.news.night'), t('version.news.menus'), t('version.news.name'), t('version.news.course'), t('version.news.jam'), t('version.news.checked')].map(x => `<li>${x}</li>`).join('')}</ul>
+    <ul>${[t('version.news.choose'), t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.names'), t('version.news.ear'), t('version.news.play'), t('version.news.strum'), t('version.news.night'), t('version.news.menus'), t('version.news.name'), t('version.news.course'), t('version.news.jam'), t('version.news.checked')].map(x => `<li>${x}</li>`).join('')}</ul>
     <a class="small" href="https://github.com/Meleangel28/openukulele/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
   box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); };
   document.body.appendChild(box); box.querySelector('[data-close]').focus();
@@ -64,7 +65,8 @@ function openSettings() {
     <h4>${t('settings.sens')}</h4>${seg('sens', Object.entries(SENS).map(([k, v]) => [k, v.label]), getSens())}
     <p class="small muted settings-hint" id="sensHint">${SENS_HELP[getSens()]}</p>
     <a class="settings-ver" href="#/datos"><span>${t('sync.page')}</span><span class="linkish">${syncStatus().code ? safe(syncStatus().name) || t('sync.set.on') : t('sync.set.off')}</span></a>
-    <button type="button" class="settings-ver" data-news><span>${t('settings.version')} <b>${VERSION}</b></span><span class="linkish">${t('version.title')}${gear.classList.contains('new') ? ' <i class="dotnew-inline"></i>' : ''}</span></button>`;
+    <button type="button" class="settings-ver" data-news><span>${t('settings.version')} <b>${VERSION}</b></span><span class="linkish">${t('version.title')}${gear.classList.contains('new') ? ' <i class="dotnew-inline"></i>' : ''}</span></button>
+    ${SUPPORT ? `<a class="settings-ver" href="${SUPPORT}" target="_blank" rel="noopener"><span>${t('support.like')}</span><span class="linkish">${t('support.go')}</span></a>` : ''}`;
   pop.onclick = e => {
     const l = e.target.closest('[data-lang]'), m = e.target.closest('[data-mode]'), h = e.target.closest('[data-sens]');
     if (h) { setSens(h.dataset.sens); pop.querySelectorAll('[data-sens]').forEach(b => { const on = b === h; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); pop.querySelector('#sensHint').textContent = SENS_HELP[h.dataset.sens]; }

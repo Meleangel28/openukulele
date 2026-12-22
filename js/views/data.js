@@ -4,6 +4,7 @@ import * as S from '../sync.js';
 import { esc, toast } from '../ui.js';
 import { icon } from '../icons.js';
 import { t, tn, date } from '../i18n.js';
+import { ask } from '../ask.js';
 
 const G = '<svg viewBox="0 0 48 48" class="g-logo" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.150-3.090-.380-4.550H24v9.020h12.940c-.580 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.480-1.450-.760-2.990-.760-4.590s.270-3.140.760-4.590l-7.980-6.190C.920 16.460 0 20.120 0 24s.920 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>';
 const when = ms => {
@@ -13,29 +14,18 @@ const when = ms => {
 };
 const what = i => [i.lessons && tn('sync.lessons', i.lessons), i.songs && tn('sync.songs', i.songs), i.days && tn('sync.days', i.days)].filter(Boolean).join(', ') || tn('sync.lessons', 0);
 
-// Ventana con dos o más opciones. Se cierra con Escape o tocando afuera; devuelve lo escogido.
-function ask(title, text, body, close = t('sync.cancel')) {
-  return new Promise(done => {
-    const back = document.activeElement, box = document.createElement('div');
-    box.className = 'welcome data-ask'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
-    box.innerHTML = `<div class="welcome-card"><h3>${title}</h3>${text ? `<p>${text}</p>` : ''}${body}<button class="linkish" data-pick="">${close}</button></div>`;
-    const end = v => { removeEventListener('keydown', key, true); box.remove(); back?.focus?.(); done(v); };
-    const key = e => {
-      if (e.key === 'Escape') { e.stopPropagation(); return end(''); }
-      if (e.key !== 'Tab') return;
-      const f = [...box.querySelectorAll('button')], i = f.indexOf(document.activeElement); // el foco no sale de la ventana
-      if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
-    };
-    addEventListener('keydown', key, true);
-    box.onclick = e => { const b = e.target.closest('[data-pick]'); if (b) end(b.dataset.pick); else if (e.target === box) end(''); };
-    document.body.appendChild(box); box.querySelector('button').focus();
-  });
-}
 const option = (id, title, i, note = '') => `<button class="copy" data-pick="${id}"><b>${title}</b><span>${what(i)}</span>${note ? `<small>${note}</small>` : ''}</button>`;
 
 // Dos copias distintas: ¿con cuál sigues? La otra no se pierde.
-export const chooseCopy = ({ mine, theirs }) => ask(t('sync.choose.title'), t('sync.choose.text'),
-  `<div class="copies">${option('mine', t('sync.choose.mine'), mine)}${option('theirs', t('sync.choose.theirs'), theirs, t('sync.savedAt', { when: when(theirs.updated) }))}</div>`, t('sync.choose.later'));
+// Dice cuál trae más y cuándo practicaste por última vez en cada una, para no escoger a ciegas.
+export const chooseCopy = ({ mine, theirs }) => {
+  const K = ['lessons', 'songs', 'days'], more = (a, b) => K.every(k => a[k] >= b[k]) && K.some(k => a[k] > b[k]);
+  const same = K.every(k => mine[k] === theirs[k]);
+  const day = i => i.lastDay ? t('sync.choose.lastDay', { day: date(i.lastDay + 'T12:00', { day: 'numeric', month: 'long' }) }) : '';
+  const card = (id, i, other, title, saved = '') => option(id, `${title}${more(i, other) ? ` <em>${t('sync.choose.more')}</em>` : ''}`, i, [day(i), saved].filter(Boolean).join('<br>'));
+  return ask(t('sync.choose.title'), `${t('sync.choose.text')}${same ? ' ' + t('sync.choose.same') : ''}`,
+    `<div class="copies">${card('mine', mine, theirs, t('sync.choose.mine'))}${card('theirs', theirs, mine, t('sync.choose.theirs'), t('sync.savedAt', { when: when(theirs.updated) }))}</div><p class="small muted">${t('sync.choose.safe')}</p>`, t('sync.choose.later'));
+};
 
 export function download() {
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([exportJSON()], { type: 'application/json' }));

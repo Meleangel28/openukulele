@@ -11,6 +11,7 @@ import { flash } from './chords.js';
 import { findSheet, searchVideos, songFromVideo, searchTabs, getVerified, opinions, sendVerified } from '../tabs.js';
 import { tidySheet } from '../cleanup.js';
 import { findTempo } from '../tempo.js';
+import { sure } from '../ask.js';
 import { createVoiceFollower, guessLang, voiceSupported, releaseVoice } from '../voice.js';
 import { tabHead } from '../scenes.js';
 import { t, tn, date, num, lang } from '../i18n.js';
@@ -383,7 +384,7 @@ export function renderSong(el, id) {
       <div class="strum-edit" id="strumEdit" hidden>
         <input type="text" id="strumIn" value="${esc(song.strum || '')}" placeholder="${t('songs.strum.placeholder')}" autocomplete="off">
         <select id="strumPre"><option value="">${t('songs.strum.pickOneDots')}</option>${PRESETS.map(p => `<option value="${p.p}">${p.name} · ${p.p}</option>`).join('')}</select>
-        <label class="inline">${t('songs.strum.tempo')} <input type="number" id="bpm" min="40" max="220" value="${song.bpm || 90}"></label><span class="small muted" id="bpmFrom">${song.bpmFrom === 'deezer' ? t('songs.strum.fromDeezer') : ''}</span>
+        <label class="inline">${t('songs.strum.tempo')} <input type="number" id="bpm" min="40" max="220" value="${song.bpm || 90}"></label><span class="small muted" id="bpmFrom">${['auto', 'deezer'].includes(song.bpmFrom) ? t('songs.strum.fromAuto') : ''}</span>
         ${chords.length ? `<label class="inline">${t('songs.strum.withChord')} <select id="strumChord">${chords.map(c => `<option>${c.name}</option>`).join('')}</select></label>` : ''}
         <p class="small muted">${t('songs.strum.legend')}</p>
       </div>
@@ -553,7 +554,7 @@ export function renderSong(el, id) {
   if (!song.sheet) loadSheet();
   if (!song.bpm && !song.bpmTried) findTempo(song.title, (song.artists || [])[0] || '').then(r => {
     song.bpmTried = true;
-    if (r && !song.bpm) { song.bpm = r.bpm; song.bpmFrom = 'deezer'; if ($('#bpm')) $('#bpm').value = r.bpm; if ($('#bpmFrom')) $('#bpmFrom').textContent = t('songs.strum.fromDeezer'); }
+    if (r && !song.bpm) { song.bpm = r.bpm; song.bpmFrom = 'auto'; if ($('#bpm')) $('#bpm').value = r.bpm; if ($('#bpmFrom')) $('#bpmFrom').textContent = t('songs.strum.fromAuto'); }
     save();
   }).catch(() => { });
 
@@ -1185,7 +1186,7 @@ export function renderEditor(el, id) {
     </div>
     <div class="grid two">
       <div><label>${t('songs.editor.strum')}</label><input type="text" id="strum" placeholder="D-DU-UDU" value="${esc(song.strum || '')}"></div>
-      <div><label>${t('songs.editor.tempo')}</label><div class="tab-link"><input type="text" inputmode="numeric" id="bpmE" value="${song.bpm || 90}"><button class="btn" type="button" id="bpmFind" title="${t('songs.editor.bpmFindTitle')}">${t('songs.editor.bpmFind')}</button></div><p class="small muted" id="bpmMsg" style="margin:4px 0 0">${song.bpmFrom === 'deezer' ? t('songs.editor.bpmFromDeezer') : ''}</p></div>
+      <div><label>${t('songs.editor.tempo')}</label><div class="tab-link"><input type="text" inputmode="numeric" id="bpmE" value="${song.bpm || 90}"><button class="btn" type="button" id="bpmFind" title="${t('songs.editor.bpmFindTitle')}">${t('songs.editor.bpmFind')}</button></div><p class="small muted" id="bpmMsg" style="margin:4px 0 0">${['auto', 'deezer'].includes(song.bpmFrom) ? t('songs.editor.bpmFromAuto') : ''}</p></div>
     </div>
     <label>${t('songs.editor.notes')}</label>
     <textarea id="notes" style="min-height:80px;font-family:inherit">${esc(song.notes)}</textarea>
@@ -1326,7 +1327,7 @@ export function renderEditor(el, id) {
     song.notes = $('#notes').value;
     song.strum = $('#strum').value.trim();
     const newBpm = Math.min(220, Math.max(40, parseInt($('#bpmE').value) || 90));
-    if (newBpm !== song.bpm) song.bpmFrom = bpmFound === newBpm ? 'deezer' : 'tuyo';
+    if (newBpm !== song.bpm) song.bpmFrom = bpmFound === newBpm ? 'auto' : 'tuyo';
     song.bpm = newBpm;
     if (isNew) {
       let base = title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'cancion';
@@ -1337,8 +1338,8 @@ export function renderEditor(el, id) {
     toast(t('songs.editor.saved'));
     location.hash = '#/cancion/' + song.id;
   };
-  $('#del')?.addEventListener('click', () => {
-    if (!confirm(t('songs.editor.confirmDelete', { title: song.title }))) return;
+  $('#del')?.addEventListener('click', async () => {
+    if (!await sure(t('songs.editor.deleteTitle', { title: esc(song.title) }), t('songs.editor.deleteText'), t('songs.editor.deleteYes'))) return;
     deleteSong(song.id); location.hash = '#/canciones';
   });
   if (isNew) return renderReady($('#ready'));

@@ -76,7 +76,7 @@ const mk = (id, title, artist, status, extra = {}) => ({ id, title, artists: [ar
 const L = EN ? { a: 'Sample Song', b: 'Sample Band', c: 'Sample Duo', s1: sheet1en, s2: sheet2en, n: ['Morning Coffee', 'Rain in the Yard', 'Seven Stars', 'The Blue House', 'Sunday Afternoon', 'The Lighthouse'] }
   : { a: 'Canción de ejemplo', b: 'Banda de ejemplo', c: 'Dúo de ejemplo', s1: sheet1, s2: sheet2, n: ['Café de la mañana', 'Lluvia en el patio', 'Siete estrellas', 'La casa azul', 'Tarde de domingo', 'El faro'] };
 const songs = [
-  mk('cafe', L.n[0], L.a, 'en-proceso', { sheet: L.s1, times: t1, strum: 'D-DU-UDU', bpm: 96, bpmFrom: 'deezer', playCount: 7, lastPlayed: now - DAY, playDays: days.slice(0, 5), sheetCheck: { ok: true, reasons: [] } }),
+  mk('cafe', L.n[0], L.a, 'en-proceso', { sheet: L.s1, times: t1, strum: 'D-DU-UDU', bpm: 96, bpmFrom: 'auto', playCount: 7, lastPlayed: now - DAY, playDays: days.slice(0, 5), sheetCheck: { ok: true, reasons: [] } }),
   mk('lluvia', L.n[1], L.a, 'puliendo', { sheet: L.s2, strum: 'D-D-DUDU', bpm: 84, playCount: 12, lastPlayed: now - 2 * DAY, playDays: days.slice(0, 8) }),
   mk('estrellas', L.n[2], L.b, 'aprendida', { sheet: L.s2, playCount: 20, lastPlayed: now - 3 * DAY, playDays: days }),
   mk('azul', L.n[3], L.b, 'por-comenzar'),

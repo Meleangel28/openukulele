@@ -82,7 +82,7 @@ código (si el puente tiene Google encendido). ¿Prefieres guardarlo tú? Descar
 - **Modo escenario**: pantalla completa, letra grande y el acorde de *Ahora* y *Luego*. Cada botón dice qué hace. Con teclado: `Espacio` para reproducir o pausar, `Esc` para salir, `+`/`-` para cambiar el tamaño de la letra, `D` para cambiar la vista y `V` para mostrar u ocultar el video.
 - **Imprímela**: *Ajustes → Página → Imprimir* (o Ctrl+P) da una hoja limpia en blanco y negro, solo con la letra y los acordes.
 - **Rasgueo** con flechas que se iluminan al compás y **tempo** de la canción
-  (lo trae de Deezer).
+  (lo busca en ReccoBeats).
 - Hasta **5 ⭐** por canción, de «la tocaste» a «dominada»: completarla en el modo escenario,
   acordes limpios, cambios rápidos, de memoria y volver a tocarla una semana después.
   El estado (*por comenzar*, *en proceso*, *puliendo*, *aprendida*) avanza con ellas.
@@ -226,7 +226,7 @@ y comparten:
 - **[jsDelivr](https://www.jsdelivr.com)**, la CDN abierta que los sirve.
 - **[Google Fonts](https://fonts.google.com)** y sus tipografías libres: Caprasimo y Figtree.
 - **[Wrangler](https://github.com/cloudflare/workers-sdk)**, para publicar el puente.
-- Las APIs abiertas de **Deezer** (tempo) y el **oEmbed de YouTube** (nombre de los videos).
+- Las APIs abiertas de **[ReccoBeats](https://reccobeats.com)** (tempo) y el **oEmbed de YouTube** (nombre de los videos).
 - La comunidad de **[ukulele-tabs.com](https://www.ukulele-tabs.com)**, que comparte sus cifrados.
 - Y los estándares web que lo hacen posible sin instalar nada: Web Audio, Web Speech,
   Service Workers y Web Share Target.

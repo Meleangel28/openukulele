@@ -5,6 +5,13 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.3.1 · December 22, 2026
+
+- **Two devices with different progress**: the message now shows what each one has, when you last practiced on it and
+  which one holds more. If both are identical, the app no longer asks.
+- **Song tempo** now comes from ReccoBeats, which finds more songs. Deezer is no longer used.
+- Deleting a song and downloading the voice recognizer are now confirmed inside the app, not in a browser window.
+
 ## 2.3.0 · December 22, 2026
 
 - **Save and Load**, in *Settings → My saved progress*. You see what's on this device and when it was last saved.

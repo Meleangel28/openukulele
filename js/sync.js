@@ -32,7 +32,7 @@ export const validCode = c => new RegExp(`^[${ALPHA}]{12}$`).test(clean(c));
 
 // Lo que trae una copia, para reconocerla de un vistazo.
 export function info(data) {
-  try { const d = typeof data === 'string' ? JSON.parse(data) : data; return { songs: d.songs?.length || 0, lessons: Object.keys(d.course || {}).length, days: d.days?.length || 0 }; }
+  try { const d = typeof data === 'string' ? JSON.parse(data) : data; return { songs: d.songs?.length || 0, lessons: Object.keys(d.course || {}).length, days: d.days?.length || 0, lastDay: [...(d.days || [])].sort().pop() || '' }; }
   catch { return { songs: 0, lessons: 0, days: 0 }; }
 }
 export const here = () => info(hooks.get());
@@ -108,9 +108,14 @@ async function pull() {
   } catch { emit({ error: t('sync.offline') }); }
 }
 
+// ¿Traen lo mismo, aunque esté escrito en otro orden?
+const sorted = v => Array.isArray(v) ? v.map(sorted) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sorted(v[k])])) : v;
+const equal = (a, b) => { try { return a === b || JSON.stringify(sorted(JSON.parse(a))) === JSON.stringify(sorted(JSON.parse(b))); } catch { return false; } };
+
 // Dos copias distintas: la persona ve qué trae cada una y escoge. La otra no se pierde.
 async function conflict(r) {
   if (asking) return false;
+  if (equal(r.data, hooks.get())) { Object.assign(cfg, { base: r.updated, dirty: false, last: Date.now() }); write(); return true; } // son iguales: no hay nada que escoger
   asking = true;
   let pick; try { pick = await hooks.choose({ mine: here(), theirs: { ...info(r.data), updated: r.updated } }); } finally { asking = false; }
   if (pick === 'theirs') return useCopy(r);

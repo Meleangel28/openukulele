@@ -3,6 +3,7 @@
 // entiende, cambia solo a Whisper, que corre dentro del navegador (más lento, pero no depende de Chrome).
 import { startMic, stopMic, tapAudio } from './audio.js';
 import { t } from './i18n.js';
+import { sure } from './ask.js';
 
 const norm = s => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ' ]+/g, ' ');
 const toks = s => norm(s).split(/\s+/).filter(w => w.length > 1);
@@ -41,11 +42,11 @@ export function releaseVoice() {
 }
 // ¿Ya se bajó alguna vez? Si no, hay que preguntar antes (son decenas de MB).
 const GOT = 'mi-ukulele-voz-bajado';
-function okToDownload() {
+async function okToDownload() {
   if (ready || localStorage.getItem(GOT) === MODEL) return true;
   const mb = MODEL === TINY ? 40 : 80;
-  const saver = navigator.connection?.saveData ? '\n\n' + t('voice.saveData') : '';
-  return confirm(t('voice.download', { mb }) + saver + '\n\n' + t('voice.downloadAsk'));
+  const saver = navigator.connection?.saveData ? '<br><br>' + t('voice.saveData') : '';
+  return !!await sure(t('voice.downloadTitle'), t('voice.download', { mb }) + saver, t('voice.downloadYes'));
 }
 const whenReady = () => ready ? Promise.resolve() : new Promise(r => readyWaiters.push(r));
 
@@ -173,7 +174,10 @@ export function createVoiceFollower({ lines, lang, onLine, onState = () => { }, 
     if (engine === 'whisper' || engine === 'none') return;
     if (rec) { const r = rec; rec = null; try { r.abort(); } catch { } }
     if (!micOpen && !(await openTap())) { engine = 'none'; onState(t('voice.noMic'), 'off'); return; }
-    if (!okToDownload()) { engine = 'none'; onState(t('voice.none'), 'off'); return; }
+    engine = 'none'; // mientras preguntamos, no se baja nada
+    const yes = await okToDownload();
+    if (!on) return; // la apagaste mientras tanto
+    if (!yes) return onState(t('voice.none'), 'off');
     engine = 'whisper';
     const w = getWorker();
     w.addEventListener('message', onText);

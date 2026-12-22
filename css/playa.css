@@ -330,3 +330,4 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 .data-link { display: flex; align-items: center; justify-content: space-between; min-height: 54px; color: var(--ink); text-decoration: none; font: 400 1.12rem/1.2 var(--font-title); } .data-link .ico { width: 20px; height: 20px; rotate: -90deg; } a.settings-ver { text-decoration: none; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .datos .data-now + section { border-top: 0; } .copy b::first-letter { text-transform: uppercase; } .copy b { display: block; }
+.copy b em { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 99px; background: var(--sun, #ffd04a); color: #06262d; font: 700 .78rem/1.4 var(--font-body); vertical-align: 2px; }
