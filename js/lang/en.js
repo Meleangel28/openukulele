@@ -393,6 +393,10 @@ export default {
   "home.achCount": "{n} of {total}",
   "home.achMore": "See all achievements ({n})",
 
+  "tuner.tuning": "G string tuning",
+  "tuner.highG": "High G (standard)",
+  "tuner.lowG": "Low G",
+  "version.news.lowG": "<b>Low G tuning</b>: choose High G or Low G in the tuner. Your choice is saved.",
   "tuner.title": "Tuner",
   "time.now": "just now",
   "tuner.last": "Last tuned {when}",

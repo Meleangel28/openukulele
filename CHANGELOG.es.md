@@ -5,6 +5,10 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.7.0 · 24 de diciembre de 2026
+
+- **Afinación en G grave**: elige G aguda o grave; el afinador y la lección usan esa referencia y se guarda la elección. Los acordes no cambian.
+
 ## 2.6.2 · 23 de diciembre de 2026
 
 - **Las lecciones se abren en orden**: las que todavía no te tocan se ven con un candado. Puedes mirar qué enseñan, pero se juegan

@@ -5,6 +5,10 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.7.0 · December 24, 2026
+
+- **Low G tuning**: choose high or low G; the tuner and lesson use that reference and the choice persists. Chord shapes remain unchanged.
+
 ## 2.6.2 · December 23, 2026
 
 - **Lessons open in order**: the ones you haven't reached yet show a padlock. You can see what they teach, but you play them once

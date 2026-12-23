@@ -109,7 +109,7 @@ function rms(buf) {
 
 // ---------- Nota (YIN simplificado) ----------
 let pitchD = null, pitchC = null; // se reusan en cada cuadro (no crear memoria 60 veces por segundo)
-export function readPitch() {
+export function readPitch(minHz = 180) {
   if (!analyser) return null;
   analyser.getFloatTimeDomainData(timeBuf);
   const level = rms(timeBuf);
@@ -117,7 +117,7 @@ export function readPitch() {
   const sr = ctx.sampleRate;
   const N = 2048; // ventana corta = respuesta rápida
   const buf = timeBuf.subarray(timeBuf.length - N * 2);
-  const minLag = Math.floor(sr / 1000), maxLag = Math.floor(sr / 180); // 180 Hz – 1 kHz
+  const minLag = Math.floor(sr / 1000), maxLag = Math.floor(sr / minHz); // minHz – 1 kHz
   if (!pitchD || pitchD.length !== maxLag + 1) { pitchD = new Float32Array(maxLag + 1); pitchC = new Float32Array(maxLag + 1); }
   const d = pitchD;
   for (let lag = 1; lag <= maxLag; lag++) {

@@ -125,6 +125,7 @@ and marks it: **learning**, **mastered** (recognized on 3 different days), or **
 ### 🎯 Tuner and chords on your phone
 
 The tuner asks for one string at a time and tells you how much to tighten or loosen it.
+Choose high G (standard) or low G; the choice is saved for the tuner and the tuning lesson.
 
 <img src="docs/en/tuner.png" alt="The tuner, where a canoe shows if the string is loose or tight, and the Am chord on a phone" width="820">
 
