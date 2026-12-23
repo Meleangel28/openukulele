@@ -1,6 +1,6 @@
 // Afinador: tocas una cuerda y tu canoa se mueve; cuando queda en la bandera, está afinada.
 import { startMic, stopMic, readPitch, midiToFreq, playTone } from '../audio.js';
-import { createEar, advice, place } from '../tune.js';
+import { createEar, advice, place, lowG, saveLowG, tuningStrings } from '../tune.js';
 import { STRINGS } from '../chords.js';
 import { markTuned, lastTuned } from '../store.js';
 import { keepAwake } from '../ui.js';
@@ -20,18 +20,23 @@ const head = `<svg class="cabeza" viewBox="0 0 300 300" aria-hidden="true">
   ${POST.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="10" fill="#dfe6e9"/><circle cx="${x}" cy="${y}" r="4" fill="#8b979d"/>`).join('')}</svg>`;
 
 export function renderTuner(el) {
+  let strings = tuningStrings();
   el.innerHTML = `<div class="afina">
     ${race(t('tuner.low'), t('tuner.high'))}
     <section class="afina-panel">
       <h2 class="sr">${t('tuner.title')}</h2>
       <p class="afina-last" id="last"></p>
+      <select class="afina-tuning" aria-label="${t('tuner.tuning')}">
+        <option value="high-g">${t('tuner.highG')}</option>
+        <option value="low-g" ${lowG() ? 'selected' : ''}>${t('tuner.lowG')}</option>
+      </select>
       <div class="afina-say" aria-live="polite"><b id="note"></b><p id="hint">${t('tuner.pluck')}</p></div>
       <div class="afina-uke">${head}${STRINGS.map((s, i) => `<button type="button" class="peg p${i}" data-i="${i}" aria-pressed="false" aria-label="${t('tuner.pegAria', { note: s.name, n: i + 1 })}">${s.name}<i>${icon('check')}</i></button>`).join('')}</div>
       <p class="afina-foot" id="foot">${t('tuner.help')}</p>
       <button class="go-btn" id="go" hidden>${icon('mic')} ${t('tuner.micOn')}</button>
     </section></div>`;
   const $ = s => el.querySelector(s), pegs = [...el.querySelectorAll('.peg')], sea = $('.mar');
-  let starting = false, running = false, gen = 0, raf = 0, heardAt = 0, full = false, cue = null; const ear = createEar(), done = ear.done, timers = [];
+  let starting = false, running = false, gen = 0, raf = 0, heardAt = 0, full = false, cue = null; let ear = createEar(strings), done = ear.done; const timers = [], foot = $('#foot');
   let deafUntil = 0, wake = null; // mientras suena una nota de la app, el micrófono no cuenta
   const deaf = s => { deafUntil = Math.max(deafUntil, performance.now() + s * 1000 + 250); };
   const show = (i, cls) => {
@@ -44,7 +49,17 @@ export function renderTuner(el) {
 
   // la app pide una cuerda; al tocar una clavija suena su nota y pasa a esa cuerda
   const askFor = () => { const n = STRINGS[ear.at].name; sea.style.setProperty('--x', 0); say(n, t('tuner.ask', { note: n, where: t(`tuner.where${ear.at}`) })); show(ear.at); };
-  pegs.forEach((p, i) => p.onclick = () => { if (full) return playTone(midiToFreq(STRINGS[i].midi)); ear.pick(i); playTone(midiToFreq(STRINGS[i].midi)); deaf(1.6); heardAt = 0; askFor(); });
+  pegs.forEach((p, i) => p.onclick = () => { if (full) return playTone(midiToFreq(strings[i].midi)); ear.pick(i); playTone(midiToFreq(strings[i].midi)); deaf(1.6); heardAt = 0; askFor(); });
+
+  $('.afina-tuning').onchange = e => {
+    saveLowG(e.target.value === 'low-g');
+    strings = tuningStrings(); ear = createEar(strings); done = ear.done;
+    timers.forEach(clearTimeout); timers.length = 0;
+    cue?.stop(); cue = null;
+    if (full) { $('.les-sig').replaceWith(foot); full = false; }
+    heardAt = 0;
+    askFor();
+  };
 
   const paintLast = () => { const at = lastTuned(); $('#last').innerHTML = at ? `${icon('reloj')} ${t('tuner.last', { when: ago(at) })}` : t('tuner.never'); };
   paintLast();
@@ -62,7 +77,7 @@ export function renderTuner(el) {
     raf = requestAnimationFrame(loop);
     const now = performance.now();
     if (now < deafUntil || full) return;
-    const r = ear.feed(readPitch(), now);
+    const r = ear.feed(readPitch(strings[0].midi === 55 ? 110 : 180), now);
     // lo último que se dijo se queda un rato, para leerlo mientras giras la clavija
     if (!r) { if (heardAt && now - heardAt > 6000) { heardAt = 0; askFor(); } return; }
     heardAt = now; sea.style.setProperty('--x', place(r.cents).toFixed(3));

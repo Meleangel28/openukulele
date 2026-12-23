@@ -393,6 +393,10 @@ export default {
   "home.achCount": "{n} de {total}",
   "home.achMore": "Ver todos los logros ({n})",
 
+  "tuner.tuning": "Afinación de la cuerda G",
+  "tuner.highG": "G aguda (estándar)",
+  "tuner.lowG": "G grave",
+  "version.news.lowG": "<b>Afinación en G grave</b>: elige G aguda o G grave en el afinador. Se guarda tu elección.",
   "tuner.title": "Afinador",
   "time.now": "hace un momento",
   "tuner.last": "Última afinada: {when}",

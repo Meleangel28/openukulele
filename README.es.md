@@ -125,6 +125,7 @@ y lo marca: **aprendiendo**, **dominado** (reconocido en 3 días distintos) u **
 ### 🎯 Afinador y acordes en el celular
 
 El afinador te pide una cuerda a la vez y te dice cuánto apretarla o aflojarla.
+Elige G aguda (estándar) o G grave; se guarda la elección para el afinador y la lección de afinación.
 
 <img src="docs/es/tuner.png" alt="El afinador, donde una canoa muestra si la cuerda está floja o apretada, y el acorde Am en el celular" width="820">
 

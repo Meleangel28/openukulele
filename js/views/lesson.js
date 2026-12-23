@@ -5,7 +5,7 @@ import { createListener, app } from '../listen.js';
 import { startMic, stopMic, micName, micLevel, readPitch, playTone, midiToFreq, playChord, playFanfare, hush, sameSound, toneClock, noteWatcher, hitWatcher, hearsChord } from '../audio.js';
 import { fingerDiagram, fingerText, tabHTML, sayChord, nameChord, finishLesson, newChords, knownChords, isDone, canOpen } from '../course.js';
 import { LESSONS, TEXTS, barsOf, notesOf } from '../lessons.js';
-import { createEar, advice } from '../tune.js';
+import { createEar, advice, tuningStrings } from '../tune.js';
 import { getSound, play as ding } from '../sfx.js';
 import { handHTML } from '../hand.js';
 import { countIn, showBeat, hideBeat, beatSound } from '../count.js';
@@ -169,10 +169,10 @@ function lessonIn(el, world, id, walk) {
       frame(t('lesson.tune.title'), [t('lesson.tune.p1'), t('lesson.tune.p2')],
         `<div class="les-strings">${STRINGS.map((s, i) => `<button data-s="${i}" style="--g:${[3, 6, 4.5, 2.5][i]}px" aria-label="${t('lesson.tune.play', { s: s.name })}"><b>${s.name}</b><hr>${icon('parlante')}${icon('check')}</button>`).join('')}</div>${HEARD}`,
         `${go(t('lesson.tune.mic'))}<button class="les-skip" id="next">${t('lesson.tune.skip')}</button>`);
-      const cs = $$('.les-strings button'), hear4 = createEar(), ok = hear4.done;
+      const strings = tuningStrings(), cs = $$('.les-strings button'), hear4 = createEar(strings), ok = hear4.done;
       let raf = 0, open = false, gone = false, mute = 0;
       const ask4 = () => { const i = hear4.at; cs.forEach((c, j) => c.classList.toggle('on', j === i)); say(t('tuner.ask', { note: STRINGS[i].name, where: t(`tuner.where${i}`) })); };
-      cs.forEach((b, i) => b.onclick = () => { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); app.until = mute = performance.now() + 1900; playTone(midiToFreq(STRINGS[i].midi), 1.8); if (open) { hear4.pick(i); b.classList.remove('ok'); ask4(); } });
+      cs.forEach((b, i) => b.onclick = () => { b.classList.remove('ring'); void b.offsetWidth; b.classList.add('ring'); app.until = mute = performance.now() + 1900; playTone(midiToFreq(strings[i].midi), 1.8); if (open) { hear4.pick(i); b.classList.remove('ok'); ask4(); } });
       const stop = () => { cancelAnimationFrame(raf); if (open) { open = false; stopMic(); } };
       clean = () => { gone = true; stop(); };
       const tune = async () => {
@@ -181,7 +181,7 @@ function lessonIn(el, world, id, walk) {
         ear.ok = open = true; $('#mic').remove(); ask4();
         const loop = () => {
           raf = requestAnimationFrame(loop); if (performance.now() < mute) return;
-          const r = hear4.feed(readPitch(), performance.now()); if (!r) return;
+          const r = hear4.feed(readPitch(strings[0].midi === 55 ? 110 : 180), performance.now()); if (!r) return;
           say(r.ready ? t('lesson.tune.ok', { s: STRINGS[r.i].name }) : `${STRINGS[r.i].name}: ${t(...advice(r))}`);
           if (r.ready) { world.cheer(); cs[r.i].classList.add('ok'); mute = performance.now() + 900; setTimeout(() => { if (!gone && ok.size < 4) ask4(); }, 900); }
           if (ok.size === 4) { stop(); markTuned(); ready(t('lesson.tune.all')); }

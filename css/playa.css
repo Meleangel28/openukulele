@@ -463,3 +463,6 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 /* lecciones con candado: se ven, no se juegan */
 .spot.cerrada .ico { width: 18px; height: 18px; } .stop-info p > .ico { width: 1.05em; height: 1.05em; vertical-align: -.12em; }
 .cerrada > a { cursor: default; } .cerrada > a > :is(b, span) { opacity: .62; } .pensum-list .cerrada a { grid-template-columns: 32px minmax(0, 1fr) 20px; } .pensum-list .cerrada a > .ico { width: 20px; height: 20px; align-self: center; color: var(--muted); } .pensum-list .cerrada a:hover { background: none; }
+
+.afina-tuning { width: auto; max-width: 100%; flex: none; }
+@media (max-height: 500px) and (min-aspect-ratio: 23/20) { .afina-tuning { grid-column: 1; } }
