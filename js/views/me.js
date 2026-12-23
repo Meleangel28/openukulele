@@ -43,7 +43,7 @@ export function renderMe(el) {
     panel.querySelectorAll('[data-part]').forEach(b => b.onclick = () => open(b.dataset.part));
     panel.querySelector('#dice').onclick = () => { const l = look(); wear(Object.fromEntries(Object.keys(LOOK).filter(k => k !== 'quien').map(k => { let i; do i = Math.floor(Math.random() * LOOK[k].length); while (i === l[k]); return [k, i]; }))); paint(); world.cheer(); };
     open(part);
-    const hands = handsOn({ host: () => panel.querySelector('.me-panel'), first: () => panel.querySelector('.go-btn'), items: () => [...panel.querySelectorAll('.me-foot > *, .me-parts button, .me-cols button')] });
+    const hands = handsOn({ host: () => panel.querySelector('.me-panel'), main: () => panel.querySelector('.go-btn'), label: 'lesson.byChords', say: 'lesson.orPlay' });
     return () => hands.stop();
   } });
 }

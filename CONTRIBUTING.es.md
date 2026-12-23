@@ -42,7 +42,7 @@ El micrófono funciona en `localhost`. Si cambias un archivo y no ves el cambio,
 | `js/sheet.js`, `js/cleanup.js` | leer, ordenar y dibujar los cifrados |
 | `js/lessons.js`, `js/isle-songs.js` | el curso y las canciones que cierran cada isla (`node test/islas.test.mjs`) |
 | `js/cue.js` | los dos acordes que sirven de botón en *Inicio* y en las lecciones |
-| `js/hands.js` | escoger una opción en *Inicio* con las cuerdas La y Sol, y su explicación |
+| `js/hands.js` | los dos acordes que empiezan la lección que sigue desde *Inicio* |
 | `js/hand.js` | el dibujo de la mano con los números de los dedos |
 | `js/merge.js` | juntar dos copias del progreso de alguien (`node test/juntar.test.mjs`) |
 | `js/store.js` | lo que se guarda en el navegador, estrellas, logros y racha |

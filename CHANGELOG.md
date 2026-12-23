@@ -5,6 +5,14 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.6.1 · December 22, 2026
+
+- **The welcome guide no longer interrupts you**: the first time you went to tune, a notice about where your progress is stored
+  covered the tuner and sent you back to *Home*. Now you tune in peace, and the app offers to save your progress after your first lesson.
+- **Moving between options with the A and G strings is gone**: it got mixed up and opened the wrong thing. The two chords now always
+  do the same as the main button, and everything else is by hand.
+- **From tuning to playing without letting go of the ukulele**: once you're in tune, two chords also take you to *Home*.
+
 ## 2.6.0 · December 22, 2026
 
 - **Hear the song before you learn it**: when you pick the song that closes an island, the app plays a recording of it from

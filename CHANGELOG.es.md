@@ -5,6 +5,14 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.6.1 · 22 de diciembre de 2026
+
+- **La bienvenida ya no te interrumpe**: al ir a afinar por primera vez, un aviso sobre dónde se guarda tu progreso tapaba el
+  afinador y te devolvía a *Inicio*. Ahora afinas tranquilo, y la app te ofrece guardar tu progreso después de tu primera lección.
+- **Ya no se cambia de opción con las cuerdas La (A) y Sol (G)**: se confundía y abría lo que no era. Los dos acordes ahora siempre
+  hacen lo mismo que el botón principal, y lo demás se abre con la mano.
+- **Del afinador a tocar, sin soltar el ukulele**: al terminar de afinar, «A tocar» también se abre con dos acordes.
+
 ## 2.6.0 · 22 de diciembre de 2026
 
 - **Escucha la canción antes de aprenderla**: al elegir la canción que cierra una isla, la app pone una grabación de YouTube

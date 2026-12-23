@@ -53,10 +53,9 @@ choose its skin, hair, clothes, hat and ukulele.
 
 **Do a whole lesson without letting go of the ukulele.** Every button also has two chords next to it: play them and the
 lesson starts, moves on or takes you back to the island. They are chords you already know, or C and A minor on your
-first day, always with their diagram. *Home* works this way too: the A string moves to another option, the G string goes
-back one, and the two chords open it. The first tap is by hand:
+first day, always with their diagram. On *Home*, they start the lesson that's next. In the tuner, two chords take you to *Home* once you're in tune. The first tap is by hand:
 *Turn on the mic*, in the middle of the map. After that the button goes away. Everything with a beat starts with
-*1, 2, 3, go!* The first time you can use it, the app explains how it works. Rather tap? The buttons are still there.
+*1, 2, 3, go!* Rather tap? The buttons are still there.
 
 **You see what went wrong.** When you play a piece, each box turns green if its chord rang out, and each beat turns green or
 red depending on your strum. You get a percentage; if it was hard, you can go slower, and if it went badly, you repeat it.

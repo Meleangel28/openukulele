@@ -2,14 +2,13 @@
 import { state } from './store.js';
 import { t } from './i18n.js';
 
-const KEY = 'mi-ukulele-bienvenida';
+const KEY = 'mi-ukulele-bienvenida'; // dónde queda tu progreso no se cuenta aquí: lo ofrece remind() (views/data.js) tras la primera lección
 // La primera canción que propone la guía: la más famosa del ukulele, en su video oficial.
 const FIRST_SONG = 'https://www.youtube.com/watch?v=V1bFr2SWP1I';
 
 const STEPS = [
   { icon: '🎵', title: t('welcome.mic.title'), text: t('welcome.mic.text'), btn: t('welcome.mic.btn'), act: 'mic' },
   { icon: '🎚️', title: t('welcome.tune.title'), text: t('welcome.tune.text'), btn: t('welcome.tune.btn'), act: '#/afinador' },
-  { icon: '💾', title: t('welcome.data.title'), text: t('welcome.data.text'), btn: t('welcome.data.btn'), act: '#/inicio' },
 ];
 
 export function maybeWelcome() {
@@ -36,13 +35,13 @@ export function showWelcome() {
       <p>${s.text}</p>
       <div class="welcome-msg small" id="wMsg"></div>
       <button class="btn primary big" data-act>${s.btn}</button>
-      ${i < STEPS.length - 1 ? `<button class="btn ghost" data-next>${t('welcome.later')}</button>` : ''}
+      <button class="btn ghost" data-next>${t('welcome.later')}</button>
       ${i === 0 ? `<button class="linkish small" data-back>${t('welcome.back')}</button>` : ''}
       <div class="welcome-dots">${STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     </div>`;
     box.querySelector('[data-skip]').onclick = close;
     box.querySelector('[data-back]')?.addEventListener('click', () => { close(); location.hash = '#/datos'; });
-    box.querySelector('[data-next]')?.addEventListener('click', () => { i++; draw(); });
+    box.querySelector('[data-next]')?.addEventListener('click', () => { if (++i < STEPS.length) draw(); else close(); });
     box.querySelector('[data-act]').onclick = async () => {
       if (s.act === 'mic') {
         try {
@@ -54,8 +53,7 @@ export function showWelcome() {
         }
         return;
       }
-      if (i < STEPS.length - 1) { location.hash = s.act; i++; draw(); box.classList.add('mini'); }
-      else { close(); location.hash = s.act; }
+      close(); location.hash = s.act; // y nada más encima: afinas tranquilo y el afinador te lleva a la primera lección
     };
   };
   draw();

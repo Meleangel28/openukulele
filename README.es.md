@@ -54,9 +54,8 @@ eliges su piel, su pelo, su ropa, su sombrero y su ukulele.
 
 **Haz la lección entera sin soltar el ukulele.** Cada botón tiene al lado dos acordes: los tocas y la lección empieza,
 sigue o te devuelve a la isla. Son acordes que ya sabes, o Do y La menor el primer día, siempre con su dibujo.
-*Inicio* también se maneja así: la cuerda La (A) te pasa a otra opción, la Sol (G) a la anterior y los dos acordes la
-abren. El primer toque es a mano:
-*Activa el micrófono*, en medio del mapa. Después el botón desaparece. Todo lo que lleva ritmo empieza con *1, 2, 3, ¡ya!* La primera vez, la app te explica cómo funciona. ¿Prefieres usar la mano? Los botones siguen ahí.
+En *Inicio* empiezan la lección que sigue. En el afinador, cuando ya estás afinado, dos acordes te llevan a *Inicio*. El primer toque es a mano:
+*Activa el micrófono*, en medio del mapa. Después el botón desaparece. Todo lo que lleva ritmo empieza con *1, 2, 3, ¡ya!* ¿Prefieres usar la mano? Los botones siguen ahí.
 
 **Ves qué falló.** Al tocar una pieza, cada cuadro se pone verde si sonó su acorde, y cada tiempo se pone verde o rojo según tu
 rasgueo. Te da un porcentaje: si estuvo difícil puedes ir más lento, y si salió muy mal lo repites. Cada lección termina con tu

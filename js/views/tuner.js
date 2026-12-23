@@ -6,6 +6,7 @@ import { markTuned, lastTuned } from '../store.js';
 import { keepAwake } from '../ui.js';
 import { race } from '../scenes.js';
 import { icon } from '../icons.js';
+import { pairOf, listenPair } from '../cue.js';
 import { t, ago } from '../i18n.js';
 
 // La cabeza del ukulele vista de frente: G y A en las clavijas de abajo, C y E en las de arriba
@@ -30,7 +31,7 @@ export function renderTuner(el) {
       <button class="go-btn" id="go" hidden>${icon('mic')} ${t('tuner.micOn')}</button>
     </section></div>`;
   const $ = s => el.querySelector(s), pegs = [...el.querySelectorAll('.peg')], sea = $('.mar');
-  let starting = false, running = false, gen = 0, raf = 0, heardAt = 0, full = false; const ear = createEar(), done = ear.done, timers = [];
+  let starting = false, running = false, gen = 0, raf = 0, heardAt = 0, full = false, cue = null; const ear = createEar(), done = ear.done, timers = [];
   let deafUntil = 0, wake = null; // mientras suena una nota de la app, el micrófono no cuenta
   const deaf = s => { deafUntil = Math.max(deafUntil, performance.now() + s * 1000 + 250); };
   const show = (i, cls) => {
@@ -80,10 +81,13 @@ export function renderTuner(el) {
     full = true; show(-1);
     markTuned(); paintLast();
     say('', t('tuner.allTuned')); sea.dataset.at = 'fin'; sea.style.setProperty('--x', 0);
-    $('#foot').outerHTML = `<a class="go-btn" id="foot" href="#/inicio">${t('tuner.go')}</a>`;
+    $('#foot').outerHTML = `<div class="les-sig"><a class="go-btn" id="foot" href="#/inicio">${t('tuner.go')}</a><button></button></div>`;
+    // ya tienes el ukulele en las manos: los dos acordes también te llevan a «Inicio». Espera a que se calle el acorde final
+    const two = pairOf({ basic: true, seed: new Date().getDate() });
+    cue = listenPair($('.les-sig button'), two, () => { location.hash = '#/inicio'; }, { label: 'tuner.goChords', patience: 8000, wait: 1900 });
   }
   function stop() {
-    gen++; wake?.(); wake = null; timers.forEach(clearTimeout); cancelAnimationFrame(raf);
+    gen++; cue?.stop(); cue = null; wake?.(); wake = null; timers.forEach(clearTimeout); cancelAnimationFrame(raf);
     if (running) stopMic();
     running = false;
   }

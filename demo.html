@@ -88,7 +88,7 @@ const chords = { C: ch(9, 247, 1), G: ch(8, 185, 1), Am: ch(7, 94, 1), F: ch(6, 
 const ach = {}; ['primer-acorde', 'racha-3', 'primera-cancion', 'cinco-dominados', 'reloj-5', 'meta-semana', 'cien-acordes', 'racha-7', 'oido-5', 'reto-1', 'racha-14', 'repertorio', 'f-limpio'].forEach((id, i) => ach[id] = now - (12 - i) * DAY);
 const log = days.map((d, i) => ({ at: new Date(now - (i + 1) * DAY).setHours(18, 0, 0, 0) /* 6 p. m.: sin logros de madrugada en las fotos */, what: (EN ? 'song ' : 'canción ') + L.n[0], minutes: 15 }));
 localStorage.setItem('mi-ukulele-v1', JSON.stringify({ songs, chords, days, records: { 'do': { level: 4 } }, log, seedVersion: 1, timeRecords: {}, earRecords: {}, changes: {}, daily: {}, course: Object.fromEntries(['1-1', '1-2', '1-3'].map((k, i) => [k, now - (6 - i) * DAY])), achievements: ach, freezes: 1, frozen: [], freezeWeeks: [] }));
-localStorage.setItem('mi-ukulele-recordar-copia', '{"n":9}'); localStorage.setItem('mi-ukulele-bienvenida', '1'); localStorage.setItem('mi-ukulele-manos', '1');
+localStorage.setItem('mi-ukulele-recordar-copia', '{"n":9}'); localStorage.setItem('mi-ukulele-bienvenida', '1');
 localStorage.setItem('mi-ukulele-modo', P.get('modo') || 'claro');
 localStorage.setItem('mi-ukulele-idioma', EN ? 'en' : 'es');
 const press = (f, find, times, wait) => { f.onload = () => { let n = 0; const go = () => { find(f.contentDocument)?.click(); if (++n < times) setTimeout(go, wait); }; setTimeout(go, wait); }; };
