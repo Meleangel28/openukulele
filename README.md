@@ -54,7 +54,8 @@ hat and ukulele.
 **Do a whole lesson without letting go of the ukulele.** Every button also has two chords next to it: play them and the
 lesson starts, moves on or takes you back to the island. They are chords you already know, or C and A minor on your
 first day, always with their diagram. *Home* works this way too: the A string moves to another option, the G string goes
-back one, and the two chords open it. You only need to allow the microphone once. Everything with a beat starts with
+back one, and the two chords open it. The first tap is by hand:
+*Turn on the mic*, in the middle of the map. After that the button goes away. Everything with a beat starts with
 *1, 2, 3, go!* When you play a piece, each box turns green if its chord
 rang out: a guide, never an exam. Rather tap? The buttons are still there.
 

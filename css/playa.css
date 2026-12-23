@@ -377,3 +377,13 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 /* micrófono apagado: solo el botón para encenderlo, sin acordes que todavía no puede oír */
 .les-toca.apagado > .toca-c { display: none !important; } .les-toca.apagado > small, .les-toca.apagado > small span { display: flex !important; align-items: center; gap: 7px; } .les-toca.apagado > small { color: var(--ink); }
 .les-sig > .les-toca.apagado { display: none; } /* en las lecciones ya está «Encender» junto al personaje */
+/* encender el micrófono: en medio del mapa, una sola vez */
+.manos:has(.apagado) { display: none; }
+.mic-mapa { position: absolute; z-index: 3; translate: -50% -50%; display: flex; align-items: center; gap: 12px; padding: 12px 24px 12px 18px; border: 0; border-radius: 26px; background: #ffd34f; color: #12343b; font: 400 1.4rem/1.1 var(--font-title); text-align: left; white-space: nowrap; cursor: pointer; box-shadow: 0 6px 0 #d9a51f, 0 0 0 6px rgb(255 255 255 / .55); animation: mic-entra .5s .5s cubic-bezier(.3, 1.7, .5, 1) backwards, mic-late 2.4s 1.4s ease-in-out infinite; }
+.mic-mapa .ico { width: 34px; height: 34px; flex: none; margin: 0; } .mic-mapa small { display: block; margin-top: 4px; font: 700 .95rem/1.1 var(--font-body); }
+.mic-mapa:active { box-shadow: 0 2px 0 #d9a51f, 0 0 0 6px rgb(255 255 255 / .55); } .mic-mapa:focus-visible { outline: 3px solid #12343b; outline-offset: 7px; } .mic-mapa:disabled { cursor: wait; }
+.today.pensum > .mic-mapa { display: none; }
+@keyframes mic-entra { from { scale: .4; opacity: 0; } } @keyframes mic-late { 50% { scale: 1.045; } }
+@media (max-width: 420px), (max-height: 640px) { .mic-mapa { font-size: 1.12rem; padding: 9px 18px 9px 13px; gap: 9px; border-radius: 22px; } .mic-mapa .ico { width: 27px; height: 27px; } .mic-mapa small { font-size: .84rem; margin-top: 2px; } }
+@media (max-height: 600px) { .mic-mapa small { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mic-mapa { animation: none; } }

@@ -5,6 +5,11 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.4.1 · 22 de diciembre de 2026
+
+- **Encender el micrófono va primero**: un botón grande en medio del mapa, que desaparece cuando lo usas. Si tu navegador
+  olvida el permiso al cerrarse, la app lo vuelve a pedir sola.
+
 ## 2.4.0 · 22 de diciembre de 2026
 
 - **Todo con el ukulele**: toca los dos acordes que salen al lado del botón y es como si lo pulsaras. Puedes empezar

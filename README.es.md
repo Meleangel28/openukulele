@@ -55,7 +55,8 @@ su sombrero y su ukulele.
 **Haz la lección entera sin soltar el ukulele.** Cada botón tiene al lado dos acordes: los tocas y la lección empieza,
 sigue o te devuelve a la isla. Son acordes que ya sabes, o Do y La menor el primer día, siempre con su dibujo.
 *Inicio* también se maneja así: la cuerda La (A) te pasa a otra opción, la Sol (G) a la anterior y los dos acordes la
-abren. Solo tienes que permitir el micrófono una vez. Todo lo que lleva ritmo empieza con *1, 2, 3, ¡ya!* Al tocar una pieza, cada cuadro se pone verde si sonó su acorde: es una guía, no un examen. ¿Prefieres usar la mano? Los botones siguen ahí.
+abren. El primer toque es a mano:
+*Activa el micrófono*, en medio del mapa. Después el botón desaparece. Todo lo que lleva ritmo empieza con *1, 2, 3, ¡ya!* Al tocar una pieza, cada cuadro se pone verde si sonó su acorde: es una guía, no un examen. ¿Prefieres usar la mano? Los botones siguen ahí.
 
 ### 🌎 En español y en inglés
 

@@ -12,9 +12,12 @@ import { t } from './i18n.js';
 // Todos los acordes que enseña el curso, más los del libro: el micrófono compara contra estos
 export const EAR = [...new Set([...CHORDS, ...Object.keys(LESSONS).flatMap(newChords).map(findChord)])];
 
-// ¿Ya diste permiso al micrófono? Entonces todo empieza a escuchar solo. Aquí nunca se pide.
-export const mic = { ok: false };
-navigator.permissions?.query({ name: 'microphone' }).then(p => { const see = () => { if (p.state !== 'prompt') mic.ok = p.state === 'granted'; dispatchEvent(new Event('uke-mic')); }; p.addEventListener('change', see); see(); }, () => { });
+// ¿Ya diste permiso al micrófono? Entonces todo empieza a escuchar solo. known: el navegador ya contestó.
+// Hay navegadores que olvidan el permiso al cerrar: si ya lo encendiste una vez, se vuelve a pedir solo.
+export const mic = { ok: false, known: false };
+const USED = 'mi-ukulele-mic', used = on => { try { if (on) localStorage.setItem(USED, '1'); else localStorage.removeItem(USED); } catch { } };
+const learn = state => { mic.known = true; if (state !== 'prompt') mic.ok = state === 'granted'; else { try { mic.ok = mic.ok || !!localStorage.getItem(USED); } catch { } } dispatchEvent(new Event('uke-mic')); };
+(navigator.permissions?.query({ name: 'microphone' }) || Promise.reject()).then(p => { p.addEventListener('change', () => learn(p.state)); learn(p.state); }, () => learn('prompt'));
 
 let last = ''; // con el que terminó la señal anterior: puede seguir sonando, así que la próxima no empieza por él
 const same = (a, b) => sameSound(findChord(a), findChord(b));
@@ -54,7 +57,7 @@ export function listenPair(box, two, go, { extra = '', patience = 0, label = 'le
     clearTimeout(late); recordDetection(two[k]); cells[k++].classList.add('ok'); onHit();
     if (k === 2) { last = two[1]; timer = setTimeout(() => { if (live) go(); }, 450); } else if (patience) late = setTimeout(back, patience);
   } });
-  const open = async () => { if (!live || l.running) return; try { await l.start(); if (!live) return l.stop(); mic.ok = true; box.classList.add('oye'); look(); } catch { mic.ok = false; if (live && !invite) box.remove(); else if (live) look('hands.denied'); } };
+  const open = async () => { if (!live || l.running) return; try { await l.start(); if (!live) return l.stop(); mic.ok = true; used(true); box.classList.add('oye'); look(); } catch { mic.ok = false; used(false); dispatchEvent(new Event('uke-mic')); if (live && !invite) box.remove(); else if (live) look('hands.denied'); } };
   const auto = () => { if (live) look(); if (mic.ok && live) { clearTimeout(timer); timer = setTimeout(open, wait); } }; // que se apague lo último que sonó
   box.onclick = open; auto(); addEventListener('uke-mic', auto);
   const off = () => { live = false; clearTimeout(timer); clearTimeout(late); removeEventListener('uke-mic', auto); };

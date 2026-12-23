@@ -5,6 +5,11 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.4.1 · December 22, 2026
+
+- **Turning on the microphone comes first**: a big button in the middle of the map, which goes away once you use it. If your
+  browser forgets the permission when you close it, the app asks for it again on its own.
+
 ## 2.4.0 · December 22, 2026
 
 - **All with your ukulele**: play the two chords shown next to the button and it's as if you tapped it. You can start
