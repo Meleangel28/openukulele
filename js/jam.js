@@ -1,6 +1,6 @@
 // Tu personaje toca contigo: cada vez que rasgueas, él da un rasgueo. Si vas rápido, va rápido. Si cantas, canta.
 // Funciona en cualquier pantalla donde se vea el personaje, si ya diste permiso al micrófono.
-import { onMic, startMic, stopMic, strumWatcher, toneWatcher, micLevel } from './audio.js';
+import { onMic, startMic, stopMic, strumWatcher, toneWatcher, micLevel, leakFloor } from './audio.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)'), root = document.documentElement;
 const hands = () => [...document.querySelectorAll('.me-hand')].filter(h => !h.closest('.tuyo, .me-parts') && h.getClientRects().length);
@@ -37,7 +37,7 @@ let raf = 0, hit = null, tone = null, floor = .002, sure = 0, waiting = 0, asked
 // la voz: cinco de las últimas ocho lecturas con notas que se deslizan; para dejar de cantar, menos de dos
 function voice(now, v, glide) {
   if (now - last < 120) return; // el golpe de un rasgueo también mueve las notas
-  sung.push(v > Math.max(.004, floor * 1.5) && glide > .3); if (sung.length > 8) sung.shift();
+  sung.push(v > Math.max(.004, floor * 1.5, leakFloor()) && glide > .3); if (sung.length > 8) sung.shift();
   const n = sung.filter(Boolean).length, was = singing; singing = n >= (was ? 2 : 5);
   if (singing !== was) { root.toggleAttribute('data-canta', singing); sang = now; }
 }
@@ -55,10 +55,10 @@ function loop() {
   const now = performance.now(), dt = Math.min(50, now - then || 16); then = now;
   floor = Math.min(v || floor, floor * 1.003 + 1e-7); // el ruido de tu cuarto
   if (calm.matches) return;
-  const h = hit(Math.max(.004, floor * 3)), power = Math.min(1, v * 8);
+  const h = hit(Math.max(.004, floor * 3, leakFloor())), power = Math.min(1, v * 8);
   if (now - asked >= 48) {
     const { same, glide } = tone(); voice(now, v, glide);
-    asked = now; still = v > Math.max(.003, floor * 2.5) && same > .7 ? still + 1 : 0;
+    asked = now; still = v > Math.max(.003, floor * 2.5, leakFloor()) && same > .7 ? still + 1 : 0;
     if (still === 2) pairs = [...pairs.filter(p => now - p < 700), now];
     // para empezar: tres lecturas quietas seguidas, o tres pares si rasgueas muy rápido. Para seguir basta con dos
     if (still >= 3 || (still === 2 && (now - sure < 900 || pairs.length > 2))) sure = now;

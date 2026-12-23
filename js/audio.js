@@ -77,12 +77,26 @@ export function micLevel() {
   return rms(lvBuf);
 }
 
+// La música de la app también entra por el micrófono. Como se sabe cuánto suena (level, lo pone sfx.js), se
+// aprende qué parte llega: la más baja de los últimos segundos que sonó, porque lo que tú tocas solo suma. Lo que no
+// pase de ahí con holgura no cuenta como tuyo. Sin música devuelve 0 y todo se oye como siempre.
+export const own = { level: null, music: false };
+let outs = [], ins = [], ratios = [], leakAt = 0, leakNow = 0;
+export function leakFloor() {
+  const now = performance.now(); if (now - leakAt < 45 || !analyser) return leakNow;
+  leakAt = now; const peak = (l, v) => { l.push([now, v]); while (now - l[0][0] > 700) l.shift(); return Math.max(...l.map(o => o[1])); };
+  const top = peak(outs, own.level?.() || 0), got = peak(ins, micLevel()); if (top < 2e-4 || !own.music) return leakNow = 0;
+  if (top > .002) { ratios.push(got / top); if (ratios.length > 180) ratios.shift(); }
+  const l = [...ratios].sort((a, b) => a - b), part = l.length > 25 ? Math.min(3, l[Math.floor(l.length * .35)]) : 1;
+  return leakNow = Math.min(.06, part * top * 2.4 + .001);
+}
+
 export function stopMic() {
   users = Math.max(0, users - 1);
   if (users > 0) return;
   stream?.getTracks().forEach(t => t.stop());
   ctx?.close();
-  tapNode = null; taps = new Set();
+  tapNode = null; taps = new Set(); outs = []; ins = []; ratios = []; leakNow = 0;
   ctx = stream = analyser = quick = null;
   micSubs.forEach(f => f(false));
 }
@@ -99,7 +113,7 @@ export function readPitch() {
   if (!analyser) return null;
   analyser.getFloatTimeDomainData(timeBuf);
   const level = rms(timeBuf);
-  if (level < 0.004) return { level, freq: null };
+  if (level < 0.0018) return { level, freq: null };
   const sr = ctx.sampleRate;
   const N = 2048; // ventana corta = respuesta rápida
   const buf = timeBuf.subarray(timeBuf.length - N * 2);
@@ -157,7 +171,7 @@ export function noteWatcher() {
     past.push([now, v]); while (now - past[0][0] > 300) past.shift();
     if (k !== key) { key = k; since = now; ok = 0; }
     const old = past.findLast(p => now - p[0] >= 210); // cómo sonaba todo hace un momento
-    if (!old || now < until || now - since < 60 || rms(timeBuf) < .003) { ok = 0; return false; }
+    if (!old || now < until || now - since < 60 || rms(timeBuf) < Math.max(.003, leakFloor())) { ok = 0; return false; }
     const amp = x => 10 ** (x / 20), rise = i => Math.max(1e-9, amp(v[i]) - amp(old[1][i])), db = x => 20 * Math.log10(x);
     const mine = midis.map(m => m - LOW), up = mine.map(rise), weak = Math.min(...up); let other = 1e-9;
     for (let i = 0; i < v.length; i++) if (!midis.some(m => Math.abs(m - LOW - i) < 2 || HARM.includes(LOW + i - m))) other = Math.max(other, rise(i));

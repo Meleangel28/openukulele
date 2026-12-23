@@ -46,7 +46,7 @@ export function renderHome(el) {
     seed: at.stage * 5 + at.lesson, label: 'hands.open', map: panel.parentElement,
     host: () => sub.hidden ? $1('#stage') : $1('.sub-head'),
     first: () => sub.hidden ? $1('#stage .go-btn') : $1('.sub .now a') || $1('.sub li a, .sub .review a'),
-    items: () => sub.hidden ? [$1('#stage .go-btn'), ...['.quick > *', '.wide-review a', '.front > .week', '[data-go="1"]', '[data-go="-1"]', '[data-map]'].flatMap($a), ...document.querySelectorAll('.tabbar a:not(.active)')] : [...$a('.sub li a, .sub .review a'), $1('.sub .les-ic'), ...(panel.parentElement.classList.contains('pensum') ? [$1('[data-map]')] : [])],
+    items: () => sub.hidden ? [$1('#stage .go-btn'), ...['.quick > *', '.wide-review a', '.front > .week', '[data-go="1"]', '[data-go="-1"]', '[data-map]', '[data-sonido]'].flatMap($a), ...document.querySelectorAll('.tabbar a:not(.active)')] : [...$a('.sub li a, .sub .review a'), $1('.sub .les-ic'), ...(panel.parentElement.classList.contains('pensum') ? [$1('[data-map]')] : [])],
   });
   const front = panel.querySelector('.front'), sub = panel.querySelector('.sub');
   // el pensum: las 36 lecciones en orden, con lo que se aprende en cada una. Se abre junto con el mapa

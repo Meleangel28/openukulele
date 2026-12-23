@@ -1,7 +1,7 @@
 // Escucha continua: avisa cada vez que reconoces un acorde.
 // Una "detección" = el acorde suena estable. Rasguear el mismo acorde varias veces seguidas
 // cuenta una sola vez; vuelve a contar si cambias de acorde o si hubo un silencio antes.
-import { startMic, stopMic, detectChord, hearsChord, sameSound, sens, SENS, getSens, setSens } from './audio.js';
+import { startMic, stopMic, detectChord, hearsChord, leakFloor, sameSound, sens, SENS, getSens, setSens } from './audio.js';
 import { CHORDS } from './chords.js';
 import { t } from './i18n.js';
 
@@ -40,10 +40,11 @@ export function createListener({ onChord = () => { }, onFrame = () => { }, candi
     // como mucho 60 análisis por segundo, aunque la pantalla sea de 90 o 120 Hz
     if (now - lastRun < 15) return;
     lastRun = now;
-    const ask = expect?.(), h = ask && hearsChord(ask, Math.max(.002, floor * 1.8)), r = h?.ok ? { level: h.level, chord: ask } : detectChord(candidates, undefined, capo);
+    const mine = leakFloor(), ask = expect?.(), h = ask && hearsChord(ask, Math.max(.002, floor * 1.8, mine)), r = h?.ok ? { level: h.level, chord: ask } : detectChord(candidates, undefined, capo);
     if (!r) return;
+    if (r.level < mine) r.chord = null; // es la música de la app, no tú
     floor = Math.min(r.level, floor * 1.002 + 1e-7); // el ruido de tu cuarto
-    const quiet = r.level < (expect ? Math.max(.002, floor * 1.8) : 0.01);
+    const quiet = r.level < (expect ? Math.max(.002, floor * 1.8, mine) : Math.max(.01, mine));
     if (quiet) { silentSince = silentSince || now; if (now - silentSince > 300) { rested = true; hold = 0; cand = null; } }
     else silentSince = 0;
     low = Math.min(low, r.level);

@@ -5,6 +5,19 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.5.0 · 22 de diciembre de 2026
+
+- **Afinar es mucho más fácil**, en el afinador y en la primera lección. La app te pide una cuerda a la vez, así que ya no
+  confunde una cuerda muy floja con otra. Te dice si apretar bastante, un poco o apenas, deja la indicación en pantalla
+  mientras giras la clavija y marca la cuerda apenas queda afinada, aunque la nota tiemble.
+- **Música playera suave en vez de olas**: kalimba, cuerdas suaves y una maraca ligera, mucho más bajito que antes. Hay tres
+  piezas, según la isla, y de noche suenan más tranquilas. Son nuestras y la app las toca en vivo.
+- **La música te da espacio**: se calla apenas tocas o cantas y vuelve unos segundos después de que terminas. La app mide
+  cuánto de su propia música llega al micrófono, para no confundirla con tu ukulele.
+- **Botón de sonido en el mapa**: con un toque pasas de música a sin música y a silencio.
+- Arreglado: la fanfarria de tu primer logro podía tapar el segundo acorde que estabas tocando.
+- *Silencio* ahora también quita las fanfarrias de los logros y del final de la lección.
+
 ## 2.4.1 · 22 de diciembre de 2026
 
 - **Encender el micrófono va primero**: un botón grande en medio del mapa, que desaparece cuando lo usas. Si tu navegador

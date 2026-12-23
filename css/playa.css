@@ -387,3 +387,6 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 @media (max-width: 420px), (max-height: 640px) { .mic-mapa { font-size: 1.12rem; padding: 9px 18px 9px 13px; gap: 9px; border-radius: 22px; } .mic-mapa .ico { width: 27px; height: 27px; } .mic-mapa small { font-size: .84rem; margin-top: 2px; } }
 @media (max-height: 600px) { .mic-mapa small { display: none; } }
 @media (prefers-reduced-motion: reduce) { .mic-mapa { animation: none; } }
+/* sonido a un toque, debajo de «Ver mapa» */
+.isle-nav .isle-son { position: absolute; right: 0; top: 54px; width: 44px; min-width: 0; padding: 0; border-radius: 50%; } .isle-nav .isle-son .ico { width: 22px; height: 22px; }
+@media (max-width: 420px), (max-height: 500px) { .isle-nav .isle-son { top: 48px; width: 40px; height: 40px; } }

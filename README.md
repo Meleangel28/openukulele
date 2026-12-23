@@ -63,7 +63,7 @@ rang out: a guide, never an exam. Rather tap? The buttons are still there.
 
 The app comes in **English and Spanish**. It picks the language from your browser. The **⚙️ gear** in
 the top bar lets you switch it, choose **light, dark or automatic** mode (the same as your device),
-pick which sounds you hear (all, no ambience or none) and see the version and what's new.
+pick which sounds you hear (with music, no music or silent; there's also a button on the map) and see the version and what's new.
 
 ### ☁️ Your progress on all your devices
 
@@ -120,6 +120,8 @@ and marks it: **learning**, **mastered** (recognized on 3 different days), or **
 (it's been a while since you played it). Each chord keeps how many times you've played it and your fastest change.
 
 ### 🎯 Tuner and chords on your phone
+
+The tuner asks for one string at a time and tells you how much to tighten or loosen it.
 
 <img src="docs/en/tuner.png" alt="The tuner, where a canoe shows if the string is loose or tight, and the Am chord on a phone" width="820">
 

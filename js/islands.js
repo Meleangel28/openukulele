@@ -1,7 +1,8 @@
 // El archipiélago de «Hoy»: seis islitas, una por etapa, en un mundo de 3600 × 2700. La cámara mira
 // un pedazo de 1200 × 900 (una islita) o el mundo entero (el mapa). Tu personaje camina de lección
 // en lección y va en canoa a la isla siguiente. Los colores salen de css/curso.css (día y noche).
-import { play } from './sfx.js';
+import { play, getSound, setSound, LEVELS } from './sfx.js';
+import { toast } from './ui.js';
 import { icon } from './icons.js';
 import { t } from './i18n.js';
 
@@ -298,7 +299,7 @@ export function mountWorld(box, seen, panel) {
   box.innerHTML = `<div class="island-in"><div class="world"><div class="scene" aria-hidden="true">${world ||= buildWorld()}</div><div class="spots"></div>
     <div class="me">${me}<a class="me-edit" href="#/personaje" aria-label="${t('me.change')}" title="${t('me.change')}"></a></div>
     ${E.map(([x, y], i) => `<button class="stop isle" data-stage="${i + 1}" style="left:${pct(x, W)};top:${pct(y + 120, H)}" aria-label="${t('course.isle', { n: i + 1, name: t(`course.isle.${i + 1}`) })}"><span>${i + 1}</span></button>`).join('')}</div></div>
-    <div class="isle-nav"><button data-go="-1" aria-label="${t('course.prevIsle')}">${icon('volver')}</button><b></b><button data-go="1" aria-label="${t('course.nextIsle')}">${icon('flecha')}</button><button class="isle-map" data-map></button></div>`;
+    <div class="isle-nav"><button data-go="-1" aria-label="${t('course.prevIsle')}">${icon('volver')}</button><b></b><button data-go="1" aria-label="${t('course.nextIsle')}">${icon('flecha')}</button><button class="isle-map" data-map></button><button class="isle-son" data-sonido></button></div>`;
   const $ = q => box.querySelector(q), w = $('.world'), who = $('.me'), nav = $('.isle-nav');
   let cur = 1, map = false, busy = false, near = false, at = null, onStage = () => { }, onMap = () => { }, drawn = '', pos = null, posStage = 1, trek = 0, shotNow = 0, last = '';
   // solo vive la isla que se mira (al navegar, la de salida y la de llegada); en el mapa, lo esencial
@@ -372,6 +373,10 @@ export function mountWorld(box, seen, panel) {
   };
   const go = (n, ms = 900) => { play('whoosh'); const dir = n < cur ? -1 : 1; cur = n; if (map) onMap(false); map = false; paint(); onStage(n, dir); return fly(view(n), ms); };
   box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (!busy) go(Math.min(6, Math.max(1, cur + +b.dataset.go))); });
+  // un toque: música y sonidos, solo sonidos, silencio
+  const SAY = { todo: ['nota', 'settings.soundAll'], toques: ['parlante', 'settings.soundTaps'], nada: ['mudo', 'settings.soundOff'] };
+  const ears = () => { const b = $('[data-sonido]'); if (!box.isConnected) return removeEventListener('uke-sonido', ears); const [i, k] = SAY[getSound()]; b.innerHTML = icon(i); b.title = b.ariaLabel = `${t('settings.sound')}: ${t(k)}`; };
+  $('[data-sonido]').onclick = () => { setSound(LEVELS[(LEVELS.indexOf(getSound()) + 1) % LEVELS.length]); toast(t(SAY[getSound()][1]), 1600); }; ears(); addEventListener('uke-sonido', ears);
   $('[data-map]').onclick = () => { if (busy) return; if (map) return go(cur, 700); play('whoosh'); map = true; paint(); onMap(true); fly(all(), 700); };
   box.querySelectorAll('.isle').forEach(b => b.onclick = () => go(+b.dataset.stage, 700));
 

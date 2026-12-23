@@ -1,5 +1,6 @@
 // Afinador: tocas una cuerda y tu canoa se mueve; cuando queda en la bandera, está afinada.
-import { startMic, stopMic, readPitch, freqToNote, midiToFreq, playTone } from '../audio.js';
+import { startMic, stopMic, readPitch, midiToFreq, playTone } from '../audio.js';
+import { createEar, advice, place } from '../tune.js';
 import { STRINGS } from '../chords.js';
 import { markTuned, lastTuned } from '../store.js';
 import { keepAwake } from '../ui.js';
@@ -29,24 +30,20 @@ export function renderTuner(el) {
       <button class="go-btn" id="go" hidden>${icon('mic')} ${t('tuner.micOn')}</button>
     </section></div>`;
   const $ = s => el.querySelector(s), pegs = [...el.querySelectorAll('.peg')], sea = $('.mar');
-  let starting = false, running = false, gen = 0, raf = 0, only = -1, okSince = 0, cents = 0, last = -1, heardAt = 0;
+  let starting = false, running = false, gen = 0, raf = 0, heardAt = 0, full = false; const ear = createEar(), done = ear.done, timers = [];
   let deafUntil = 0, wake = null; // mientras suena una nota de la app, el micrófono no cuenta
-  const deaf = s => { deafUntil = Math.max(deafUntil, performance.now() + s * 1000 + 250); okSince = 0; };
-  const done = new Set(), timers = [];
+  const deaf = s => { deafUntil = Math.max(deafUntil, performance.now() + s * 1000 + 250); };
   const show = (i, cls) => {
-    pegs.forEach((p, k) => { p.classList.toggle('now', k === i); p.classList.toggle('ok', done.has(k)); p.setAttribute('aria-pressed', k === only); });
+    pegs.forEach((p, k) => { p.classList.toggle('now', k === i); p.classList.toggle('ok', done.has(k)); p.setAttribute('aria-pressed', k === i); });
     el.querySelectorAll('[data-h]').forEach((h, k) => h.classList.toggle('suena', k === i && !!cls));
     el.querySelectorAll('[data-p]').forEach((h, k) => { h.classList.toggle('sube', k === i && cls === 'low'); h.classList.toggle('baja', k === i && cls === 'high'); });
     sea.dataset.at = cls || '';
   };
   const say = (note, text) => { $('#note').textContent = note; $('#hint').textContent = text; };
 
-  // tocar una clavija: suena su nota y el afinador escucha solo esa cuerda; otra vez, las escucha todas
-  pegs.forEach((p, i) => p.onclick = () => {
-    only = only === i ? -1 : i; last = -1; cents = 0; okSince = 0; sea.style.setProperty('--x', 0);
-    if (only < 0) { say('', t('tuner.pluck')); return show(-1); }
-    playTone(midiToFreq(STRINGS[i].midi)); deaf(1.6); say(STRINGS[i].name, t('tuner.only', { note: STRINGS[i].name })); show(i);
-  });
+  // la app pide una cuerda; al tocar una clavija suena su nota y pasa a esa cuerda
+  const askFor = () => { const n = STRINGS[ear.at].name; sea.style.setProperty('--x', 0); say(n, t('tuner.ask', { note: n, where: t(`tuner.where${ear.at}`) })); show(ear.at); };
+  pegs.forEach((p, i) => p.onclick = () => { if (full) return playTone(midiToFreq(STRINGS[i].midi)); ear.pick(i); playTone(midiToFreq(STRINGS[i].midi)); deaf(1.6); heardAt = 0; askFor(); });
 
   const paintLast = () => { const at = lastTuned(); $('#last').innerHTML = at ? `${icon('reloj')} ${t('tuner.last', { when: ago(at) })}` : t('tuner.never'); };
   paintLast();
@@ -56,35 +53,21 @@ export function renderTuner(el) {
     try { await startMic(); } catch { starting = false; if (g === gen) { say('', t('tuner.micError')); $('#go').hidden = false; $('#foot').hidden = true; } return; }
     starting = false;
     if (g !== gen) { stopMic(); return; } // saliste mientras el navegador pedía el permiso
-    running = true; wake = keepAwake(); $('#go').hidden = true; $('#foot').hidden = false; say('', t('tuner.pluck')); loop();
+    running = true; wake = keepAwake(); $('#go').hidden = true; $('#foot').hidden = false; askFor(); loop();
   }
   $('#go').onclick = start;
 
   function loop() {
     raf = requestAnimationFrame(loop);
     const now = performance.now();
-    if (now < deafUntil) return;
-    const p = readPitch();
-    if (!p?.freq) { if (heardAt && now - heardAt > 2500) { heardAt = 0; show(only); } return; }
-    // la cuerda más cercana a la nota que suena
-    const m = 69 + 12 * Math.log2(p.freq / 440);
-    const i = only >= 0 ? only : STRINGS.reduce((b, s, k) => Math.abs(s.midi - m) < Math.abs(STRINGS[b].midi - m) ? k : b, 0);
-    const s = STRINGS[i], off = (m - s.midi) * 100;
-    if (Math.abs(off) > 700) return; // muy lejos: probablemente otra cosa
-    if (i !== last) { cents = off; last = i; okSince = 0; } else cents = cents * .7 + off * .3;
-    heardAt = now;
-    const ok = Math.abs(cents) <= 5;
-    sea.style.setProperty('--x', Math.max(-1, Math.min(1, cents / 50)).toFixed(3));
-    show(i, ok ? 'ok' : cents < 0 ? 'low' : 'high');
-    const far = Math.abs(off) > 100 ? ' ' + t('tuner.sounds', { note: freqToNote(p.freq).name.replace('#', '♯') }) : '';
-    say(s.name, ok ? t('tuner.inTune') : (cents < 0 ? t('tuner.tighten') : t('tuner.loosen')) + far);
-    if (!ok) { okSince = 0; return; }
-    okSince ||= now;
-    if (now - okSince > 900 && !done.has(i)) {
-      done.add(i); if (only >= 0) only = -1;
-      chime(done.size === 4); show(i, 'ok');
-      if (done.size === 4) all();
-    }
+    if (now < deafUntil || full) return;
+    const r = ear.feed(readPitch(), now);
+    // lo último que se dijo se queda un rato, para leerlo mientras giras la clavija
+    if (!r) { if (heardAt && now - heardAt > 6000) { heardAt = 0; askFor(); } return; }
+    heardAt = now; sea.style.setProperty('--x', place(r.cents).toFixed(3));
+    show(r.i, r.ok ? 'ok' : r.cents < 0 ? 'low' : 'high'); say(STRINGS[r.i].name, t(...advice(r)));
+    if (!r.ready) return;
+    heardAt = 0; chime(done.size === 4); if (done.size === 4) all(); else timers.push(setTimeout(askFor, 1000));
   }
 
   // dos notas al afinar cada cuerda; un acorde que sube al terminar las 4
@@ -94,6 +77,7 @@ export function renderTuner(el) {
     notes.forEach((m, k) => timers.push(setTimeout(() => playTone(midiToFreq(m), final ? .9 : .35, .12), k * (final ? 110 : 90))));
   }
   function all() {
+    full = true; show(-1);
     markTuned(); paintLast();
     say('', t('tuner.allTuned')); sea.dataset.at = 'fin'; sea.style.setProperty('--x', 0);
     $('#foot').outerHTML = `<a class="go-btn" id="foot" href="#/inicio">${t('tuner.go')}</a>`;

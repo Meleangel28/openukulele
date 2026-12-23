@@ -5,6 +5,19 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.5.0 · December 22, 2026
+
+- **Tuning is much easier**, in the tuner and in the first lesson. The app asks for one string at a time, so a very loose
+  string is no longer mistaken for another one. It tells you whether to tighten a lot, a little or just a touch, keeps the
+  hint on screen while you turn the peg, and marks the string as soon as it's in tune, even if the note wavers.
+- **Soft beach music instead of waves**: kalimba, gentle strings and a light shaker, much quieter than before. There are three
+  tunes, depending on the island, and a calmer version at night. They're our own, and the app plays them live.
+- **The music makes room for you**: it goes quiet as soon as you play or sing and comes back a few seconds after you stop.
+  The app measures how much of its own music reaches the microphone, so it doesn't mistake it for your ukulele.
+- **Sound button on the map**: one tap switches between music, no music and silent.
+- Fixed: the fanfare for your first achievement could cover the second chord you were playing.
+- *Silent* now also turns off the achievement and end-of-lesson fanfares.
+
 ## 2.4.1 · December 22, 2026
 
 - **Turning on the microphone comes first**: a big button in the middle of the map, which goes away once you use it. If your

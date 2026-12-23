@@ -62,7 +62,7 @@ abren. El primer toque es a mano:
 
 La app también viene en **inglés**. Toma el idioma de tu navegador. La **tuerca ⚙️** de la barra
 de arriba te deja cambiarlo, elegir modo **claro, oscuro o automático** (el mismo de tu equipo),
-escoger qué sonidos oyes (todos, sin ambiente o ninguno) y ver la versión y lo nuevo.
+escoger qué sonidos oyes (con música, sin música o silencio; también hay un botón en el mapa) y ver la versión y lo nuevo.
 
 ### ☁️ Tu progreso en todos tus equipos
 
@@ -119,6 +119,8 @@ y lo marca: **aprendiendo**, **dominado** (reconocido en 3 días distintos) u **
 (hace mucho que no lo tocas). Cada acorde guarda cuántas veces lo tocaste y tu cambio más rápido.
 
 ### 🎯 Afinador y acordes en el celular
+
+El afinador te pide una cuerda a la vez y te dice cuánto apretarla o aflojarla.
 
 <img src="docs/es/tuner.png" alt="El afinador, donde una canoa muestra si la cuerda está floja o apretada, y el acorde Am en el celular" width="820">
 

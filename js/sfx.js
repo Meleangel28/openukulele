@@ -1,12 +1,13 @@
-// Los sonidos de la app: toques de botón, pasos, remo, cosas que pasan en la isla y un ambiente suave.
-// Todo se calcula aquí (sin grabaciones). Son golpes cortos o ruido de agua y viento, nunca acordes, para que
-// el micrófono no los confunda con tu ukulele. Donde se te escucha para evaluarte no hay ambiente.
-import { toneClock } from './audio.js';
+// Los sonidos de la app: toques de botón, pasos, remo y cosas que pasan en la isla. La música va en music.js.
+// Todo se calcula aquí (sin grabaciones). Son golpes cortos o ruido, nunca acordes, para que el micrófono no
+// los confunda con tu ukulele. Donde se te escucha para evaluarte no hay música.
+import { toneClock, own, micLevel, leakFloor } from './audio.js';
+import { band as musicians } from './music.js';
 
 const KEY = 'mi-ukulele-sonidos', SR = 22050, TAU = 2 * Math.PI;
 export const LEVELS = ['todo', 'toques', 'nada'];
 export const getSound = () => LEVELS.includes(localStorage.getItem(KEY)) ? localStorage.getItem(KEY) : 'todo';
-export function setSound(k) { localStorage.setItem(KEY, k); if (k !== 'nada') play('tick'); tend(); }
+export function setSound(k) { localStorage.setItem(KEY, k); if (k !== 'nada') play('tick'); tend(); dispatchEvent(new Event('uke-sonido')); }
 
 /* ---------- las piezas ---------- */
 const rnd = () => Math.random() * 2 - 1;
@@ -48,39 +49,23 @@ export const SOUNDS = {
   party: [() => join(...[1568, 1760, 2093, 2349, 2637, 3136].map((f, i) => [make(.32, s => Math.sin(TAU * f * s) * Math.exp(-s / .07)), i * .09 + Math.random() * .04, .5 + Math.random() * .4])), .045, 1],
 };
 
-/* ---------- el ambiente: ruidos largos que se repiten sin que se note la unión ---------- */
-function loop(secs, f) {
-  const n = SR * secs, x = SR, d = new Float32Array(n + x); for (let i = 0; i < d.length; i++) d[i] = f(i / SR);
-  const o = d.slice(0, n); for (let i = 0; i < x; i++) { const k = i / x; o[i] = d[i] * Math.sqrt(k) + d[n + i] * Math.sqrt(1 - k); }
-  // todos igual de fuertes en lo que un teléfono sí puede sonar (de 300 Hz para arriba)
-  const l = low(.085); let e = 0; for (const v of o) e += (v - l(v)) ** 2; e = Math.sqrt(e / n) * 10; for (let i = 0; i < n; i++) o[i] /= e;
-  return o;
-}
-const crack = (rate, lo, hi) => { const b = band(lo, hi); let e = 0; return () => { if (Math.random() < rate / SR) e = .3 + Math.random() * .7; e *= .992; return b(rnd() * e); }; };
-export const BEDS = {
-  // dos olas por vuelta, distintas entre sí, con la espuma más aguda cuando rompen
-  mar: () => { const a = band(.02, .11), b = band(.12, .4); return loop(14, s => { const w = Math.sin(Math.PI * (s % 14) / 14 * 2) ** 2, z = Math.max(0, Math.sin(TAU * (s % 14) / 14 * 2 - 1.2 + .5 * Math.sin(TAU * s / 14))) ** 3, x = rnd(); return a(x) * (.5 + 1.6 * w) + b(x) * (.03 + .5 * z); }); },
-  viento: () => { const a = band(.012, .07); return loop(11, s => a(rnd()) * (1 + .6 * Math.sin(TAU * s / 11) + .3 * Math.sin(TAU * 3 * s / 11))); },
-  selva: () => { const a = low(.03), b = band(.35, .7); return loop(9, s => { const x = rnd(); return a(x) * .8 + b(x) * .1 * (.5 + .5 * Math.sin(TAU * 13 * s)) * (.6 + .4 * Math.sin(TAU * s / 4.5)); }); },
-  cascada: () => { const a = band(.03, .35), b = low(.05); return loop(7, () => { const x = rnd(); return a(x) * .5 + b(x); }); },
-  volcan: () => { const a = band(.008, .05), c = crack(7, .1, .5); return loop(10, s => a(rnd()) * 3 * (1 + .4 * Math.sin(TAU * s / 10)) + c() * .5); },
-  fuego: () => { const a = low(.05), c = crack(11, .12, .7); return loop(8, () => a(rnd()) * .25 + c()); },
-  // grillos: pulsos cortos y agudos, con ratos de silencio
-  noche: () => loop(8, s => { const q = s % 8 % 2, on = q < .9 ? 1 : 0, z = s * 17 % 1; return on * (z < .5 ? Math.sin(Math.PI * z * 2) ** 2 : 0) * Math.sin(TAU * 4100 * s) * Math.sin(Math.PI * Math.min(1, q / .9)); }),
-};
-const ISLE = { 1: { mar: 1 }, 2: { mar: .7, fuego: .35 }, 3: { mar: .8, viento: .7 }, 4: { selva: .8, mar: .3 }, 5: { cascada: .8 }, 6: { volcan: .8, mar: .35 }, map: { mar: .7, viento: .4 } };
-const PLACE = { canciones: { mar: .45, fuego: .6 }, acordes: { mar: .6 }, juego: { mar: .8 } };
-const BED = .12, NIGHT = .3;
+/* ---------- la música según dónde estás ---------- */
+const ISLE = { 1: 'playa', 2: 'playa', 3: 'tarde', 4: 'selva', 5: 'selva', 6: 'tarde', map: 'playa' };
+const PLACE = { canciones: 'tarde', juego: 'playa' }; // en Acordes no: ahí la app toca ejemplos
+const MUSIC = .07;
 
 /* ---------- sonar ---------- */
 let ready = false, bus = null; const made = new Map(), root = document.documentElement;
 const buffer = (key, f) => { if (!made.has(key)) { const d = f(), b = toneClock().createBuffer(1, d.length, SR); b.copyToChannel(d, 0); made.set(key, b); } return made.get(key); };
-const line = () => { const c = toneClock(); if (!bus) { bus = c.createGain(); bus.connect(c.destination); } return bus; };
+const line = () => { const c = toneClock(); if (!bus) {
+  bus = c.createAnalyser(); bus.connect(c.destination); const b = new Float32Array(bus.fftSize = 4096);
+  own.level = () => { bus.getFloatTimeDomainData(b); let s = 0; for (const x of b) s += x * x; return Math.sqrt(s / b.length); }; // cuánto está sonando la app
+} return bus; };
 export function play(name, { after = 0, vol = 1 } = {}) {
   if (!ready || document.hidden || getSound() === 'nada') return;
   try {
     const [f, v, n] = SOUNDS[name], i = Math.floor(Math.random() * n), c = toneClock(), s = c.createBufferSource(), g = c.createGain();
-    s.buffer = buffer(name + i, () => f(i)); s.playbackRate.value = n > 1 ? .95 + Math.random() * .1 : 1; g.gain.value = v * vol * (.9 + Math.random() * .1);
+    s.buffer = buffer(name + i, () => f(i)); s.playbackRate.value = n > 1 ? .95 + Math.random() * .1 : 1; g.gain.value = v * .7 * vol * (.9 + Math.random() * .1);
     s.connect(g).connect(line()); s.start(c.currentTime + after);
   } catch { /* sin audio: no pasa nada */ }
 }
@@ -122,30 +107,28 @@ function happens(e) {
   play(name === 'gull' && e.target.matches('.v-k') ? 'bird' : name, { after: d * part });
 }
 
-/* ---------- el ambiente según dónde estás ---------- */
-// en las lecciones, el afinador, las partidas y las canciones se te escucha o suena música: ahí no hay
+/* ---------- la música ---------- */
+// en las lecciones, el afinador, las partidas y las canciones se te escucha o suena otra cosa: ahí no hay
 const ambient = () => ready && !document.hidden && getSound() === 'todo' && !('leccion' in root.dataset) && !document.querySelector('.jugando, .sd') && (root.dataset.tab === 'inicio' || root.dataset.tab in PLACE);
-const on = new Map();
+let players = null, level = 0, quietAt = 0, hush = 0, limit = .012;
+// apenas te oye (más fuerte que su propia música) se calla, y vuelve un rato después de que terminas
+function polite(now) {
+  const v = players && micLevel(); if (v == null || !players) return;
+  const f = leakFloor(); if (f > .008) limit = f; if (v > Math.max(f, limit)) { hush = now + 4500; if (level) tend(); }
+}
 export function mixNow() {
   if (!ambient()) return {};
-  const map = document.querySelector('.island-map'), mix = { ...(root.dataset.tab === 'inicio' ? map && ISLE[map.classList.contains('is-map') ? 'map' : map.dataset.isle || 1] : PLACE[root.dataset.tab]) };
-  if (root.dataset.modo === 'oscuro' && Object.keys(mix).length) mix.noche = NIGHT;
-  const you = 'toca' in root.dataset || 'canta' in root.dataset; // tocas o cantas: el mar baja y te deja oírte
-  for (const k in mix) mix[k] *= BED * (you ? .25 : 1);
-  return mix;
+  const map = document.querySelector('.island-map'), tune = root.dataset.tab === 'inicio' ? map && ISLE[map.classList.contains('is-map') ? 'map' : map.dataset.isle || 1] : PLACE[root.dataset.tab];
+  const you = 'toca' in root.dataset || 'canta' in root.dataset || performance.now() < hush; // tocas o cantas: la música se calla y te deja oírte
+  return tune ? { [tune]: you ? 0 : MUSIC } : {};
 }
 function tend() {
-  const mix = mixNow();
   if (!ready) return;
-  const c = toneClock(), t = c.currentTime;
-  for (const k in mix) if (!on.has(k)) {
-    const s = c.createBufferSource(), g = c.createGain(); s.buffer = buffer('bed' + k, BEDS[k]); s.loop = true; g.gain.value = 0; s.connect(g).connect(line()); s.start(t, Math.random() * s.buffer.duration); on.set(k, { s, g, v: 0 });
-    break; // uno por vuelta: así nunca se nota el cálculo
-  }
-  for (const [k, x] of on) {
-    const v = mix[k] || 0; if (v === x.v) { if (!v && t > x.end) { x.s.stop(); x.g.disconnect(); on.delete(k); } continue; }
-    x.g.gain.cancelScheduledValues(t); x.g.gain.setTargetAtTime(v, t, v > x.v ? .9 : .25); x.v = v; x.end = t + 2;
-  }
+  const [tune, v] = Object.entries(mixNow())[0] || [null, 0], c = toneClock(), t = c.currentTime;
+  if (tune && c.state === 'running') { players = players || musicians(c, line()); players.write(tune, t + 1.2, root.dataset.modo === 'oscuro'); }
+  if (!players) return;
+  if (v !== level) { const g = players.bus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(v, t, v > level ? 1.4 : .05); level = v; own.music = v > 0; }
+  if (tune) quietAt = 0; else if (!quietAt) quietAt = t; else if (quietAt > 0 && t - quietAt > 1.5) { players.stop(); quietAt = -1; }
 }
 
 // el navegador no deja sonar nada hasta el primer toque
@@ -154,7 +137,7 @@ export function startSounds() {
   addEventListener('pointerdown', wake, true); addEventListener('keydown', wake, true);
   document.addEventListener('click', pressed);
   document.addEventListener('animationiteration', happens); document.addEventListener('animationstart', happens);
-  setInterval(() => { if (ready && !document.hidden) feet(performance.now()); }, 65);
+  setInterval(() => { if (ready && !document.hidden) { feet(performance.now()); polite(performance.now()); } }, 65);
   setInterval(tend, 400); document.addEventListener('visibilitychange', tend); addEventListener('hashchange', () => setTimeout(tend, 60));
   const msg = document.getElementById('toast'); if (msg) new MutationObserver(() => { if (!msg.hidden) play('toast'); }).observe(msg, { attributes: true, attributeFilter: ['hidden'] });
 }

@@ -38,6 +38,7 @@ El micrófono funciona en `localhost`. Si cambias un archivo y no ves el cambio,
 | `js/views/` | una pantalla por archivo: `songs.js` (canciones y modo escenario), `tuner.js`, `chords.js`, `game.js`, `ear.js`, `home.js` |
 | `js/chords.js` | los acordes y sus diagramas (`frets` en orden G, C, E, A) |
 | `js/audio.js`, `js/listen.js` | micrófono, afinador y reconocimiento de acordes |
+| `js/tune.js` | cómo decide el afinador que una cuerda está afinada (`node test/afinador.test.mjs`) |
 | `js/sheet.js`, `js/cleanup.js` | leer, ordenar y dibujar los cifrados |
 | `js/lessons.js`, `js/isle-songs.js` | el curso y las canciones que cierran cada isla (`node test/islas.test.mjs`) |
 | `js/cue.js` | los dos acordes que sirven de botón en *Inicio* y en las lecciones |

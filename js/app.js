@@ -23,7 +23,7 @@ import { SUPPORT } from './config.js';
 import { maybeWelcome } from './welcome.js';
 import { playFanfare, SENS, getSens, setSens } from './audio.js';
 import { setMode, getMode, applyMetaColor } from './theme.js';
-import { startSounds, getSound, setSound, LEVELS } from './sfx.js';
+import { startSounds, play, getSound, setSound, LEVELS } from './sfx.js';
 import { t, tn, lang, setLang, translateDom } from './i18n.js';
 
 const view = document.getElementById('view');
@@ -41,7 +41,7 @@ function showNews() {
   box.innerHTML = `<div class="welcome-card news-card">
     <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
     <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
-    <ul>${[t('version.news.sound'), t('version.news.hands'), t('version.news.mic'), t('version.news.isle'), t('version.news.both'), t('version.news.choose'), t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.print')].map(x => `<li>${x}</li>`).join('')}</ul>
+    <ul>${[t('version.news.tuner'), t('version.news.sound'), t('version.news.hands'), t('version.news.mic'), t('version.news.isle'), t('version.news.both'), t('version.news.choose'), t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.print')].map(x => `<li>${x}</li>`).join('')}</ul>
     <a class="small" href="https://github.com/Meleangel28/openukulele/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
   box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); };
   document.body.appendChild(box); box.querySelector('[data-close]').focus();
@@ -170,7 +170,7 @@ function nextAnnounce() {
   n.querySelector('b').textContent = a.title; n.querySelector('small').textContent = a.text;
   document.body.appendChild(n);
   requestAnimationFrame(() => n.classList.add('in'));
-  if (a.sound !== false && document.visibilityState === 'visible') playFanfare();
+  if (a.sound !== false && document.visibilityState === 'visible') { if (document.querySelector('.les-toca.oye')) play('party'); else if (getSound() !== 'nada') playFanfare(); } // si te está oyendo, un brillo corto que no tape tu próximo acorde
   const close = () => { n.classList.remove('in'); setTimeout(() => { n.remove(); showing = false; nextAnnounce(); }, 350); };
   n.onclick = close; setTimeout(close, 4200);
 }

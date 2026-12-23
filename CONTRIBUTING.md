@@ -38,6 +38,7 @@ The microphone works on `localhost`. If you change a file and don't see it, relo
 | `js/views/` | one screen per file: `songs.js` (songs and stage mode), `tuner.js`, `chords.js`, `game.js`, `ear.js`, `home.js` |
 | `js/chords.js` | the chords and their diagrams (`frets` in G, C, E, A order) |
 | `js/audio.js`, `js/listen.js` | microphone, tuner and chord recognition |
+| `js/tune.js` | how the tuner decides a string is in tune (`node test/afinador.test.mjs`) |
 | `js/sheet.js`, `js/cleanup.js` | reading, tidying and drawing chord sheets |
 | `js/lessons.js`, `js/isle-songs.js` | the course and the songs that close each island (`node test/islas.test.mjs`) |
 | `js/cue.js` | the two chords that work as a button in *Home* and the lessons |
