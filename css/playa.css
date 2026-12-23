@@ -420,7 +420,13 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 /* Acordes: tarjetas grandes, con el nombre y el dedo que va en cada punto */
 .pl-post b.medio { font-size: .74em; } .pl-post b { overflow: hidden; }
 .chord-card .fd { width: min(100%, 96px); } .chord-card .fd *, .cp-diagram .fd * { animation: none; } .chord-card .nombre { color: var(--muted); font-weight: 700; font-size: .9rem; line-height: 1.15; min-height: 1.15em; } .cp-diagram .fd { width: 170px; }
-@media (min-width: 900px) { [data-tab="acordes"] .chord-grid { grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 16px; } [data-tab="acordes"] .chord-card { padding: 16px 12px; gap: 6px; } .chord-card .fd { width: min(100%, 150px); } .chord-card .nm { font-size: 2rem; } .chord-card .nombre { font-size: 1.08rem; } .chord-card .meta { font-size: .88rem; } .cp-diagram .fd { width: 210px; } }
+@media (min-width: 900px) { [data-tab="acordes"] .chord-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; } [data-tab="acordes"] .chord-card { padding: 10px 8px; } .chord-card .fd { width: auto; height: 142px; max-width: 100%; } .chord-card .nm { font-size: 1.7rem; } .chord-card .nombre { font-size: 1rem; } .chord-card .meta { font-size: .84rem; } .chord-card .meta b { display: none; } .cp-diagram .fd { width: 190px; } }
+/* monitor grande: el libro entero cabe sin bajar la página. El dibujo toma el alto que sobra */
+@media (min-width: 1100px) {
+  [data-tab="acordes"] .chord-grid { grid-template-columns: repeat(6, 1fr); } [data-tab="acordes"] .playa { --h: 146px; } [data-tab="acordes"] .pl-in h2 { top: 26px; } [data-tab="acordes"] .view { max-width: 80rem; padding-bottom: 12px; } [data-tab="acordes"] .pl-in { max-width: 80rem; }
+  [data-tab="acordes"] .chord-card { padding: 7px 6px; gap: 3px; } .chord-card .fd { height: clamp(112px, calc((100dvh - 666px) / 2), 190px); }
+}
+.chord-card .pill i { display: none; font-style: normal; font-weight: 500; } @media (min-width: 900px) { .chord-card .pill i { display: inline; } .chord-card .pill i::before { content: " · "; } }
 
 /* en pantallas justas los acordes de la pieza van en una fila y más bajitos */
 .les-acordes .fd { margin: auto; }
@@ -454,3 +460,6 @@ button .ico, summary .ico, a.btn .ico { flex-shrink: 0; } /* un icono nunca se a
 @media (max-height: 500px) and (min-aspect-ratio: 23/20) { .afina-panel .les-sig { flex-direction: column; gap: 5px !important; margin: 0; } .afina-panel .les-sig > .go-btn { flex: none; min-height: 44px; } .afina-panel .les-toca { justify-content: center; } .afina-panel .toca-c { flex-direction: row; } }
 .afina-panel .les-sig { align-items: center; } .afina-panel .les-sig > .go-btn { padding-block: 10px; } @media (max-height: 500px) and (min-aspect-ratio: 23/20) { .afina-panel .les-sig { align-items: stretch; } }
 .afina-panel .les-sig > * { margin-block: 0 !important; } @media (max-height: 600px) and (max-aspect-ratio: 23/20) { .afina-panel .les-sig { margin-bottom: 0; } .afina-panel:has(.les-sig) .afina-say { min-height: 40px; } }
+/* lecciones con candado: se ven, no se juegan */
+.spot.cerrada .ico { width: 18px; height: 18px; } .stop-info p > .ico { width: 1.05em; height: 1.05em; vertical-align: -.12em; }
+.cerrada > a { cursor: default; } .cerrada > a > :is(b, span) { opacity: .62; } .pensum-list .cerrada a { grid-template-columns: 32px minmax(0, 1fr) 20px; } .pensum-list .cerrada a > .ico { width: 20px; height: 20px; align-self: center; color: var(--muted); } .pensum-list .cerrada a:hover { background: none; }

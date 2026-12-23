@@ -12,13 +12,15 @@ export const ids = STAGES.flatMap(s => Array.from({ length: s.lessons }, (_, i) 
 
 export const isDone = id => !!state.course?.[id];
 export const doneIn = stage => ids.filter(id => id[0] === String(stage) && isDone(id)).length;
-// Tu lección siguiente: la que viene después de la última que terminaste. No hay candados: si saltas a
-// otra isla, el camino sigue desde ahí; al llegar al final vuelve a las que quedaron pendientes.
+// Tu lección siguiente: la que viene después de la última que terminaste. Si antes de los candados
+// saltaste a otra isla, el camino sigue desde ahí; al llegar al final vuelve a las que quedaron pendientes.
 export function whereAmI() {
   const last = ids.filter(isDone).sort((a, b) => state.course[b] - state.course[a])[0];
   const from = last ? ids.indexOf(last) + 1 : 0, id = [...ids.slice(from), ...ids.slice(0, from)].find(x => !isDone(x)) || ids[ids.length - 1];
   return { stage: +id[0], lesson: +id[2], all: isDone(id) };
 }
+// Se puede jugar lo que ya hiciste y lo que viene justo después; el resto se ve, pero con candado
+export const canOpen = id => { const i = ids.indexOf(id); return i === 0 || isDone(id) || (i > 0 && isDone(ids[i - 1])); };
 export function finishLesson(id) {
   state.course = state.course || {};
   if (!state.course[id]) state.course[id] = Date.now();

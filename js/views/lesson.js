@@ -3,7 +3,7 @@
 import { findChord, STRINGS, CHORDS } from '../chords.js';
 import { createListener, app } from '../listen.js';
 import { startMic, stopMic, micName, micLevel, readPitch, playTone, midiToFreq, playChord, playFanfare, hush, sameSound, toneClock, noteWatcher, hitWatcher, hearsChord } from '../audio.js';
-import { fingerDiagram, fingerText, tabHTML, sayChord, nameChord, finishLesson, newChords, knownChords, isDone } from '../course.js';
+import { fingerDiagram, fingerText, tabHTML, sayChord, nameChord, finishLesson, newChords, knownChords, isDone, canOpen } from '../course.js';
 import { LESSONS, TEXTS, barsOf, notesOf } from '../lessons.js';
 import { createEar, advice } from '../tune.js';
 import { getSound, play as ding } from '../sfx.js';
@@ -27,7 +27,7 @@ import { EAR, mic as ear, pairOf, otherPair, listenPair } from '../cue.js'; // e
 // si saliste a entrenar el oído, al volver sigues en el mismo paso
 export const PAUSED = 'mi-ukulele-leccion';
 export function renderLesson(root, id) {
-  if (!LESSONS[id]) { location.hash = '#/inicio'; return; }
+  if (!LESSONS[id] || !canOpen(id)) { location.replace('#/inicio'); return; } // tampoco se entra escribiendo la dirección
   const [stage, lesson] = id.split('-').map(Number);
   return show(root, { close: true, lesson: true, parts: p => pieces(p), draw: (panel, world) => { world.close({ stage, lesson }); return lessonIn(panel, world, id, k => world.walk({ stage, lesson }, k)); } });
 }

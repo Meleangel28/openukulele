@@ -891,6 +891,8 @@ export default {
   "version.news.print": "<b>Imprimir una canción</b>: en <i>Ajustes → Página</i>, una hoja limpia con la letra y los acordes.",
 
   "course.lessonsOf": "Ver las lecciones ({done} de {n} hechas)",
+  "course.locked": "Se abre cuando termines la lección anterior.",
+  "course.toMine": "Ir a mi lección",
   "course.now": "Sigue esta",
   "me.title": "Tu personaje",
   "me.change": "Cambiar tu personaje",

@@ -891,6 +891,8 @@ export default {
   "version.news.print": "<b>Print a song</b>: in <i>Settings → Page</i>, a clean page with the lyrics and chords.",
 
   "course.lessonsOf": "See the lessons ({done} of {n} done)",
+  "course.locked": "Opens when you finish the lesson before it.",
+  "course.toMine": "Go to my lesson",
   "course.now": "Up next",
   "me.title": "Your character",
   "me.change": "Change your character",

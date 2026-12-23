@@ -5,6 +5,13 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.6.2 · 23 de diciembre de 2026
+
+- **Las lecciones se abren en orden**: las que todavía no te tocan se ven con un candado. Puedes mirar qué enseñan, pero se juegan
+  cuando terminas la anterior. Lo que ya hiciste sigue abierto.
+- **Acordes cabe entero en un monitor grande**: las tarjetas son un poco más pequeñas y se ajustan al alto de la pantalla, así ves
+  todo el libro sin bajar la página.
+
 ## 2.6.1 · 22 de diciembre de 2026
 
 - **La bienvenida ya no te interrumpe**: al ir a afinar por primera vez, un aviso sobre dónde se guarda tu progreso tapaba el

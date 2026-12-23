@@ -4,7 +4,7 @@ import { CHORDS } from '../chords.js';
 import { esc } from '../ui.js';
 import { icon } from '../icons.js';
 import { t, tn, num, date } from '../i18n.js';
-import { ids, isDone, doneIn, whereAmI, fingerDiagram, tabHTML } from '../course.js';
+import { ids, isDone, canOpen, doneIn, whereAmI, fingerDiagram, tabHTML } from '../course.js';
 import { LESSONS, TEXTS, notesOf } from '../lessons.js';
 import { strumHTML } from '../strum.js';
 import { show, swap, ghost, enter } from '../shell.js';
@@ -34,7 +34,8 @@ export function renderHome(el) {
   const at = whereAmI(), here = `${at.stage}-${at.lesson}`;
   const todo = review.filter(p => !p.done).length;
   const reviews = `<div class="review">${review.map(p => `<a href="${p.href}" class="${p.done ? 'done' : ''}"><i style="--c:${DOT[p.kind]}">${p.done ? icon('check') : ''}</i><span>${p.text}</span>${icon('flecha')}</a>`).join('')}</div>`;
-  const lessons = k => `<ol class="stops-list">${Array.from({ length: 6 }, (_, i) => { const id = `${k}-${i + 1}`, done = isDone(id), now = !done && id === here; return `<li class="${done ? 'done' : now ? 'now' : ''}"><a href="#/leccion/${id}"><b>${done ? icon('check') : i + 1}</b><span>${TEXTS[id].n}<em>${TEXTS[id].r}</em></span>${done ? `<small>${t('course.lesson.again')}</small>` : now ? `<small>${t('course.now')}</small>` : icon('flecha')}</a></li>`; }).join('')}</ol>`;
+  const linkTo = id => canOpen(id) ? `href="#/leccion/${id}"` : `role="link" aria-disabled="true" title="${t('course.locked')}"`;
+  const lessons = k => `<ol class="stops-list">${Array.from({ length: 6 }, (_, i) => { const id = `${k}-${i + 1}`, done = isDone(id), now = !done && id === here; return `<li class="${done ? 'done' : now ? 'now' : canOpen(id) ? '' : 'cerrada'}"><a ${linkTo(id)}><b>${done ? icon('check') : i + 1}</b><span>${TEXTS[id].n}<em>${TEXTS[id].r}</em></span>${done ? `<small>${t('course.lesson.again')}</small>` : now ? `<small>${t('course.now')}</small>` : icon(canOpen(id) ? 'flecha' : 'candado')}</a></li>`; }).join('')}</ol>`;
   let hands = null; // todo «Hoy» se maneja también con el ukulele
   return show(el, { dir: -1, parts: p => [...p.querySelectorAll('#stage > *, .quick > *, .week, .wide-review > *')], draw: (panel, world) => {
   panel.innerHTML = `<div class="front"><div class="stop-info" id="stage" aria-live="polite"></div>
@@ -51,7 +52,7 @@ export function renderHome(el) {
   const front = panel.querySelector('.front'), sub = panel.querySelector('.sub');
   // el pensum: las 36 lecciones en orden, con lo que se aprende en cada una. Se abre junto con el mapa
   const pensum = () => `<div class="pensum-list" tabindex="0" role="region" aria-label="${t('course.syllabus')}">${[1, 2, 3, 4, 5, 6].map(k => `<section><h3><button data-isle="${k}">${t('course.isle', { n: k, name: t(`course.isle.${k}`) })}</button><small>${doneIn(k)}/6</small></h3>
-    <ol>${ids.filter(id => +id[0] === k).map(id => { const done = isDone(id), now = !done && id === here; return `<li class="${done ? 'done' : now ? 'now' : ''}"><a href="#/leccion/${id}"><b>${done ? icon('check') : id[2]}</b><span><strong>${TEXTS[id].n}</strong>${TEXTS[id].r}</span></a></li>`; }).join('')}</ol></section>`).join('')}</div>`;
+    <ol>${ids.filter(id => +id[0] === k).map(id => { const done = isDone(id), now = !done && id === here; return `<li class="${done ? 'done' : now ? 'now' : canOpen(id) ? '' : 'cerrada'}"><a ${linkTo(id)}><b>${done ? icon('check') : id[2]}</b><span><strong>${TEXTS[id].n}</strong>${TEXTS[id].r}</span>${canOpen(id) ? '' : icon('candado')}</a></li>`; }).join('')}</ol></section>`).join('')}</div>`;
   let isle = at.stage;
   const flip = kind => swap(panel, () => {
     front.hidden = !!kind; sub.hidden = !kind;
@@ -63,20 +64,22 @@ export function renderHome(el) {
     flipTo(b.dataset.sub); const back = sub.querySelector('.les-ic'); back.onclick = () => { flipTo(''); b.focus({ preventScroll: true }); }; back.focus({ preventScroll: true });
   });
 
-  // el panel cuenta la lección que sigue en la isla que estás mirando
-  const showStage = (n, dir) => {
-    const box = panel.querySelector('#stage'), mine = ids.filter(id => +id[0] === n), full = mine.every(isDone);
-    const id = n === at.stage && !at.all ? here : mine.find(x => !isDone(x)) || mine[5], k = id[2], face = LESSONS[id].face;
-    isle = n; if (dir && !sub.hidden) { front.hidden = false; sub.hidden = true; }
+  // el panel cuenta la lección que sigue en la isla que estás mirando, o la que tocaste si tiene candado
+  const showStage = (n, dir, pick) => {
+    const box = panel.querySelector('#stage'), mine = ids.filter(id => +id[0] === n), full = !pick && mine.every(isDone);
+    const id = pick || (n === at.stage && !at.all ? here : mine.find(x => !isDone(x)) || mine[5]), k = id[2], open = canOpen(id), face = LESSONS[id].face;
+    isle = n; if ((dir || pick) && !sub.hidden) { front.hidden = false; sub.hidden = true; }
     if (dir) ghost(box, dir);
     const btn = panel.querySelector('[data-sub="lessons"]'); btn.querySelector('b').textContent = `${doneIn(n)}/6`; btn.setAttribute('aria-label', t('course.lessonsOf', { done: doneIn(n), n: 6 }));
-    box.innerHTML = `<div class="stage-top"><div><h2>${full ? t('course.isleDone') : TEXTS[id].n}</h2><p>${full ? TEXTS[id].e : TEXTS[id].d}</p><a class="go-btn" href="#/leccion/${id}">${t(full ? 'course.lesson.redo' : 'course.lesson.go', { n: k })}</a></div>
+    box.innerHTML = `<div class="stage-top"><div><h2>${full ? t('course.isleDone') : TEXTS[id].n}</h2><p>${full ? TEXTS[id].e : open ? TEXTS[id].d : `${icon('candado')} ${t('course.locked')}`}</p><a class="go-btn" href="#/leccion/${open ? id : here}">${t(!open ? 'course.toMine' : full ? 'course.lesson.redo' : 'course.lesson.go', { n: k })}</a></div>
       <div class="face f${face.length}">${face[0] === '~' ? strumHTML(face.slice(1)) : face[0] === '#' ? tabHTML(notesOf(face.slice(1)), 4) : fingerDiagram(face)}</div></div>`;
     if (hands) hands.arm(); else start();
     if (dir) enter(box.children, dir, 90);
   };
-  const spots = ids.map(id => { const st = isDone(id) ? 'done' : id === here ? 'now' : 'soon'; return { stage: +id[0], n: +id[2], state: st, href: `#/leccion/${id}`, label: esc(`${t('course.lessonN', { n: id[2] })}: ${TEXTS[id].n}`), tag: esc(TEXTS[id].k) }; });
+  const spots = ids.map(id => { const st = isDone(id) ? 'done' : id === here ? 'now' : 'soon'; return { stage: +id[0], n: +id[2], state: canOpen(id) ? st : 'soon cerrada', href: canOpen(id) ? `#/leccion/${id}` : '', label: esc(`${t('course.lessonN', { n: id[2] })}: ${TEXTS[id].n}${canOpen(id) ? '' : `. ${t('course.locked')}`}`), tag: esc(TEXTS[id].k) }; });
   const onMap = on => { panel.parentElement.classList.toggle('pensum', on); if (!on) return; flipTo('pensum'); sub.querySelectorAll('[data-isle]').forEach(b => b.onclick = () => world.look(+b.dataset.isle)); };
+  const map = el.querySelector('.spots'), peek = e => { const x = e.target.closest('.spot.cerrada'); if (x) { e.preventDefault(); showStage(+x.dataset.in, 0, x.dataset.id); } };
+  map.onclick = peek; map.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') peek(e); };
   world.home({ at, spots, onStage: showStage, onMap });
   return () => hands?.stop();
   } });

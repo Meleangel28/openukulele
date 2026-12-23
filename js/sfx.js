@@ -75,13 +75,14 @@ export function play(name, { after = 0, vol = 1 } = {}) {
 const QUIET = '.afina, .sd, .jugando, .stage, .les-mic, .les-toca, .chord-play, #demo, #hear'; // ahí suena música, o se te está oyendo
 function pressed(e) {
   if (!e.isTrusted) return; // solo lo que toca la persona
-  const el = e.target.closest?.('button, a[href], summary, label.btn, [role="button"], input[type="checkbox"], input[type="radio"], select, .song-row');
+  const el = e.target.closest?.('button, a[href], .spot, summary, label.btn, [role="button"], input[type="checkbox"], input[type="radio"], select, .song-row');
   if (!el || el.disabled || (el.closest(QUIET) && !el.closest('.tabbar, .topbar')) || document.querySelector('.jugando')) return;
   const tab = el.closest('.tabbar') && [...el.parentNode.children].indexOf(el);
   if (tab !== false && tab !== null && tab >= 0) return play('tab' + tab);
   if (el.matches('summary')) return play(el.parentNode.open ? 'close' : 'open');
   if (el.id === 'gear') return play(document.getElementById('settingsPop') ? 'open' : 'close');
   if (el.matches('.les-ic, .prog-back, [data-close], [data-pick=""], .welcome-skip')) return play('back');
+  if (el.matches('.spot.cerrada')) return play('tap');
   if (el.matches('.go-btn, .btn.primary, .spot')) return play('go');
   if (el.matches('[role="radio"], [role="tab"], input, select, .segctl *')) return el.dataset.sound ? 0 : play('tick');
   play('tap');

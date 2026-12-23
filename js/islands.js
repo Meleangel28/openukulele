@@ -418,11 +418,11 @@ export function mountWorld(box, seen, panel) {
   new IntersectionObserver(([v]) => box.classList.toggle('asleep', !v.isIntersecting)).observe(box);
 
   return {
-    // at {stage, lesson} = dónde vas; spots = [{stage, n, state, href, label}]; onStage(n, dir) al cambiar de isla
+    // at {stage, lesson} = dónde vas; spots = [{stage, n, state, href (sin href: con candado), label}]; onStage(n, dir) al cambiar de isla
     async home(o) {
       const first = !pos, was = near; ({ at, onStage, onMap = () => { } } = o); near = map = false;
       const old = drawn;
-      $('.spots').innerHTML = drawn = o.spots.map(p => { const [a, b] = E[p.stage - 1], [x, y] = SPOTS[p.stage - 1][p.n - 1]; return `<a class="stop spot ${p.state}" data-in="${p.stage}" style="left:${pct(a + x, W)};top:${pct(b + y, H)}" href="${p.href}" aria-label="${p.label}"><span>${p.state === 'done' ? icon('check') : p.n}</span><em class="tag">${p.tag}</em></a>`; }).join('');
+      $('.spots').innerHTML = drawn = o.spots.map(p => { const [a, b] = E[p.stage - 1], [x, y] = SPOTS[p.stage - 1][p.n - 1]; return `<a class="stop spot ${p.state}" data-in="${p.stage}" style="left:${pct(a + x, W)};top:${pct(b + y, H)}" data-id="${p.stage}-${p.n}" ${p.href ? `href="${p.href}"` : 'role="button"'} aria-label="${p.label}"><span>${p.state === 'done' ? icon('check') : p.href ? p.n : icon('candado')}</span><em class="tag">${p.tag}</em></a>`; }).join('');
       tags(); document.fonts?.ready.then(() => { if (box.isConnected) tags(); });
       // si avanzaste desde la última vez, el personaje hace el camino delante de ti
       let seenAt = null; try { const m = (localStorage.getItem(SEEN) || '').match(/^([1-6])-([1-6])$/); if (m) seenAt = { stage: +m[1], lesson: +m[2] }; } catch { }

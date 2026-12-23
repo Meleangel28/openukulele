@@ -42,7 +42,8 @@ recognizes them, your songs with the lyrics synced to the video, games, and a st
 The beach, the village, the lighthouse, the jungle, the waterfall and the volcano: six lessons on each,
 from your first two chords to playing a whole concert. Each lesson takes about ten minutes, shows one thing
 at a time and **listens to you**: chords, strumming, single notes and tablature. Open *See map*
-for the whole syllabus, with what you learn in every lesson. Each island ends with **a famous song you pick**
+for the whole syllabus, with what you learn in every lesson. They open in order: the ones
+ahead show a padlock. Each island ends with **a famous song you pick**
 from three, in a simple version, and you hear the recording before you learn it. The lessons are our own, and the course isn't affiliated with or endorsed by any exam board.
 
 <img src="docs/en/map.png" alt="The map with the six islands of the course" width="820">

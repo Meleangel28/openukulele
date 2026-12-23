@@ -5,6 +5,13 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.6.2 · December 23, 2026
+
+- **Lessons open in order**: the ones you haven't reached yet show a padlock. You can see what they teach, but you play them once
+  you finish the one before. Anything you already did stays open.
+- **Chords fits whole on a large monitor**: the cards are a bit smaller and adjust to the height of the screen, so you see the
+  entire book without scrolling.
+
 ## 2.6.1 · December 22, 2026
 
 - **The welcome guide no longer interrupts you**: the first time you went to tune, a notice about where your progress is stored

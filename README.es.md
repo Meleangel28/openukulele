@@ -42,7 +42,8 @@ reconoce, tus canciones con la letra sincronizada al video, juegos y una racha q
 La playa, el pueblo, el faro, la selva, la cascada y el volcán: seis lecciones en cada una, de tus dos primeros
 acordes a tocar un concierto completo. Cada lección dura unos diez minutos, enseña una cosa a la vez y
 **te escucha**: acordes, rasgueo, notas sueltas y tablatura. *Ver mapa* abre el pensum completo, con lo que
-aprendes en cada lección. Cada isla termina con **una canción famosa que tú escoges** entre tres, en una versión
+aprendes en cada lección. Se abren en orden: las que
+faltan se ven con un candado. Cada isla termina con **una canción famosa que tú escoges** entre tres, en una versión
 sencilla. Antes de aprenderla oyes la grabación. Las lecciones son nuestras: el curso no está
 afiliado a ninguna institución de exámenes ni avalado por ella.
 

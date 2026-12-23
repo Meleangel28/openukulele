@@ -65,7 +65,7 @@ export function renderChordBooks(el, openName = null) {
     if (!card) return;
     const st = chordInfo(name).status;
     const pill = card.querySelector('[data-pill]');
-    pill.className = 'pill cs-' + st; pill.textContent = st === 'never' ? '' : CHORD_STATUS_LABEL[st];
+    pill.className = 'pill cs-' + st; pill.innerHTML = st === 'never' ? '' : CHORD_STATUS_LABEL[st] + (st === 'learning' ? `<i>${t('chordsView.daysDone', { n: chordInfo(name).done, max: CHORD_DAYS })}</i>` : ''); // en pantallas anchas los días van aquí, para ahorrar un renglón
     card.querySelector('[data-meta]').innerHTML = metaText(name);
   };
   const paintSummary = () => {
