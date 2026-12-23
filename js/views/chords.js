@@ -1,9 +1,9 @@
-import { CHORDS, BOOKS, diagramSVG, findChord, STRINGS } from '../chords.js';
+import { CHORDS, BOOKS, findChord, STRINGS } from '../chords.js';
 import { chordInfo, CHORD_DAYS, CHORD_STATUS_LABEL, recordDetection, state, songChords, unlockSuggestions } from '../store.js';
 import { playTone, midiToFreq } from '../audio.js';
 import { createListener } from '../listen.js';
 import { tabHead } from '../scenes.js';
-import { FINGERS, fingerText } from '../course.js';
+import { FINGERS, fingerText, fingerDiagram, sayChord, nameChord } from '../course.js';
 import { esc, refresh, keepAwake } from '../ui.js';
 import { icon } from '../icons.js';
 import { t, tn, num } from '../i18n.js';
@@ -48,7 +48,7 @@ export function renderChordBooks(el, openName = null) {
     <div class="chord-grid" id="grid">
       ${CHORDS.filter(c => c.book === book).map(c => `
         <button class="chord-card" data-c="${esc(c.name)}" aria-expanded="false">
-          <div class="nm">${c.name}</div>${diagramSVG(c, 84)}
+          <div class="nm">${c.name.replace(' (alto)', '')}</div>${sayChord(c.name) === c.name ? '' : `<div class="nombre">${sayChord(c.name)}</div>`}${fingerDiagram(c.name)}
           <span class="pill" data-pill></span>
           <div class="meta" data-meta></div>
         </button>`).join('')}
@@ -111,11 +111,11 @@ export function renderChordBooks(el, openName = null) {
     const st = chordInfo(chord.name).status;
     after.insertAdjacentHTML('afterend', `
       <div class="chord-panel" id="panel">
-        <div class="cp-diagram">${diagramSVG(chord, 150)}</div>
+        <div class="cp-diagram">${fingerDiagram(chord.name)}</div>
         <div class="cp-info">
-          <div class="row"><h3 class="cp-title">${chord.name}</h3><span class="pill cs-${st}" id="cpPill">${CHORD_STATUS_LABEL[st]}</span><span class="spacer"></span>
+          <div class="row"><h3 class="cp-title">${nameChord(chord.name)}</h3><span class="pill cs-${st}" id="cpPill">${CHORD_STATUS_LABEL[st]}</span><span class="spacer"></span>
             <button class="btn ghost" id="cpClose" aria-label="${t('chordsView.close')}">${icon('cerrar')}</button></div>
-          ${FINGERS[chord.name] ? `<p class="cp-hint">${fingerText(chord.name)}</p>` : ''}
+          ${FINGERS[chord.name]?.some(Boolean) ? `<p class="cp-hint">${fingerText(chord.name)}</p>` : ''}
           <p class="cp-msg" id="cpMsg" aria-live="polite">${t('chordsView.cpMsg')}</p>
           <p class="cp-goal" id="cpGoal">${goalText(chord.name)}</p>
           <div class="row">
@@ -161,7 +161,7 @@ export function renderChordBooks(el, openName = null) {
       const card = cardOf(chord.name);
       flash(card);
       { const n = chordInfo(chord.name).rec?.detected || 1; $('#micLabel').textContent = tn('chordsView.heardTimes', n, { chord: chord.name }); }
-      const say = $('#plSay'), post = say.parentNode; say.textContent = chord.name; say.classList.toggle('long', chord.name.length > 4);
+      const say = $('#plSay'), post = say.parentNode; say.textContent = chord.name.replace(' (alto)', ''); say.className = say.textContent.length > 4 ? 'long' : say.textContent.length > 2 ? 'medio' : '';
       post.classList.remove('pop'); void post.offsetWidth; post.classList.add('pop');
       const p = grid.querySelector('#panel');
       if (openChord && p) {

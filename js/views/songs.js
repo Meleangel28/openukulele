@@ -1164,14 +1164,14 @@ export function renderSong(el, id) {
 
 // ================= Editor =================
 export function renderEditor(el, id) {
-  const isNew = id === 'nueva';
+  const isNew = id === 'nueva', scratch = isNew && !!sessionStorage.getItem('mi-ukulele-desde-cero'); sessionStorage.removeItem('mi-ukulele-desde-cero');
   const song = isNew ? { id: '', title: '', artists: [], status: 'por-comenzar', youtube: '', tabUrl: '', sheet: '', times: {}, offset: 0, notes: '', lastPlayed: null, playCount: 0 } : structuredClone(getSong(id));
   if (!song) { el.innerHTML = `<p>${t('songs.notFound')}</p>`; return; }
 
   el.innerHTML = `
     <a href="${isNew ? '#/canciones' : '#/cancion/' + song.id}" class="small">${icon('volver')} ${t('songs.editor.back')}</a>
     <h2>${isNew ? t('songs.editor.newTitle') : t('songs.editor.editTitle', { title: esc(song.title) })}</h2>
-    ${isNew ? `<section class="ready" id="ready" hidden></section><h3 class="own-top">${t('songs.editor.ownTitle')}</h3>` : ''}
+    ${isNew ? `<section class="ready" id="ready" hidden></section>${scratch ? '' : `<h3 class="own-top">${t('songs.editor.ownTitle')}</h3>`}` : ''}
     <div class="yt-first ${isNew ? 'card' : ''}">
       <label for="yt">${isNew ? t('songs.editor.ytNew') : t('songs.editor.yt')}</label>
       <div class="tab-link"><input type="url" id="yt" placeholder="https://www.youtube.com/watch?v=…" value="${esc(song.youtube)}">
@@ -1344,6 +1344,8 @@ export function renderEditor(el, id) {
       let sid = base, n = 2; while (getSong(sid)) sid = `${base}-${n++}`;
       song.id = sid;
     }
+    // la agregaste desde cero a propósito: no se cambia sola por la preparada
+    if (scratch) { const v = VERIFIED.find(x => x.video === videoId(song.youtube)); if (v) (state.brought = state.brought || []).push(v.id); }
     upsertSong(song);
     toast(t('songs.editor.saved'));
     location.hash = '#/cancion/' + song.id;
@@ -1352,7 +1354,7 @@ export function renderEditor(el, id) {
     if (!await sure(t('songs.editor.deleteTitle', { title: esc(song.title) }), t('songs.editor.deleteText'), t('songs.editor.deleteYes'))) return;
     deleteSong(song.id); location.hash = '#/canciones';
   });
-  if (isNew) return renderReady($('#ready'));
+  if (isNew && !scratch) return renderReady($('#ready'));
 }
 
 // ================= Modo escenario =================

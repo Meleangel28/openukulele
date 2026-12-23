@@ -20,7 +20,7 @@ const V = {
 import { icon } from './icons.js';
 import { esc as safe } from './ui.js';
 import { SUPPORT } from './config.js';
-import { maybeWelcome } from './welcome.js';
+import { maybeWelcome, maybeFirstSong } from './welcome.js';
 import { playFanfare, SENS, getSens, setSens } from './audio.js';
 import { setMode, getMode, applyMetaColor } from './theme.js';
 import { startSounds, play, getSound, setSound, LEVELS } from './sfx.js';
@@ -41,7 +41,7 @@ function showNews() {
   box.innerHTML = `<div class="welcome-card news-card">
     <button class="welcome-skip linkish small" data-close>${t('version.close')}</button>
     <div class="welcome-icon">🎉</div><h3>${t('version.newsTitle', { v: VERSION })}</h3>
-    <ul>${[t('version.news.tuner'), t('version.news.sound'), t('version.news.hands'), t('version.news.mic'), t('version.news.isle'), t('version.news.both'), t('version.news.choose'), t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.print')].map(x => `<li>${x}</li>`).join('')}</ul>
+    <ul>${[t('version.news.hear'), t('version.news.grade'), t('version.news.fingers'), t('version.news.woman'), t('version.news.tuner'), t('version.news.sound'), t('version.news.hands'), t('version.news.mic'), t('version.news.isle'), t('version.news.both'), t('version.news.choose'), t('version.news.save'), t('version.news.account'), t('version.news.syllabus'), t('version.news.print')].map(x => `<li>${x}</li>`).join('')}</ul>
     <a class="small" href="https://github.com/Meleangel28/openukulele/releases" target="_blank" rel="noopener">${t('version.all')}</a></div>`;
   box.onclick = e => { if (e.target === box || e.target.closest('[data-close]')) box.remove(); };
   document.body.appendChild(box); box.querySelector('[data-close]').focus();
@@ -103,7 +103,7 @@ const routes = [
   [/^personaje$/, 'me', v => v.renderMe(view), 'inicio'],
   [/^leccion\/(\d-\d)$/, 'lesson', (v, m) => v.renderLesson(view, m[1]), 'inicio'],
   [/^afinador$/, 'tuner', v => v.renderTuner(view), 'afinador'],
-  [/^canciones$/, 'songs', v => v.renderSongList(view), 'canciones'],
+  [/^canciones$/, 'songs', v => { maybeFirstSong(); return v.renderSongList(view); }, 'canciones'],
   [/^cancion\/(.+)$/, 'songs', (v, m) => v.renderSong(view, m[1]), 'canciones'],
   [/^editar\/(.+)$/, 'songs', (v, m) => v.renderEditor(view, m[1]), 'canciones'],
   [/^acordes$/, 'chords', v => v.renderChordBooks(view), 'acordes'],

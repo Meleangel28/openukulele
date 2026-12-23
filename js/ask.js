@@ -6,14 +6,15 @@ export function ask(title, text, body, close = t('sync.cancel')) {
     const back = document.activeElement, box = document.createElement('div');
     box.className = 'welcome data-ask'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', title);
     box.innerHTML = `<div class="welcome-card"><h3>${title}</h3>${text ? `<p>${text}</p>` : ''}${body}<button class="linkish" data-pick="">${close}</button></div>`;
-    const end = v => { removeEventListener('keydown', key, true); box.remove(); back?.focus?.(); done(v); };
+    const away = () => end(''); // cambiaste de pantalla: la ventana no se queda encima
+    const end = v => { removeEventListener('keydown', key, true); removeEventListener('hashchange', away); box.remove(); back?.focus?.(); done(v); };
     const key = e => {
       if (e.key === 'Escape') { e.stopPropagation(); return end(''); }
       if (e.key !== 'Tab') return;
       const f = [...box.querySelectorAll('button')], i = f.indexOf(document.activeElement); // el foco no sale de la ventana
       if (e.shiftKey ? i <= 0 : i === f.length - 1) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
     };
-    addEventListener('keydown', key, true);
+    addEventListener('hashchange', away); addEventListener('keydown', key, true);
     box.onclick = e => { const b = e.target.closest('[data-pick]'); if (b) end(b.dataset.pick); else if (e.target === box) end(''); };
     document.body.appendChild(box); box.querySelector('button').focus();
   });

@@ -3,9 +3,10 @@
 // Las piezas son tradicionales o de dominio público, y solo van sus acordes o su melodía, sin letra.
 //
 //   ['tune']                         afinar
+//   ['hand']                         qué número tiene cada dedo
 //   ['chord', 'F']                   un acorde nuevo: tres veces con el micrófono
 //   ['change', ['C', 'F'], 8]        cambiar de uno a otro, en orden
-//   ['race', ['C', 'F'], 10]         cuántos cambios en 40 segundos (la meta)
+//   ['race', ['C', 'F'], 10]         cuántos cambios en 30 segundos (la meta)
 //   ['ear', ['C', 'Am']]             adivinar cuál sonó
 //   ['strum', 'D-DU-UDU', { bpm }]   un rasgueo: se mide si cae a tiempo
 //   ['tab', 'C0 E0*2 C0+A3', { u }]  notas sueltas: cuerda y traste, con + si van juntas y *2 si dura
@@ -20,7 +21,7 @@ const x = (s, n) => Array(n).fill(s).join(' ');
 
 export const LESSONS = {
   // ---------- 1. La playa ----------
-  '1-1': { face: 'C', steps: [['tune'], ['chord', 'C'], ['chord', 'Am'], ['change', ['C', 'Am'], 8], ['play', 'C C Am Am C C Am C', { bpm: 72, strum: 'D-D-D-D-' }]] },
+  '1-1': { face: 'C', steps: [['tune'], ['hand'], ['chord', 'C'], ['chord', 'Am'], ['change', ['C', 'Am'], 8], ['play', 'C C Am Am C C Am C', { bpm: 72, strum: 'D-D-D-D-' }]] },
   '1-2': { face: '~D-DUD-DU', steps: [['strum', 'D-D-D-D-', { bpm: 72 }], ['strum', 'DUDUDUDU', { bpm: 66 }], ['strum', SOFT, { bpm: 72 }], ['play', 'C C Am Am C C Am C', { bpm: 76, strum: SOFT }]] },
   '1-3': { face: 'F', steps: [['chord', 'F'], ['change', ['Am', 'F'], 8], ['change', ['C', 'F'], 8], ['play', 'F F C C F Am F C', { bpm: 72, strum: 'D-D-D-D-' }]] },
   '1-4': { face: 'F', steps: [['change', ['C', 'F'], 8], ['race', ['C', 'F'], 10], ['strum', SOFT, { bpm: 80 }], ['play', 'C F C F Am F C C', { bpm: 80, strum: SOFT }]] },

@@ -5,6 +5,25 @@
 Cada versión publicada, de la más nueva a la más vieja. Formato: **MAYOR.MENOR.ARREGLO**
 (ver [CONTRIBUTING.es.md](CONTRIBUTING.es.md#versiones)).
 
+## 2.6.0 · 22 de diciembre de 2026
+
+- **Escucha la canción antes de aprenderla**: al elegir la canción que cierra una isla, la app pone una grabación de YouTube
+  y te cuenta de quién es y de dónde viene. Si no te gusta, eliges otra ahí mismo.
+- Mientras suena la grabación, el micrófono espera, para no confundir la canción con tu ukulele.
+- **Los ejercicios te dicen qué falló**: al tocar una pieza, cada tiempo se pone verde o rojo según si se oyó tu rasgueo, y la
+  nota suma los acordes y el rasgueo. Los resultados muestran su porcentaje.
+- **Si está difícil, puedes ir más lento; si salió muy mal, lo repites.** Después de tres intentos fallidos puedes seguir igual,
+  por si el problema es el micrófono.
+- **Primero oyes la pieza**: los primeros cuatro compases suenan solos la primera vez, y todos sus acordes quedan a la vista.
+- **Tus dedos y sus números**: un paso nuevo de la primera lección muestra la mano, con el nombre y el número de cada dedo.
+- **Cada lección termina con tu tiempo y qué tan bien te salió**, y completar un paso suena con una campanita suave.
+- Las carreras de cambios duran 30 segundos, y en el rasgueo una vuelta es pasar una vez por el dibujo.
+- **Tu personaje también puede ser mujer**, y le eliges el pelo.
+- **Diagramas más grandes** en *Inicio*, las lecciones y *Acordes*, donde cada punto dice qué dedo va y cada acorde tiene su
+  nombre escrito. Los nombres largos ya no se salen del cartel.
+- **Cómo manejar la app con el ukulele** se explica la primera vez, y después desde *¿Cómo funciona?*
+- La bienvenida ya no te saca de *Inicio*: agregar tu primera canción se ofrece al entrar a *Canciones*, y desde cero.
+
 ## 2.5.0 · 22 de diciembre de 2026
 
 - **Afinar es mucho más fácil**, en el afinador y en la primera lección. La app te pide una cuerda a la vez, así que ya no

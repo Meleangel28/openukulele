@@ -43,20 +43,24 @@ La playa, el pueblo, el faro, la selva, la cascada y el volcán: seis lecciones 
 acordes a tocar un concierto completo. Cada lección dura unos diez minutos, enseña una cosa a la vez y
 **te escucha**: acordes, rasgueo, notas sueltas y tablatura. *Ver mapa* abre el pensum completo, con lo que
 aprendes en cada lección. Cada isla termina con **una canción famosa que tú escoges** entre tres, en una versión
-sencilla. Las lecciones son nuestras: el curso no está
+sencilla. Antes de aprenderla oyes la grabación. Las lecciones son nuestras: el curso no está
 afiliado a ninguna institución de exámenes ni avalado por ella.
 
 <img src="docs/es/map.png" alt="El mapa con las seis islas del curso" width="820">
 
 **Tu personaje toca y canta contigo.** Cuando cantas, él también canta. Con el micrófono encendido rasguea cuando tú rasgueas, a tu velocidad, y su mano descansa
-cuando paras. Si hablas, también mueve la boca. En las lecciones, un micrófono a su lado te muestra si te oye. Tú eliges su piel, su ropa,
-su sombrero y su ukulele.
+cuando paras. Si hablas, también mueve la boca. En las lecciones, un micrófono a su lado te muestra si te oye. Puede ser hombre o mujer, y tú
+eliges su piel, su pelo, su ropa, su sombrero y su ukulele.
 
 **Haz la lección entera sin soltar el ukulele.** Cada botón tiene al lado dos acordes: los tocas y la lección empieza,
 sigue o te devuelve a la isla. Son acordes que ya sabes, o Do y La menor el primer día, siempre con su dibujo.
 *Inicio* también se maneja así: la cuerda La (A) te pasa a otra opción, la Sol (G) a la anterior y los dos acordes la
 abren. El primer toque es a mano:
-*Activa el micrófono*, en medio del mapa. Después el botón desaparece. Todo lo que lleva ritmo empieza con *1, 2, 3, ¡ya!* Al tocar una pieza, cada cuadro se pone verde si sonó su acorde: es una guía, no un examen. ¿Prefieres usar la mano? Los botones siguen ahí.
+*Activa el micrófono*, en medio del mapa. Después el botón desaparece. Todo lo que lleva ritmo empieza con *1, 2, 3, ¡ya!* La primera vez, la app te explica cómo funciona. ¿Prefieres usar la mano? Los botones siguen ahí.
+
+**Ves qué falló.** Al tocar una pieza, cada cuadro se pone verde si sonó su acorde, y cada tiempo se pone verde o rojo según tu
+rasgueo. Te da un porcentaje: si estuvo difícil puedes ir más lento, y si salió muy mal lo repites. Cada lección termina con tu
+tiempo y qué tan bien te salió.
 
 ### 🌎 En español y en inglés
 
@@ -114,7 +118,7 @@ Son reglas que corren en tu equipo, sin inteligencia artificial.
 
 <img src="docs/es/chords.png" alt="Libros de acordes con diagramas y estados dominado, aprendiendo y oxidándose" width="820">
 
-40 acordes en 4 libros, de los básicos a los avanzados. Tocas, el micrófono reconoce el acorde
+40 acordes en 4 libros, de los básicos a los avanzados, cada uno con su nombre escrito y qué dedo va en cada punto. Tocas, el micrófono reconoce el acorde
 y lo marca: **aprendiendo**, **dominado** (reconocido en 3 días distintos) u **oxidándose**
 (hace mucho que no lo tocas). Cada acorde guarda cuántas veces lo tocaste y tu cambio más rápido.
 

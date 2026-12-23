@@ -43,21 +43,24 @@ The beach, the village, the lighthouse, the jungle, the waterfall and the volcan
 from your first two chords to playing a whole concert. Each lesson takes about ten minutes, shows one thing
 at a time and **listens to you**: chords, strumming, single notes and tablature. Open *See map*
 for the whole syllabus, with what you learn in every lesson. Each island ends with **a famous song you pick**
-from three, in a simple version. The lessons are our own, and the course isn't affiliated with or endorsed by any exam board.
+from three, in a simple version, and you hear the recording before you learn it. The lessons are our own, and the course isn't affiliated with or endorsed by any exam board.
 
 <img src="docs/en/map.png" alt="The map with the six islands of the course" width="820">
 
 **Your character plays and sings along.** When you sing, it sings too. With the microphone on, it strums when you strum, at your speed, and its hand rests when
-you stop. Talking moves its mouth too. In lessons, a microphone next to it shows whether it hears you. You choose its skin, clothes,
-hat and ukulele.
+you stop. Talking moves its mouth too. In lessons, a microphone next to it shows whether it hears you. It can be a man or a woman, and you
+choose its skin, hair, clothes, hat and ukulele.
 
 **Do a whole lesson without letting go of the ukulele.** Every button also has two chords next to it: play them and the
 lesson starts, moves on or takes you back to the island. They are chords you already know, or C and A minor on your
 first day, always with their diagram. *Home* works this way too: the A string moves to another option, the G string goes
 back one, and the two chords open it. The first tap is by hand:
 *Turn on the mic*, in the middle of the map. After that the button goes away. Everything with a beat starts with
-*1, 2, 3, go!* When you play a piece, each box turns green if its chord
-rang out: a guide, never an exam. Rather tap? The buttons are still there.
+*1, 2, 3, go!* The first time you can use it, the app explains how it works. Rather tap? The buttons are still there.
+
+**You see what went wrong.** When you play a piece, each box turns green if its chord rang out, and each beat turns green or
+red depending on your strum. You get a percentage; if it was hard, you can go slower, and if it went badly, you repeat it.
+Each lesson ends with your time and how well it went.
 
 ### 🌎 In English and Spanish
 
@@ -115,7 +118,7 @@ These are rules that run on your device, with no artificial intelligence.
 
 <img src="docs/en/chords.png" alt="Chord books with diagrams and the mastered, learning and getting rusty states" width="820">
 
-40 chords in 4 books, from the basics to the advanced. You play, the microphone recognizes the chord
+40 chords in 4 books, from the basics to the advanced, each with its name written out and which finger goes on each dot. You play, the microphone recognizes the chord
 and marks it: **learning**, **mastered** (recognized on 3 different days), or **getting rusty**
 (it's been a while since you played it). Each chord keeps how many times you've played it and your fastest change.
 

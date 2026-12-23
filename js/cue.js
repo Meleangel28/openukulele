@@ -43,12 +43,12 @@ export function otherPair(two, { more = [], seed = 0 } = {}) {
 }
 
 // Pone la señal en «box» (un botón) y escucha. go() cuando suenan los dos. patience: si tardas más entre uno y otro, vuelve a empezar
-export function listenPair(box, two, go, { extra = '', patience = 0, label = 'lesson.byChords', onHit = () => { }, wait = 700, invite = false } = {}) {
+export function listenPair(box, two, go, { extra = '', patience = 0, label = 'lesson.byChords', cue = 'lesson.orPlay', onHit = () => { }, wait = 700, invite = false } = {}) {
   box.type = 'button'; box.className = 'les-toca';
   box.innerHTML = `<small>${icon('mic')}<span></span></small>${two.map(c => `<span class="toca-c"><b>${c}</b>${fingerDiagram(c)}</span>`).join('')}${extra}`;
   let k = 0, live = true, timer = 0, late = 0, held = false; const cells = box.querySelectorAll('.toca-c');
   // apagado no puede oír acordes: solo ofrece encenderse, y los acordes salen cuando ya escucha
-  const look = (txt = mic.ok ? 'lesson.orPlay' : 'hands.turnOn') => { box.classList.toggle('apagado', !mic.ok); box.querySelector('small span').textContent = t(txt); box.setAttribute('aria-label', mic.ok ? t(label, { a: nameChord(two[0]), b: nameChord(two[1]) }) : t(txt)); };
+  const look = (txt = mic.ok ? cue : 'hands.turnOn') => { box.classList.toggle('apagado', !mic.ok); box.querySelector('small span').textContent = t(txt); box.setAttribute('aria-label', mic.ok ? t(label, { a: nameChord(two[0]), b: nameChord(two[1]) }) : t(txt)); };
   look();
   const back = () => { k = 0; cells.forEach(c => c.classList.remove('ok')); };
   const l = createListener({ again: true, candidates: EAR, expect: () => findChord(two[Math.min(k, 1)]), onChord: c => {

@@ -5,6 +5,8 @@ import { pairOf, listenPair, mic } from './cue.js';
 import { icon } from './icons.js';
 import { toast } from './ui.js';
 import { play } from './sfx.js';
+import { ask } from './ask.js';
+import { fingerDiagram } from './course.js';
 import { t } from './i18n.js';
 
 const NEXT = [69], BACK = [67], REST = 15000; // al rato sin tocar nada vuelve a quedar lista la principal
@@ -24,6 +26,14 @@ function micButton(root, turnOn) {
   };
   const size = new ResizeObserver(place); size.observe(panel); size.observe(root); addEventListener('uke-mic', see); see();
   return () => { size.disconnect(); removeEventListener('uke-mic', see); b?.remove(); };
+}
+
+// Cómo se maneja: se muestra sola la primera vez que el micrófono escucha en «Inicio», y siempre desde el enlace
+const TOLD = 'mi-ukulele-manos';
+export function explain(two = ['C', 'Am']) {
+  localStorage.setItem(TOLD, '1');
+  const row = (pic, k) => `<li><span class="como-d">${pic}</span><span>${t(k)}</span></li>`, str = n => `<b class="como-c">${n}</b>`;
+  return ask(t('hands.how.title'), t('hands.how.text'), `<ul class="como">${row(str('A'), 'hands.how.next')}${row(str('G'), 'hands.how.back')}${row('<i class="como-m"></i>', 'hands.how.mark')}${row(two.map(c => `<span class="toca-c"><b>${c}</b>${fingerDiagram(c)}</span>`).join(''), 'hands.how.open')}</ul><p>${t('hands.how.lesson')}</p>`, t('hands.how.ok'));
 }
 
 export function handsOn({ items, first, host, seed = 0, label = 'hands.open', map = null }) {
@@ -47,8 +57,9 @@ export function handsOn({ items, first, host, seed = 0, label = 'hands.open', ma
     const place = host(), two = pairOf({ seed: seedNow++, basic: true }); if (!place || !two) return;
     cue?.leave(); wrap?.remove();
     wrap = document.createElement('div'); wrap.className = 'manos'; box = document.createElement('button'); wrap.append(box); place.append(wrap);
-    const tip = document.createElement('p'); tip.innerHTML = t('hands.tip'); wrap.append(tip);
-    cue = listenPair(box, two, open, { patience: 8000, label, wait: 900, invite: true });
+    const tip = document.createElement('p'); tip.innerHTML = `${t('hands.tip')} <button type="button" class="linkish">${t('hands.how')}</button>`; tip.querySelector('button').onclick = () => explain(two); wrap.append(tip);
+    if (map) setTimeout(() => { if (live && mic.ok && box?.classList.contains('oye') && !document.querySelector('.welcome') && !localStorage.getItem(TOLD)) explain(two); }, 2200); // la primera vez se explica solo
+    cue = listenPair(box, two, open, { patience: 8000, label, cue: 'hands.cue', wait: 900, invite: true });
   }
   const loop = now => {
     raf = requestAnimationFrame(loop); if (now - last < 33) return; last = now;

@@ -383,3 +383,9 @@
 .les-songs b { display: block; font: 400 1.25rem/1.15 var(--font-title); } .les-songs small { color: var(--muted); font-size: .92rem; } .les-songs i { grid-column: 1 / -1; font-style: normal; font-weight: 700; color: var(--accent); font-size: .95rem; } .les-songs em { padding: 3px 10px; border-radius: 99px; background: #ffd34f; color: #06262d; font: 700 .8rem/1.4 var(--font-body); }
 .les-songs [aria-checked="true"] { border-color: var(--accent); }
 @media (max-height: 600px) { .les-songs { gap: 6px; } .les-songs button { min-height: 52px; padding: 6px 14px; } .les-songs b { font-size: 1.08rem; } .les-songs small { display: none; } }
+
+/* La canción de la isla, para oírla antes de tocarla */
+.les-video { display: grid; place-items: center; width: min(100%, 34rem, 62dvh); aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: var(--ink); } .les-video iframe, .les-video > div { display: block; width: 100%; height: 100%; border: 0; } .les-video a { color: #fff; font-weight: 700; padding: 14px; }
+.les-canta { margin: 0; color: var(--muted); }
+@media (max-height: 760px) and (max-aspect-ratio: 23/20) { .les-video { width: min(100%, 46dvh); } }
+@media (max-height: 500px) { .les-canta { font-size: .9rem; } }

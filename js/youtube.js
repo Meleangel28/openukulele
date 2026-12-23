@@ -9,6 +9,7 @@ function loadAPI() {
     window.onYouTubeIframeAPIReady = () => res();
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
+    s.onerror = () => { s.remove(); apiReady = null; }; // sin internet: la próxima vez se intenta de nuevo
     document.head.appendChild(s);
   });
   return apiReady;

@@ -3,7 +3,7 @@
 export default {
   // ---------- 1. The beach ----------
   '1-1': { n: 'C and A minor', k: 'C and A minor', r: 'Tuning, reading a diagram and changing between your first two chords.', d: 'Two chords, one finger each. It takes ten minutes.',
-    s: ['', 'Press just behind the metal bar, not on top of it.', 'Let go of C before you place this one. Compare them: A minor sounds sadder.', 'Lift one finger while the other is already on its way down.', ['Play eight bars', 'Strum down once per beat: four times in each box.']],
+    s: ['', 'The orange circles in the drawings tell you which finger goes there. C has a 3: that’s your ring finger.', 'Press just behind the metal bar, not on top of it.', 'Let go of C before you place this one. Compare them: A minor sounds sadder.', 'Lift one finger while the other is already on its way down.', ['Play eight bars', 'Strum down once per beat: four times in each box.']],
     e: 'C and A minor are yours now. Go over them for a couple of minutes tomorrow.' },
   '1-2': { n: 'A steady strum', k: 'First strum', r: 'Strumming down, down and up, and a soft pattern that mixes both.', d: 'Your strumming hand is the drummer of the song.',
     s: [['Down only', 'Brush all four strings with the nail of your index finger, where the neck meets the body. Move your wrist, not your arm.'], ['Down and up', 'On the way up use the soft side of your finger and catch only two or three strings. It sounds lighter, and that’s fine.'], ['Mix them', 'Your hand keeps going down and up the whole time. On the dots it passes through the air without playing.'], ['Strum with C and A minor', 'It’s the same strum in every box. If you hesitate on a change, keep the strumming hand going.']],

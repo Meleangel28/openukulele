@@ -42,6 +42,8 @@ The microphone works on `localhost`. If you change a file and don't see it, relo
 | `js/sheet.js`, `js/cleanup.js` | reading, tidying and drawing chord sheets |
 | `js/lessons.js`, `js/isle-songs.js` | the course and the songs that close each island (`node test/islas.test.mjs`) |
 | `js/cue.js` | the two chords that work as a button in *Home* and the lessons |
+| `js/hands.js` | choosing an option in *Home* with the A and G strings, and its explanation |
+| `js/hand.js` | the drawing of the hand with its finger numbers |
 | `js/merge.js` | combining two copies of someone's progress (`node test/juntar.test.mjs`) |
 | `js/store.js` | what's saved in the browser, stars, achievements and streak |
 | `js/sync.js`, `js/views/data.js` | save, load and account (the bridge side is `bridge/sync.js` and `bridge/account.js`; `node test/cuentas.test.mjs` tests it) |

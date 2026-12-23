@@ -9,8 +9,7 @@ const FIRST_SONG = 'https://www.youtube.com/watch?v=V1bFr2SWP1I';
 const STEPS = [
   { icon: '🎵', title: t('welcome.mic.title'), text: t('welcome.mic.text'), btn: t('welcome.mic.btn'), act: 'mic' },
   { icon: '🎚️', title: t('welcome.tune.title'), text: t('welcome.tune.text'), btn: t('welcome.tune.btn'), act: '#/afinador' },
-  { icon: '💾', title: t('welcome.data.title'), text: t('welcome.data.text'), btn: t('welcome.data.btn'), act: 'next' },
-  { icon: '🌈', title: t('welcome.song.title'), text: t('welcome.song.text'), btn: t('welcome.song.btn'), act: 'song', other: t('welcome.song.other') },
+  { icon: '💾', title: t('welcome.data.title'), text: t('welcome.data.text'), btn: t('welcome.data.btn'), act: '#/inicio' },
 ];
 
 export function maybeWelcome() {
@@ -37,15 +36,13 @@ export function showWelcome() {
       <p>${s.text}</p>
       <div class="welcome-msg small" id="wMsg"></div>
       <button class="btn primary big" data-act>${s.btn}</button>
-      ${s.other ? `<button class="btn ghost" data-other>${s.other}</button>` : ''}
-      ${i < STEPS.length - 1 && s.act !== 'next' ? `<button class="btn ghost" data-next>${t('welcome.later')}</button>` : ''}
+      ${i < STEPS.length - 1 ? `<button class="btn ghost" data-next>${t('welcome.later')}</button>` : ''}
       ${i === 0 ? `<button class="linkish small" data-back>${t('welcome.back')}</button>` : ''}
       <div class="welcome-dots">${STEPS.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
     </div>`;
     box.querySelector('[data-skip]').onclick = close;
     box.querySelector('[data-back]')?.addEventListener('click', () => { close(); location.hash = '#/datos'; });
     box.querySelector('[data-next]')?.addEventListener('click', () => { i++; draw(); });
-    box.querySelector('[data-other]')?.addEventListener('click', () => { close(); location.hash = '#/editar/nueva'; });
     box.querySelector('[data-act]').onclick = async () => {
       if (s.act === 'mic') {
         try {
@@ -57,8 +54,6 @@ export function showWelcome() {
         }
         return;
       }
-      if (s.act === 'song') return guideFirstSong(box, close);
-      if (s.act === 'next') { i++; return draw(); }
       if (i < STEPS.length - 1) { location.hash = s.act; i++; draw(); box.classList.add('mini'); }
       else { close(); location.hash = s.act; }
     };
@@ -66,9 +61,27 @@ export function showWelcome() {
   draw();
 }
 
+// Agregar la primera canción se ofrece la primera vez que entras a «Canciones», no al abrir la app:
+// así la bienvenida no te saca de «Inicio».
+const SONG = 'mi-ukulele-primera-cancion';
+export function maybeFirstSong() {
+  if (localStorage.getItem(SONG) || document.querySelector('.welcome')) return;
+  if (state.songs.length) return localStorage.setItem(SONG, '1');
+  const box = document.createElement('div'); box.className = 'welcome'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+  const close = () => { localStorage.setItem(SONG, '1'); box.remove(); };
+  box.innerHTML = `<div class="welcome-card"><button class="welcome-skip linkish small" data-skip>${t('welcome.skip')}</button><div class="welcome-icon">🌈</div>
+    <h3>${t('welcome.song.title')}</h3><p>${t('welcome.song.text')}</p><button class="btn primary big" data-act>${t('welcome.song.btn')}</button><button class="btn ghost" data-other>${t('welcome.song.other')}</button></div>`;
+  document.body.append(box);
+  const away = () => { if (box.isConnected && !box.classList.contains('mini')) box.remove(); removeEventListener('hashchange', away); }; addEventListener('hashchange', away);
+  box.querySelector('[data-skip]').onclick = close;
+  box.querySelector('[data-other]').onclick = () => { close(); location.hash = '#/editar/nueva'; };
+  box.querySelector('[data-act]').onclick = () => { box.classList.add('mini'); guideFirstSong(box, close); };
+}
+
 // Acompaña a guardar la primera canción: abre «Nueva canción» con el enlace ya puesto, espera a que
 // la app llene nombre, artista y cifrado, señala «Guardar» y termina cuando la canción quedó guardada.
 function guideFirstSong(box, close) {
+  sessionStorage.setItem('mi-ukulele-desde-cero', '1'); // sin la lista de canciones ya preparadas: la idea es aprender a agregarla
   sessionStorage.setItem('mi-ukulele-compartido', FIRST_SONG); // «Nueva canción» lo toma como si lo hubieras pegado
   if (location.hash === '#/editar/nueva') dispatchEvent(new HashChangeEvent('hashchange'));
   else location.hash = '#/editar/nueva';

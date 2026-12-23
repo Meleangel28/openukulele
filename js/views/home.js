@@ -55,7 +55,7 @@ export function renderHome(el) {
   let isle = at.stage;
   const flip = kind => swap(panel, () => {
     front.hidden = !!kind; sub.hidden = !kind;
-    if (kind === 'pensum') { sub.innerHTML = `<div class="sub-head"><h2>${t('course.syllabus')}</h2><p>${t('course.syllabusCount', { n: ids.filter(isDone).length, total: ids.length })}</p></div>${pensum()}`; const box = sub.querySelector('.pensum-list'), row = box.querySelector('.now'); row?.closest('section').scrollIntoView({ block: 'start' }); row?.scrollIntoView({ block: 'nearest' }); }
+    if (kind === 'pensum') { sub.innerHTML = `<div class="sub-head"><h2>${t('course.syllabus')}</h2><p>${t('course.syllabusCount', { n: ids.filter(isDone).length, total: ids.length, pct: Math.round(100 * ids.filter(isDone).length / ids.length) })}</p></div>${pensum()}`; const box = sub.querySelector('.pensum-list'), row = box.querySelector('.now'); row?.closest('section').scrollIntoView({ block: 'start' }); row?.scrollIntoView({ block: 'nearest' }); }
     else if (kind) sub.innerHTML = `<div class="sub-head"><button class="les-ic" aria-label="${t('home.back')}">${icon('volver')}</button><h2>${kind === 'review' ? t('home.review') : t('home.lessonsTitle')}</h2></div>${kind === 'review' ? reviews : lessons(isle)}`;
   }, () => kind === 'pensum' ? [sub] : kind ? sub.querySelectorAll('.sub-head, li, .review > a') : front.querySelectorAll('#stage > *, .quick > *, .week'), kind ? 1 : -1);
   const flipTo = kind => { flip(kind); hands?.arm(); };

@@ -32,7 +32,7 @@ export const knownChords = () => new Set(ids.filter(isDone).flatMap(newChords));
 
 // «Dm» → «Re menor». En inglés, «D minor».
 export function sayChord(name) {
-  const m = name.match(/^([A-G])([#b]?)(maj7|dim7|m7|m|7)?( \(alto\))?$/); if (!m) return name;
+  const m = name.match(/^([A-G])([#b]?)(maj7|dim7|m7|m|7|sus2|sus4|aug)?( \(alto\))?$/); if (!m) return name;
   return t(`note.${m[1]}`) + (m[2] ? t(m[2] === '#' ? 'note.sharp' : 'note.flat') : '') + (m[3] ? t(`note.${m[3]}`) : '') + (m[4] ? t('note.high') : '');
 }
 
@@ -48,6 +48,8 @@ export const FINGERS = {
   A: [2, 1, 0, 0], D: [1, 2, 3, 0], A7: [0, 1, 0, 0], E7: [1, 2, 0, 3], Gm: [0, 2, 3, 1], Em: [0, 3, 2, 1], D7: [1, 1, 1, 2], Bb: [3, 2, 1, 1],
   Cmaj7: [0, 0, 0, 2], Gm7: [0, 2, 1, 1], 'F#m': [2, 1, 3, 0], Bm: [3, 1, 1, 1], Gmaj7: [0, 1, 2, 3], Dmaj7: [1, 1, 1, 3], Em7: [0, 1, 0, 2],
   Fm: [1, 0, 2, 4], B7: [1, 2, 1, 1], B: [3, 2, 1, 1], 'C (alto)': [3, 2, 1, 1], Cm: [0, 1, 1, 1], Dm7: [2, 3, 1, 4], 'C#dim7': [0, 1, 0, 2],
+  Fmaj7: [2, 4, 1, 3], Csus2: [0, 1, 2, 3], Csus4: [0, 0, 1, 3], Dsus4: [0, 1, 2, 0], Cdim7: [1, 3, 2, 4], Caug: [1, 0, 0, 4], Bb7: [1, 2, 1, 1],
+  E: [2, 3, 4, 1], 'G (alto)': [3, 1, 2, 1], 'D (alto)': [3, 2, 1, 1], Eb: [0, 3, 4, 1], 'C#m': [1, 2, 0, 4], Ab: [3, 1, 2, 1], Am7: [0, 0, 0, 0],
 };
 const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + t('list.and') + a[a.length - 1];
 // «El índice va en E, traste 1. El medio va en G, traste 2.»

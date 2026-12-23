@@ -5,6 +5,25 @@
 Every published version, newest first. Format: **MAJOR.MINOR.PATCH**
 (see [CONTRIBUTING.md](CONTRIBUTING.md#versions)).
 
+## 2.6.0 · December 22, 2026
+
+- **Hear the song before you learn it**: when you pick the song that closes an island, the app plays a recording of it from
+  YouTube and tells you who it's by and where it comes from. If you don't like it, pick another one right there.
+- While the recording plays, the microphone waits, so it doesn't mistake the song for your ukulele.
+- **Exercises show what went wrong**: when you play a piece, every beat turns green or red depending on whether your strum was
+  heard, and the score adds up chords and strumming. Results show their percentage.
+- **If it's hard, you can slow down; if it went badly, you repeat it.** After three failed tries you can move on anyway, in case
+  the problem is the microphone.
+- **You hear the piece first**: the first four bars play by themselves the first time you open it, and all its chords stay on screen.
+- **Your fingers and their numbers**: a new step in the first lesson shows the hand, with each finger's name and number.
+- **Every lesson ends with your time and how well it went**, and finishing a step plays a soft chime.
+- Chord-change races last 30 seconds, and in strumming one round is now one pass of the pattern.
+- **Your character can be a woman too**, and you choose the hair.
+- **Bigger diagrams** in *Home*, the lessons and *Chords*, where each dot now shows its finger and each chord has its name
+  written out. Long names no longer spill out of the sign.
+- **How to control the app with the ukulele** is explained the first time, and later from *How does it work?*
+- The welcome guide no longer takes you out of *Home*: adding your first song is offered when you open *Songs*, and from scratch.
+
 ## 2.5.0 · December 22, 2026
 
 - **Tuning is much easier**, in the tuner and in the first lesson. The app asks for one string at a time, so a very loose

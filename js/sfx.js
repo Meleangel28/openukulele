@@ -46,6 +46,7 @@ export const SOUNDS = {
   bird: [i => chirp([2300, 2700, 2050][i], [3, 2, 4][i], [.12, .16, .1][i]), .03, 3],
   boom: [() => { const l = low(.06), h = band(.3, .9); return make(.8, s => l(rnd()) * 3 * Math.exp(-s / .12) + (s > .12 && Math.random() < .08 ? h(rnd()) * 1.6 * Math.exp(-(s - .12) / .22) : 0)); }, .06, 1],
   plane: [() => { let p = 0; const l = low(.12); return make(3.4, s => { p += (96 - 14 * s / 3.4) / SR; return l((p % 1) * 2 - 1) * Math.sin(Math.PI * s / 3.4) ** 2; }); }, .035, 1],
+  part: [() => join(...[[1047, 0, .7], [1568, .09, .8], [2093, .18, 1]].map(([f, at, v]) => [make(.7, s => (Math.sin(TAU * f * s) + .18 * Math.sin(TAU * f * 3 * s) * Math.exp(-s / .04)) * Math.exp(-s / .17)), at, v])), .13, 1], // terminaste un paso
   party: [() => join(...[1568, 1760, 2093, 2349, 2637, 3136].map((f, i) => [make(.32, s => Math.sin(TAU * f * s) * Math.exp(-s / .07)), i * .09 + Math.random() * .04, .5 + Math.random() * .4])), .045, 1],
 };
 
